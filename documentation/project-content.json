@@ -1,0 +1,263 @@
+[
+  [
+    "Abstract",
+    "Medicine Timing brings prescribed schedules, clinic visits, and reminder history into a private browser workspace.",
+    "The Django worker writes durable in-app notifications. Browser push and email are optional channels.",
+    ""
+  ],
+  [
+    "Introduction",
+    "People can record medicines and appointments, review what is due, and keep a history of their responses.",
+    "The same workspace works on desktop and mobile browsers.",
+    ""
+  ],
+  [
+    "Problem statement",
+    "Separate alarms, stock notes, and appointment calendars make it difficult to see which activities are due and what was recorded.",
+    "Repeated alerts and schedule changes also need consistent history.",
+    ""
+  ],
+  [
+    "Objectives",
+    "Record prescribed schedules and visits. Track reminder outcomes and medicine supply.",
+    "Provide owner-scoped access, accessible forms, and reports based on stored activity.",
+    ""
+  ],
+  [
+    "Existing system",
+    "Paper schedules, phone alarms, and general calendars can track parts of the routine independently.",
+    "Users need to reconcile those records themselves when dates change or stock runs low.",
+    ""
+  ],
+  [
+    "Proposed system",
+    "Enter prescriptions and appointments, then view dose reminders and visits in a shared calendar.",
+    "Record outcomes and inventory changes through dedicated workflows.",
+    ""
+  ],
+  [
+    "Feasibility study",
+    "One Django codebase supports desktop and mobile browsers. Local evaluation works with SQLite and private local storage.",
+    "Public deployment requires an always-on worker and beat process, PostgreSQL, private object storage, and HTTPS. Optional channels also require SMTP and VAPID credentials."
+  ],
+  [
+    "Software requirements",
+    "Use Python, Django, Celery, Redis, psycopg, Pillow, ReportLab, and pywebpush. A vendored Chart.js distribution renders charts without a CDN dependency.",
+    "Nginx forwards HTTPS traffic to Gunicorn. Playwright was used only to verify the web interface."
+  ],
+  [
+    "Hardware and hosting",
+    "Local evaluation needs a development computer, Python, disk space for dependencies, and a current browser. Redis supports the worker integration.",
+    "For production use a Linux host capable of running the web, worker, beat, Redis, and proxy processes. The project did not benchmark capacity or set a measured hardware minimum."
+  ],
+  [
+    "System architecture",
+    "Nginx handles HTTPS. Gunicorn runs Django, which reads PostgreSQL and uses private Supabase buckets for files.",
+    "The browser renders charts and displays optional push notifications through a service worker.",
+    [
+      "Browser",
+      "Nginx + Gunicorn",
+      "Django",
+      "PostgreSQL"
+    ]
+  ],
+  [
+    "Block diagram",
+    "Beat queues reconciliation through Redis. Workers write reminder and notification records.",
+    "Optional dispatch sends opted-in email and browser alerts.",
+    [
+      "Celery Beat",
+      "Redis",
+      "Celery Worker",
+      "Notifications"
+    ]
+  ],
+  [
+    "Context data flow",
+    "The account owner submits form data and preferences. Django validates the input and attaches the same authenticated owner to private records.",
+    "Dashboard and calendar queries select the owner’s data. Notifications and reports derive from those records.",
+    [
+      "Account owner",
+      "Django",
+      "Private records",
+      "Reports or alerts"
+    ]
+  ],
+  [
+    "Reminder data flow",
+    "A local clock time and recurrence pattern produce a scheduled UTC occurrence. The original timestamp persists through snooze.",
+    "When the occurrence is due, the worker creates a unique in-app notice. A dose response writes a medication log and optionally adjusts stock.",
+    [
+      "Schedule",
+      "UTC occurrence",
+      "Due notice",
+      "Response"
+    ]
+  ],
+  [
+    "Entity relationships",
+    "A user owns many medicines and appointments. Each medicine has one inventory balance and can have multiple schedule and reminder rows.",
+    "Each appointment references an owner-specific doctor record and can have many alert rows. A medication reminder can have one response log.",
+    [
+      "User",
+      "Medicine",
+      "Reminder",
+      "Medication log"
+    ]
+  ],
+  [
+    "Use cases",
+    "The account owner manages medicines and appointments, tracks inventory, acknowledges reminders, and exports records.",
+    "Authorized staff manage support tickets and review aggregate job activity. The worker handles timed state changes and creates notices.",
+    [
+      "User",
+      "Create schedules",
+      "Respond to events",
+      "Export report"
+    ]
+  ],
+  [
+    "Database design",
+    "UUIDs identify personal records. Foreign keys link medicines, appointments, reminders, and inventory to their owner or parent record.",
+    "Unique keys prevent duplicate schedule occurrences and in-app notifications.",
+    [
+      "User",
+      "Medicine",
+      "Reminder",
+      "Medication log"
+    ]
+  ],
+  [
+    "Database access",
+    "The production Django connection is server-side and uses TLS. No database secret or storage credential is included in the browser bundle.",
+    "A PostgreSQL migration revokes application-table privileges from PUBLIC, anon, and authenticated roles, then enables row-level security. Application requests use the owner-scoped ORM."
+  ],
+  [
+    "Authentication",
+    "Django handles password hashing, sessions, reset links, and CSRF protection.",
+    "Registration records consent. Users can change their preferences, export their data, and delete their account.",
+    "login"
+  ],
+  [
+    "Medicine management",
+    "Enter prescribed dosage, frequency, food instructions, recurrence, and optional photos.",
+    "Pause or archive schedules while retaining completed history. Record stock changes in Refill Management.",
+    "medicines"
+  ],
+  [
+    "Schedule algorithm",
+    "Determine which local dates match the medicine date range and recurrence. Convert eligible dates with the configured clock time and IANA time zone into UTC.",
+    "Materialize eligible occurrences across a rolling 35-day horizon. Refresh cancels future rows affected by an edit and restores rows that still match."
+  ],
+  [
+    "Reminder system",
+    "Generate UTC occurrences from local dates and clock times. Save one occurrence per medicine and timestamp.",
+    "Record taken, skipped, or snoozed responses. The worker marks unanswered reminders missed after the grace period.",
+    [
+      "Schedule",
+      "Occurrence",
+      "Due alert",
+      "Recorded outcome"
+    ]
+  ],
+  [
+    "Doctor appointments",
+    "Record a visit that was booked through the doctor or clinic, and select reminders before the visit.",
+    "Rescheduling cancels pending reminder rows associated with the previous time.",
+    "appointments"
+  ],
+  [
+    "Appointment alerts",
+    "At save, calculate each chosen offset from the appointment timestamp. Create rows for future alert times. Keep pending alerts synchronized with the current visit schedule.",
+    "Run delivery only for a scheduled or rescheduled visit. Use the reminder row ID as part of the notification key so worker retries preserve a single in-app record."
+  ],
+  [
+    "Inventory and refills",
+    "Inventory tracks the starting balance, current quantity, and a refill threshold. The refill history distinguishes user-entered refills and corrections from dose-related debits.",
+    "A taken response uses the number of units entered by the user. The balance stays at or above zero, and stock updates do not change the prescription schedule.",
+    "inventory"
+  ],
+  [
+    "Healthcare calendar",
+    "Day, week, and month views display medicine reminders, appointments, follow-ups, refill notices, completed events, and missed events.",
+    "Date navigation uses the account time zone. Selecting an event opens its record or inventory page.",
+    "calendar"
+  ],
+  [
+    "Reports and analytics",
+    "Filter medication and visit records by period, owner-entered name, and status. Download CSV or PDF or print the results.",
+    "Medication responses are user-reported. Elapsed activity percentages exclude cancelled and future events.",
+    "reports"
+  ],
+  [
+    "Notification center",
+    "In-app rows maintain read state and dismissal. Browser delivery requires a permission grant, a supported push service, and a configured VAPID key pair.",
+    "The privacy setting can keep medicine and appointment details out of outgoing alerts. Email is an optional channel.",
+    "notifications"
+  ],
+  [
+    "Public landing page",
+    "The public site introduces the reminder, appointment, and reporting workflows. Visitors can review the FAQ and contact support.",
+    "The footer links to the privacy policy and terms.",
+    "home"
+  ],
+  [
+    "Website screenshots",
+    "The dashboard displays real database queries against a fictional demonstration account.",
+    "Medicine, appointment, calendar, and refill pages share the same workspace navigation.",
+    "dashboard"
+  ],
+  [
+    "Mobile dashboard",
+    "At narrow widths the sidebar collapses into a menu. Dashboard cards stack to preserve readable content and touch targets.",
+    "This screenshot was rendered at a 390-pixel viewport with a fictional account.",
+    "mobile-dashboard"
+  ],
+  [
+    "Dark theme",
+    "The dashboard supports a dark theme through a quick preview toggle and a saved account preference.",
+    "The same color system labels reminder statuses across themes.",
+    "dark-dashboard"
+  ],
+  [
+    "Reporting implementation",
+    "Filter medication and visit records by local date range, status, medicine, doctor, and report type. Chart.js renders the resulting counts.",
+    "ReportLab builds a personal PDF with branding, account name, report dates, a summary, a chart where applicable, and paginated records. CSV prefixes cells that a spreadsheet might interpret as formulas."
+  ],
+  [
+    "Deployment",
+    "The production example runs Django on Gunicorn behind Nginx with Celery worker and beat services. Redis stays on the private service network.",
+    "Set the Supabase connection and private buckets, TLS certificate, SMTP, and VAPID before validating a deployment. Keep separate backups of database records and storage objects."
+  ],
+  [
+    "Testing",
+    "Eleven automated Django tests exercised local authentication, scheduling, data isolation, and exports.",
+    "Headless Chrome and Edge checks covered navigation, chart rendering, theme, initial keyboard focus, and viewport overflow.",
+    ""
+  ],
+  [
+    "Security and recovery",
+    "Django sessions, CSRF protection, template escaping, and ORM queries protect the regular web paths. Reports and image access verify ownership before issuing a signed URL.",
+    "Restrict Django Admin to operational roles. Store encrypted backups, test recovery on a separate environment, and account for deleted records when restoring older copies."
+  ],
+  [
+    "Advantages",
+    "The dashboard groups medicine, refill, and visit activity in one account. Server-backed history remains available if browser permission changes.",
+    "Database constraints protect the application history from duplicate in-app alerts during repeated reconciliation. Filtered PDF and CSV reports offer a portable record."
+  ],
+  [
+    "Limitations",
+    "The project uses SQLite for local verification. Real Supabase SQL, storage, SMTP, Redis, and provider push need staging credentials and remain unverified.",
+    "Telugu and Hindi cover navigation, sign-in, and dashboard copy. Other screens remain English. Local browser checks did not include Safari or Firefox."
+  ],
+  [
+    "Future enhancements and conclusion",
+    "Complete Telugu and Hindi coverage across detailed forms and reports. Expand browser and assistive-technology coverage. Verify storage, SMTP, and Web Push delivery in production staging.",
+    "Medicine Timing combines medication reminders, clinic visits, and personal health history in one private interface. Deployment uses Supabase and an always-on worker. User-reported records support personal review with a healthcare professional."
+  ],
+  [
+    "References",
+    "Django 5.2 documentation\\nhttps://docs.djangoproject.com/en/5.2/\\nSupabase PostgreSQL and Storage guides\\nhttps://supabase.com/docs/guides/database/connecting-to-postgres\\nhttps://supabase.com/docs/guides/storage/buckets/fundamentals",
+    "Celery, Web Push, Chart.js, and ReportLab documentation\\nhttps://docs.celeryq.dev/en/stable/userguide/periodic-tasks.html\\nhttps://developer.mozilla.org/en-US/docs/Web/API/Push_API\\nhttps://www.chartjs.org/docs/latest/\\nhttps://docs.reportlab.com/reportlab/userguide/ch1_intro/"
+  ]
+]

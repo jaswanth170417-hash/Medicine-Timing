@@ -1,0 +1,142 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Medicine Timing\n"
+"Language: hi\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Skip to content"
+msgstr "मुख्य सामग्री पर जाएँ"
+
+msgid "Dashboard"
+msgstr "डैशबोर्ड"
+
+msgid "My Medicines"
+msgstr "मेरी दवाइयाँ"
+
+msgid "Medicine Reminders"
+msgstr "दवा अनुस्मारक"
+
+msgid "Doctor Appointments"
+msgstr "डॉक्टर की मुलाक़ातें"
+
+msgid "Healthcare Calendar"
+msgstr "स्वास्थ्य कैलेंडर"
+
+msgid "Refill Management"
+msgstr "दवा का भंडार"
+
+msgid "Reports and Analytics"
+msgstr "रिपोर्ट और विश्लेषण"
+
+msgid "Notifications"
+msgstr "सूचनाएँ"
+
+msgid "My Profile"
+msgstr "मेरी प्रोफ़ाइल"
+
+msgid "Settings"
+msgstr "सेटिंग्स"
+
+msgid "Log out"
+msgstr "लॉग आउट"
+
+msgid "Sign in"
+msgstr "साइन इन"
+
+msgid "Create account"
+msgstr "खाता बनाएँ"
+
+msgid "Email address"
+msgstr "ईमेल पता"
+
+msgid "Password"
+msgstr "पासवर्ड"
+
+msgid "Remember me"
+msgstr "मुझे याद रखें"
+
+msgid "Forgot password?"
+msgstr "पासवर्ड भूल गए?"
+
+msgid "Save settings"
+msgstr "सेटिंग्स सहेजें"
+
+msgid "Welcome"
+msgstr "स्वागत है"
+
+msgid "Here’s your health schedule at a glance."
+msgstr "अपनी स्वास्थ्य दिनचर्या एक नज़र में देखें।"
+
+msgid "Add Medicine"
+msgstr "दवा जोड़ें"
+
+msgid "Today’s medicine reminders"
+msgstr "आज के दवा अनुस्मारक"
+
+msgid "View all"
+msgstr "सभी देखें"
+
+msgid "No medicine reminders scheduled today."
+msgstr "आज दवा का कोई अनुस्मारक तय नहीं है।"
+
+msgid "Weekly medication activity"
+msgstr "साप्ताहिक दवा गतिविधि"
+
+msgid "View report"
+msgstr "रिपोर्ट देखें"
+
+msgid "This month’s history"
+msgstr "इस महीने का इतिहास"
+
+msgid "No recorded medication activity this month."
+msgstr "इस महीने दवा की कोई गतिविधि दर्ज नहीं है।"
+
+msgid "Quick actions"
+msgstr "त्वरित कार्रवाइयाँ"
+
+msgid "Add Appointment"
+msgstr "मुलाक़ात जोड़ें"
+
+msgid "View Calendar"
+msgstr "कैलेंडर देखें"
+
+msgid "Generate Report"
+msgstr "रिपोर्ट बनाएँ"
+
+msgid "Upcoming appointments"
+msgstr "आगामी मुलाक़ातें"
+
+msgid "No upcoming appointments."
+msgstr "कोई आगामी मुलाक़ात नहीं है।"
+
+msgid "Upcoming medicine schedules"
+msgstr "आगामी दवा समय-सारणी"
+
+msgid "No upcoming medicine reminders."
+msgstr "कोई आगामी दवा अनुस्मारक नहीं है।"
+
+msgid "Refill reminders"
+msgstr "दवा फिर से लेने की सूचनाएँ"
+
+msgid "No medicines at their refill threshold."
+msgstr "दवाओं का भंडार तय सीमा से ऊपर है।"
+
+msgid "Recent notifications"
+msgstr "हाल की सूचनाएँ"
+
+msgid "You’re all caught up."
+msgstr "कोई नई सूचना नहीं है।"
+
+msgid "Scheduled today"
+msgstr "आज निर्धारित"
+
+msgid "Taken"
+msgstr "ली गई"
+
+msgid "Missed"
+msgstr "छूट गई"
+
+msgid "Skipped"
+msgstr "छोड़ दी गई"

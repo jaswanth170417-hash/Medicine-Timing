@@ -1,0 +1,142 @@
+[
+  [
+    "Medicine Timing",
+    "Smart medicine and doctor appointment reminder system",
+    "A Django web application for personal health records",
+    ""
+  ],
+  [
+    "Abstract",
+    "Medicine Timing brings prescribed schedules, clinic visits, and reminder history into a private browser workspace.",
+    "The Django worker writes durable in-app notifications. Browser push and email are optional channels.",
+    ""
+  ],
+  [
+    "Introduction",
+    "People can record medicines and appointments, review what is due, and keep a history of their responses.",
+    "The same workspace works on desktop and mobile browsers.",
+    ""
+  ],
+  [
+    "Problem statement",
+    "Separate alarms, stock notes, and appointment calendars make it difficult to see which activities are due and what was recorded.",
+    "Repeated alerts and schedule changes also need consistent history.",
+    ""
+  ],
+  [
+    "Objectives",
+    "Record prescribed schedules and visits. Track reminder outcomes and medicine supply.",
+    "Provide owner-scoped access, accessible forms, and reports based on stored activity.",
+    ""
+  ],
+  [
+    "Existing system",
+    "Paper schedules, phone alarms, and general calendars can track parts of the routine independently.",
+    "Users need to reconcile those records themselves when dates change or stock runs low.",
+    ""
+  ],
+  [
+    "Proposed system",
+    "Enter prescriptions and appointments, then view dose reminders and visits in a shared calendar.",
+    "Record outcomes and inventory changes through dedicated workflows.",
+    ""
+  ],
+  [
+    "Technology stack",
+    "Django and PostgreSQL store account and healthcare records. Celery and Redis handle scheduled jobs.",
+    "Django Templates, CSS, and vanilla JavaScript deliver the interface. Chart.js and ReportLab support reporting.",
+    ""
+  ],
+  [
+    "System architecture",
+    "Nginx handles HTTPS. Gunicorn runs Django, which reads PostgreSQL and uses private Supabase buckets for files.",
+    "The browser renders charts and displays optional push notifications through a service worker.",
+    [
+      "Browser",
+      "Nginx + Gunicorn",
+      "Django",
+      "PostgreSQL"
+    ]
+  ],
+  [
+    "Block diagram",
+    "Beat queues reconciliation through Redis. Workers write reminder and notification records.",
+    "Optional dispatch sends opted-in email and browser alerts.",
+    [
+      "Celery Beat",
+      "Redis",
+      "Celery Worker",
+      "Notifications"
+    ]
+  ],
+  [
+    "Database design",
+    "UUIDs identify personal records. Foreign keys link medicines, appointments, reminders, and inventory to their owner or parent record.",
+    "Unique keys prevent duplicate schedule occurrences and in-app notifications.",
+    [
+      "User",
+      "Medicine",
+      "Reminder",
+      "Medication log"
+    ]
+  ],
+  [
+    "Authentication",
+    "Django handles password hashing, sessions, reset links, and CSRF protection.",
+    "Registration records consent. Users can change their preferences, export their data, and delete their account.",
+    "login"
+  ],
+  [
+    "Medicine management",
+    "Enter prescribed dosage, frequency, food instructions, recurrence, and optional photos.",
+    "Pause or archive schedules while retaining completed history. Record stock changes in Refill Management.",
+    "medicines"
+  ],
+  [
+    "Reminder system",
+    "Generate UTC occurrences from local dates and clock times. Save one occurrence per medicine and timestamp.",
+    "Record taken, skipped, or snoozed responses. The worker marks unanswered reminders missed after the grace period.",
+    [
+      "Schedule",
+      "Occurrence",
+      "Due alert",
+      "Recorded outcome"
+    ]
+  ],
+  [
+    "Doctor appointments",
+    "Record a visit that was booked through the doctor or clinic, and select reminders before the visit.",
+    "Rescheduling cancels pending reminder rows associated with the previous time.",
+    "appointments"
+  ],
+  [
+    "Reports and analytics",
+    "Filter medication and visit records by period, owner-entered name, and status. Download CSV or PDF or print the results.",
+    "Medication responses are user-reported. Elapsed activity percentages exclude cancelled and future events.",
+    "reports"
+  ],
+  [
+    "Website screenshots",
+    "The dashboard displays real database queries against a fictional demonstration account.",
+    "Medicine, appointment, calendar, and refill pages share the same workspace navigation.",
+    "dashboard"
+  ],
+  [
+    "Testing",
+    "Eleven automated Django tests exercised local authentication, scheduling, data isolation, and exports.",
+    "Headless Chrome and Edge checks covered navigation, chart rendering, theme, initial keyboard focus, and viewport overflow.",
+    ""
+  ],
+  [
+    "Future enhancements",
+    "Complete Telugu and Hindi coverage across detailed forms and reports.",
+    "Expand browser and assistive-technology coverage. Verify storage, SMTP, and Web Push delivery in production staging.",
+    ""
+  ],
+  [
+    "Conclusion",
+    "Medicine Timing combines medication reminders, clinic visits, and personal health history in one private interface.",
+    "Deployment uses Supabase and an always-on worker. User-reported records support personal review with a healthcare professional.",
+    ""
+  ]
+]

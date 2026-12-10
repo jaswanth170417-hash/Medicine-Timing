@@ -1,0 +1,80 @@
+const menu = document.querySelector("#menu-toggle");
+const mobile = matchMedia("(max-width:900px)");
+function syncMenu() {
+  if (!menu) return;
+  const open = mobile.matches ? document.body.classList.contains("sidebar-open") : !document.body.classList.contains("sidebar-hidden");
+  menu.setAttribute("aria-expanded", String(open));
+}
+syncMenu();
+mobile.addEventListener("change", syncMenu);
+menu?.addEventListener("click", () => {
+  document.body.classList.toggle(mobile.matches ? "sidebar-open" : "sidebar-hidden");
+  syncMenu();
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && document.body.classList.contains("sidebar-open")) {
+    document.body.classList.remove("sidebar-open");
+    syncMenu();
+    menu.focus();
+  }
+});
+document.querySelectorAll("[data-nav]").forEach(link => {
+  if (location.pathname.startsWith(link.pathname)) {
+    link.classList.add("active");
+    link.setAttribute("aria-current", "page");
+  }
+});
+document.querySelector("[data-theme-toggle]")?.addEventListener("click", () => {
+  const root = document.documentElement;
+  root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+});
+document.querySelector("[data-print]")?.addEventListener("click", () => window.print());
+document.querySelectorAll("[data-confirm]").forEach(form => {
+  form.addEventListener("submit", event => {
+    if (!window.confirm(form.dataset.confirm)) event.preventDefault();
+  });
+});
+const pushForm = document.querySelector("#push-controls");
+if (pushForm) {
+  const status = document.querySelector("#push-status");
+  const buttons = [...pushForm.querySelectorAll("[data-push]")];
+  const postSubscription = async payload => {
+    const response = await fetch(pushForm.dataset.endpoint, {
+      method:"POST", credentials:"same-origin",
+      headers:{"Content-Type":"application/json","X-CSRFToken":pushForm.elements.csrfmiddlewaretoken.value},
+      body:JSON.stringify(payload),
+    });
+    if (!response.ok) throw new Error("The browser subscription could not be saved.");
+  };
+  for (const button of buttons) button.addEventListener("click", async () => {
+    buttons.forEach(control => control.disabled = true);
+    status.textContent = "Updating browser notification settings…";
+    try {
+      if (!window.isSecureContext || !("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
+        throw new Error("This browser or connection does not support push notifications.");
+      }
+      const enable = button.dataset.push === "enable";
+      if (enable && await Notification.requestPermission() !== "granted") {
+        throw new Error("Notification permission was not granted. You can change it in your browser settings.");
+      }
+      await navigator.serviceWorker.register("/service-worker.js");
+      const worker = await navigator.serviceWorker.ready;
+      let sub = await worker.pushManager.getSubscription();
+      if (enable) {
+        const key = pushForm.dataset.key;
+        const base64 = (key + "=".repeat((4 - key.length % 4) % 4)).replace(/-/g, "+").replace(/_/g, "/");
+        sub ||= await worker.pushManager.subscribe({userVisibleOnly:true,
+          applicationServerKey:Uint8Array.from(atob(base64), chr => chr.charCodeAt(0))});
+        await postSubscription(sub.toJSON());
+      } else if (sub) {
+        await postSubscription({endpoint:sub.endpoint,disable:true});
+        await sub.unsubscribe();
+      }
+      status.textContent = enable ? "Browser notifications enabled." : "Browser notifications disabled.";
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      buttons.forEach(control => control.disabled = false);
+    }
+  });
+}

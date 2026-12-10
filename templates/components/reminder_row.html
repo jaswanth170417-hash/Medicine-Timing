@@ -1,0 +1,1 @@
+<a class="record-row" href="{% url 'reminder-detail' item.pk %}"><span><strong>{{ item.medicine.name }}</strong><small>{{ item.scheduled|date:"M j · g:i A" }} · {{ item.dosage }}</small></span><span class="badge {{ item.status }}">{{ item.get_status_display }}</span></a>

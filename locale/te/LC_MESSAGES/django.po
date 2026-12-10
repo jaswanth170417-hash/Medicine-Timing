@@ -1,0 +1,142 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Medicine Timing\n"
+"Language: te\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Skip to content"
+msgstr "కంటెంట్‌కు వెళ్లండి"
+
+msgid "Dashboard"
+msgstr "డ్యాష్‌బోర్డ్"
+
+msgid "My Medicines"
+msgstr "నా మందులు"
+
+msgid "Medicine Reminders"
+msgstr "మందుల రిమైండర్లు"
+
+msgid "Doctor Appointments"
+msgstr "వైద్యుల అపాయింట్‌మెంట్లు"
+
+msgid "Healthcare Calendar"
+msgstr "ఆరోగ్య క్యాలెండర్"
+
+msgid "Refill Management"
+msgstr "మందుల నిల్వ"
+
+msgid "Reports and Analytics"
+msgstr "నివేదికలు మరియు విశ్లేషణ"
+
+msgid "Notifications"
+msgstr "నోటిఫికేషన్లు"
+
+msgid "My Profile"
+msgstr "నా ప్రొఫైల్"
+
+msgid "Settings"
+msgstr "సెట్టింగ్‌లు"
+
+msgid "Log out"
+msgstr "లాగ్ అవుట్"
+
+msgid "Sign in"
+msgstr "లాగిన్"
+
+msgid "Create account"
+msgstr "ఖాతా సృష్టించండి"
+
+msgid "Email address"
+msgstr "ఇమెయిల్ చిరునామా"
+
+msgid "Password"
+msgstr "పాస్‌వర్డ్"
+
+msgid "Remember me"
+msgstr "నన్ను గుర్తుంచుకోండి"
+
+msgid "Forgot password?"
+msgstr "పాస్‌వర్డ్ మర్చిపోయారా?"
+
+msgid "Save settings"
+msgstr "సెట్టింగ్‌లను సేవ్ చేయండి"
+
+msgid "Welcome"
+msgstr "స్వాగతం"
+
+msgid "Here’s your health schedule at a glance."
+msgstr "మీ ఆరోగ్య షెడ్యూల్‌ను ఇక్కడ చూడండి."
+
+msgid "Add Medicine"
+msgstr "మందును జోడించండి"
+
+msgid "Today’s medicine reminders"
+msgstr "నేటి మందుల రిమైండర్లు"
+
+msgid "View all"
+msgstr "అన్నీ చూడండి"
+
+msgid "No medicine reminders scheduled today."
+msgstr "ఈరోజు మందుల రిమైండర్లు లేవు."
+
+msgid "Weekly medication activity"
+msgstr "వారపు మందుల వివరాలు"
+
+msgid "View report"
+msgstr "నివేదిక చూడండి"
+
+msgid "This month’s history"
+msgstr "ఈ నెల చరిత్ర"
+
+msgid "No recorded medication activity this month."
+msgstr "ఈ నెలలో మందుల వివరాలు నమోదు కాలేదు."
+
+msgid "Quick actions"
+msgstr "త్వరిత చర్యలు"
+
+msgid "Add Appointment"
+msgstr "అపాయింట్‌మెంట్ జోడించండి"
+
+msgid "View Calendar"
+msgstr "క్యాలెండర్ చూడండి"
+
+msgid "Generate Report"
+msgstr "నివేదిక రూపొందించండి"
+
+msgid "Upcoming appointments"
+msgstr "రాబోయే అపాయింట్‌మెంట్లు"
+
+msgid "No upcoming appointments."
+msgstr "రాబోయే అపాయింట్‌మెంట్లు లేవు."
+
+msgid "Upcoming medicine schedules"
+msgstr "రాబోయే మందుల షెడ్యూల్"
+
+msgid "No upcoming medicine reminders."
+msgstr "రాబోయే మందుల రిమైండర్లు లేవు."
+
+msgid "Refill reminders"
+msgstr "నిల్వ రిమైండర్లు"
+
+msgid "No medicines at their refill threshold."
+msgstr "మందుల నిల్వ తగినంత ఉంది."
+
+msgid "Recent notifications"
+msgstr "ఇటీవలి నోటిఫికేషన్లు"
+
+msgid "You’re all caught up."
+msgstr "కొత్త నోటిఫికేషన్లు లేవు."
+
+msgid "Scheduled today"
+msgstr "నేడు షెడ్యూల్ చేసినవి"
+
+msgid "Taken"
+msgstr "తీసుకున్నవి"
+
+msgid "Missed"
+msgstr "తప్పిపోయినవి"
+
+msgid "Skipped"
+msgstr "దాటవేసినవి"

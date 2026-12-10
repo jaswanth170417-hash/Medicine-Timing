@@ -1,0 +1,12 @@
+.env
+.venv/
+.packages/
+__pycache__/
+*.py[cod]
+*.sqlite3
+*.sqlite3-*
+private-media/
+staticfiles/
+celerybeat-schedule*
+
+deployment/tls/

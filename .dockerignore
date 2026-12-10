@@ -1,0 +1,10 @@
+.packages
+.venv
+.env
+.git
+**/__pycache__
+*.sqlite3
+private-media
+staticfiles
+deployment/tls
+documentation

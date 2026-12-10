@@ -1,0 +1,1 @@
+{% extends 'admin/base_site.html' %}{% block content %}<h1>Service statistics</h1><ul>{% for label,value in totals %}<li>{{ label }}: {{ value }}</li>{% endfor %}</ul>{% endblock %}

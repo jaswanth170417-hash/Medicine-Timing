@@ -1,0 +1,37 @@
+from django import forms
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+
+from reminders.models import Reminder
+from reminders.services import ACTIVE, respond
+
+class ResponseForm(forms.Form):
+    action = forms.ChoiceField(choices=[("taken","Taken"),("skipped","Skipped"),("snooze","Snooze")])
+    units = forms.IntegerField(min_value=0,max_value=1000, required=False, label="Inventory units used")
+    minutes = forms.TypedChoiceField(choices=[(5,"5 minutes"),(10,"10 minutes"),(30,"30 minutes"),(60,"1 hour")],
+                                     coerce=int, required=False, label="Snooze duration")
+
+@login_required
+def listing(request):
+    items = Reminder.objects.filter(medicine__user=request.user).select_related("medicine")
+    status = request.GET.get("status")
+    if status in Reminder.Status.values:
+        items = items.filter(status=status)
+    return render(request, "reminders/list.html", {"items":items.order_by("-scheduled")[:250], "statuses":Reminder.Status.choices})
+
+@login_required
+def detail(request, pk):
+    item = get_object_or_404(Reminder.objects.select_related("medicine"), medicine__user=request.user, pk=pk)
+    form = ResponseForm(request.POST or None, initial={"units":1,"minutes":10})
+    can_respond = item.status in ACTIVE and item.scheduled <= timezone.now()
+    if request.method == "POST" and form.is_valid():
+        data = form.cleaned_data
+        success = respond(request.user, pk, data["action"], 1 if data["units"] is None else data["units"], data["minutes"] or 10)
+        if success:
+            messages.success(request, "Reminder updated.")
+        else:
+            messages.error(request, "This reminder can no longer be updated.")
+        return redirect("reminder-detail", pk=pk)
+    return render(request, "reminders/detail.html", {"item":item,"form":form,"can_respond":can_respond})

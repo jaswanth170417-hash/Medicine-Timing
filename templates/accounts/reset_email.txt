@@ -1,0 +1,5 @@
+A password reset was requested for your Medicine Timing account.
+
+{{ protocol }}://{{ domain }}{% url 'password_reset_confirm' uidb64=uid token=token %}
+
+If you did not request a reset, you can ignore this message.
