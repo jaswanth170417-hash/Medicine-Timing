@@ -3,7 +3,9 @@ const path = require("node:path");
 const { spawn } = require("node:child_process");
 const readline = require("node:readline");
 const { createRequire } = require("node:module");
-const { chromium } = createRequire(path.join(process.env.RUNTIME_NODE_MODULES || "C:/Program Files/WindowsApps/OpenAI.CodexPrimaryRuntime.v26-1208-852-0_26.1208.852.0_x64__3k8sg7r9htsxt/dependencies/node/node_modules", "package.json"))("playwright");
+const { chromium } = process.env.RUNTIME_NODE_MODULES
+  ? createRequire(path.join(process.env.RUNTIME_NODE_MODULES, "package.json"))("playwright")
+  : require("playwright");
 
 (async () => {
   const baseURL = "http://localhost";
@@ -37,12 +39,35 @@ const { chromium } = createRequire(path.join(process.env.RUNTIME_NODE_MODULES ||
         const response = await page.goto(route,{waitUntil:"networkidle"});
         assert.equal(response.status(),200,route);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true,route + " overflow");
-        if (file) await page.screenshot({path:"documentation/screenshots/" + file + ".png"});
+        if (file && process.env.CAPTURE_SCREENSHOTS === "1") await page.screenshot({path:"documentation/screenshots/" + file + ".png"});
       };
       await capture("/",mobile ? "mobile-home" : "home");
       await page.keyboard.press("Tab");
       assert.equal(await page.evaluate(() => document.activeElement.className),"skip");
+      await page.getByRole("link", {name:"Privacy Policy", exact:true}).click();
+      await capture("/privacy/");
+      await page.getByRole("heading", {name:"Privacy Policy", exact:true}).waitFor();
+      await page.locator("main").getByRole("link", {name:"Terms and Conditions"}).click();
+      await capture("/terms/");
+      await page.getByRole("heading", {name:"Terms and Conditions", exact:true}).waitFor();
+      await page.locator("main").getByRole("link", {name:"support form"}).click();
+      await page.waitForURL("**/#contact");
+      assert.equal(await page.locator("#contact").count(), 1);
+      await capture("/parent/sign-in/");
+      await page.getByRole("heading", {name:"Parent sign-in", exact:true}).waitFor();
+      await page.getByRole("link", {name:"Child", exact:true}).click();
+      await page.waitForURL("**/child/sign-in/");
+      await page.getByLabel("Child username").waitFor();
+      await capture("/child/sign-in/");
+      await capture("/admin/sign-in/");
+      await page.getByRole("heading", {name:"Administrator sign-in", exact:true}).waitFor();
+      await page.getByRole("link", {name:"Member", exact:true}).click();
+      await page.waitForURL("**/login/");
       await capture("/login/",mobile ? null : "login");
+      await page.getByRole("button", {name:"Show password", exact:true}).click();
+      assert.equal(await page.locator("#password").getAttribute("type"), "text");
+      await page.getByRole("button", {name:"Hide password", exact:true}).click();
+      assert.equal(await page.locator("#password").getAttribute("type"), "password");
       await page.getByLabel("Email address").fill("preview@example.test");
       await page.getByLabel("Password",{exact:true}).fill("Synthetic-preview-1345!");
       await page.getByRole("button",{name:"Sign in"}).click();
@@ -59,10 +84,10 @@ const { chromium } = createRequire(path.join(process.env.RUNTIME_NODE_MODULES ||
       }
       await page.getByRole("button",{name:"Toggle theme"}).click();
       assert.equal(await page.locator("html").getAttribute("data-theme"),"dark");
-      if (!mobile) await page.screenshot({path:"documentation/screenshots/dark-dashboard.png"});
+      if (!mobile && process.env.CAPTURE_SCREENSHOTS === "1") await page.screenshot({path:"documentation/screenshots/dark-dashboard.png"});
       for (const [route,file] of [["/medicines/","medicines"],["/appointments/","appointments"],
                                  ["/calendar/","calendar"],["/reports/","reports"],
-                                 ["/inventory/","inventory"],["/notifications/","notifications"]]) {
+                                 ["/inventory/","inventory"],["/notifications/","notifications"],["/profile/",null],["/privacy/",null],["/terms/",null]]) {
         await capture(route,mobile ? null : file);
       }
       assert.deepEqual(errors,[]);

@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} | Medicine Timing{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <a href="{% url 'family' %}">← Family accounts</a>
+  <h1>{{ title }}</h1>
+  {% if creating %}<p>The child will receive a username and use the password you set. A separate email address and phone number are not required.</p>
+  <p>Review the <a href="{% url 'privacy' %}">Privacy Policy</a> and <a href="{% url 'terms' %}">Terms and Conditions</a> before creating the login.</p>{% endif %}
+  <form method="post">{% csrf_token %}{{ form.as_p }}<button class="button">{% if creating %}Create login{% else %}Save new password{% endif %}</button></form>
+</section>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Family accounts | Medicine Timing{% endblock %}
+{% block content %}
+<header class="page-heading split">
+  <div><h1>Family accounts</h1><p>Create sign-in credentials for children linked to your account.</p></div>
+  <a class="button" href="{% url 'child-create' %}">Create child login</a>
+</header>
+<section class="card">
+  <h2>Child logins</h2>
+  {% for child in children %}
+  <div class="record-row">
+    <div><strong>{{ child.profile.full_name|default:child.first_name }}</strong><small>Username <code>{{ child.username }}</code>{% if not child.is_active %} · Disabled{% endif %}</small></div>
+    <a class="button outline compact" href="{% url 'child-password' child.pk %}">Reset password</a>
+  </div>
+  {% empty %}<p class="muted">You haven’t created a child login yet.</p>{% endfor %}
+  <p class="muted">Share each child’s username and password privately. Children use the <a href="{% url 'child-login' %}">child sign-in</a> in a separate session.</p>
+</section>
+{% endblock %}

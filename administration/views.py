@@ -6,6 +6,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import transaction
+from django.db.models import Q
 from django.http import HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -36,7 +37,7 @@ def service_totals():
 
 
 def staff_required(view):
-    @login_required
+    @login_required(login_url="admin-login")
     @wraps(view)
     def checked(request, *args, **kwargs):
         if not request.user.is_staff:
@@ -57,7 +58,7 @@ def dashboard_context(request):
     if user.has_perm("accounts.view_user"):
         accounts = User.objects.order_by("-date_joined", "pk")
         if query:
-            accounts = accounts.filter(email__icontains=query)
+            accounts = accounts.filter(Q(email__icontains=query) | Q(username__icontains=query))
         context["accounts"] = Paginator(accounts, 20).get_page(request.GET.get("account_page"))
     if user.has_perm("administration.view_supportticket"):
         tickets = SupportTicket.objects.order_by("resolved", "-created_at", "pk")

@@ -2,6 +2,7 @@ from django import forms
 from django.contrib import messages
 from django.core.cache import cache
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from administration.models import SupportTicket
 
 class ContactForm(forms.ModelForm):
@@ -18,11 +19,8 @@ def home(request):
             return error(request,429,"Too many requests. Try again shortly.")
         form.save()
         messages.success(request,"Your message was sent to support.")
-        return redirect("/#contact")
+        return redirect(reverse("home") + "#contact")
     return render(request,"public/home.html",{"form":form})
-
-def legal(request, document):
-    return render(request,"public/legal.html",{"document":document})
 
 def error(request, code, title):
     return render(request,"public/error.html",{"code":code,"title":title},status=code)

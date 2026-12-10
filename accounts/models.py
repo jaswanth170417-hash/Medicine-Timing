@@ -6,11 +6,26 @@ from django.db import models
 from core.models import Record
 
 class User(AbstractUser):
+    class Role(models.TextChoices):
+        MEMBER = "member", "Member"
+        PARENT = "parent", "Parent"
+        CHILD = "child", "Child"
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     email = models.EmailField(unique=True)
+    role = models.CharField(max_length=6, choices=Role.choices, default=Role.MEMBER)
+    parent = models.ForeignKey("self", on_delete=models.PROTECT, related_name="children", null=True, blank=True)
 
     class Meta:
         db_table = "users"
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(role="child", parent__isnull=False) | (
+                    ~models.Q(role="child") & models.Q(parent__isnull=True)
+                ),
+                name="accounts_child_parent_required",
+            ),
+        ]
 
 class Profile(Record):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="profile")

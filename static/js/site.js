@@ -78,3 +78,16 @@ if (pushForm) {
     }
   });
 }
+
+document.querySelectorAll("[data-password-toggle]").forEach(button => {
+  const input = document.getElementById(button.getAttribute("aria-controls"));
+  const showLabel = button.textContent;
+  button.hidden = false;
+  button.setAttribute("aria-pressed", "false");
+  button.addEventListener("click", () => {
+    const reveal = input.type === "password";
+    input.type = reveal ? "text" : "password";
+    button.setAttribute("aria-pressed", String(reveal));
+    button.textContent = reveal ? "Hide password" : showLabel;
+  });
+});

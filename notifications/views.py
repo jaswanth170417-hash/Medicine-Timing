@@ -1,16 +1,20 @@
 import json
 import re
 from urllib.parse import urlsplit
+from uuid import UUID
 
 from django.conf import settings
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import IntegrityError, transaction
 from django.http import FileResponse, Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse
+from django.urls import Resolver404, resolve
 from django.views.decorators.http import require_POST
 
+from appointments.models import Appointment
 from notifications.models import ChannelPreference, Notification, Subscription
+from reminders.models import Reminder
 
 def service_worker(request):
     response = FileResponse((settings.BASE_DIR / "static/js/service-worker.js").open("rb"), content_type="text/javascript")
@@ -22,6 +26,21 @@ def listing(request):
     items = Notification.objects.filter(user=request.user, dismissed=False)
     return render(request, "notifications/list.html", {"items":items[:150],"vapid":settings.VAPID_PUBLIC_KEY})
 
+def notification_destination(item):
+    try:
+        url = urlsplit(item.url)
+        if url.scheme or url.netloc or url.path != item.url or not url.path.startswith("/"):
+            return None
+        match = resolve(url.path)
+    except (ValueError, Resolver404):
+        return None
+    if match.url_name == "reminder-detail":
+        return item.url if Reminder.objects.filter(pk=match.kwargs["pk"], medicine__user=item.user_id).exists() else None
+    if match.url_name == "appointment-detail":
+        return item.url if Appointment.objects.filter(pk=match.kwargs["pk"], user=item.user_id).exists() else None
+    return item.url if match.url_name in {"inventory", "notifications", "profile"} else None
+
+
 @login_required
 @require_POST
 def change(request):
@@ -30,11 +49,19 @@ def change(request):
     if action == "read-all":
         items.update(read=True)
     elif action in {"open","delete"}:
-        item = get_object_or_404(items, pk=request.POST.get("id"))
+        try:
+            pk = UUID(request.POST.get("id", ""))
+        except ValueError as error:
+            raise Http404 from error
+        item = get_object_or_404(items, pk=pk)
         if action == "open":
             item.read = True
             item.save(update_fields=["read"])
-            return redirect(item.url if item.url.startswith("/") and not item.url.startswith("//") else reverse("notifications"))
+            destination = notification_destination(item)
+            if destination:
+                return redirect(destination)
+            messages.info(request, "The record linked to this notification is no longer available.")
+            return redirect("notifications")
         item.dismissed = True
         item.save(update_fields=["dismissed"])
     else:

@@ -51,3 +51,9 @@ The application records user-reported activity and automated reminder classifica
 Edit the local `.env` file and set `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY`, `SMTP_USER`, `SMTP_PASSWORD`, and `SMTP_FROM` using the values issued by your email provider. Use `starttls` for a provider that uses STARTTLS, `ssl` for implicit TLS, or `none` for a trusted local mail catcher. Keep the SMTP password in `.env` or in your deployment secret store.
 
 Restart Django and all Celery processes after changing the settings. Run `python manage.py sendtestemail you@example.com` in the same Python environment as Django to check delivery to an address you control. Each user must enable **Email alerts** in **My Profile** and use a real email address. Run Redis, Celery worker, and Celery beat for automatic reminder delivery. For a one-time local check after a reminder becomes due, run `python manage.py reconcile_reminders` followed by `python manage.py shell -c "from notifications.tasks import dispatch; dispatch.run()"`.
+
+## Parent and child sign-in
+
+Open [Parent sign-in](http://127.0.0.1:8000/parent/sign-in/) to create a parent account. An existing member can also enable parent access from **My Profile**. On **Family accounts**, choose **Create child login**, set a password, and share the generated username with the child privately.
+
+Children use [Child sign-in](http://127.0.0.1:8000/child/sign-in/) with their username and password. On a shared browser, sign out before switching accounts. In **Family accounts**, a parent can reset the password for a linked child by confirming the parent’s own password. The child’s own dashboard stores their medicines, reminders, and appointments separately.

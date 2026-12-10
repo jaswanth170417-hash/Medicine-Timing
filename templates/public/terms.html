@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Terms and Conditions | Medicine Timing{% endblock %}
+{% block content %}
+<article class="card narrow legal">
+  <header><h1>Terms and Conditions</h1><p class="muted">Last updated <time datetime="2026-12-10">10 December 2026</time></p><p>These terms apply to your use of Medicine Timing. Read them together with the <a href="{% url 'privacy' %}">Privacy Policy</a>.</p></header>
+  <h2>What the service provides</h2>
+  <p>Medicine Timing is a personal tool for organizing medicine schedules, reminders, and doctor appointments. It does not diagnose conditions, prescribe medicines, advise on missed doses, book appointments with clinics, or provide emergency care.</p>
+  <p>Follow your healthcare professional’s instructions for treatment, dosing, and missed doses. Confirm visits directly with your clinic. In an emergency, contact your local emergency service.</p>
+  <h2>Your responsibilities</h2>
+  <ul>
+    <li>Enter accurate details and update reminders, time zones, and appointment changes as needed. Keep your password private.</li>
+    <li>Use the service only for records you are authorized to manage. Do not access another person’s account, upload material without permission, or interfere with the service.</li>
+    <li>Check your reports before sharing them. Medication responses are self-reported, and missed reminders can be classified automatically.</li>
+  </ul>
+  <h2>Family accounts</h2>
+  <p>Create a child login only if you have authority to do so. Keep the child’s login details private and help the child understand how to use the service. A child who cannot sign in should ask their parent to reset their password.</p>
+  <h2>Availability and reminders</h2>
+  <p>Reminders can be delayed, suppressed, or missed because of network or device settings, delivery provider behavior, scheduling interruptions, or incorrect information. Use a backup reminder for any schedule that matters to your care.</p>
+  <h2>Account access and deletion</h2>
+  <p>Access may be restricted to protect the service, other users, or an account that appears compromised. You can export your records or delete your account from <a href="{% url 'profile' %}{% if user.is_authenticated %}#settings{% endif %}">My Profile</a>. Download any copies you need before deleting your account.</p>
+  <h2>Changes and contact</h2>
+  <p>These terms may be updated as the service changes. The date at the top identifies the published version. Send questions through the <a href="{% url 'home' %}#contact">support form</a>.</p>
+</article>
+{% endblock %}
+

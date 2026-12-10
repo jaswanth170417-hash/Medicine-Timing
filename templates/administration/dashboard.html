@@ -17,9 +17,9 @@
 </nav>
 {% if perms.accounts.view_user %}
 <section id="accounts" class="card admin-section"><h2>Accounts</h2>
-<form class="actions" method="get" action="#accounts"><label for="account-search">Search by email</label><input type="search" id="account-search" name="q" value="{{ query }}" maxlength="150"><button class="button outline compact">Search</button>{% if query %}<a href="{% url 'admin-dashboard' %}#accounts">Clear</a>{% endif %}</form>
-<div class="table-scroll"><table><thead><tr><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Joined</th><th scope="col">Action</th></tr></thead><tbody>
-{% for account in accounts %}<tr><td>{{ account.email }}</td><td>{% if account.is_superuser %}Administrator{% elif account.is_staff %}Staff{% else %}User{% endif %}</td><td>{% if account.is_active %}Active{% else %}Disabled{% endif %}</td><td>{{ account.date_joined|date:"M j, Y" }}</td><td>
+<form class="actions" method="get" action="#accounts"><label for="account-search">Search by email or username</label><input type="search" id="account-search" name="q" value="{{ query }}" maxlength="150"><button class="button outline compact">Search</button>{% if query %}<a href="{% url 'admin-dashboard' %}#accounts">Clear</a>{% endif %}</form>
+<div class="table-scroll"><table><thead><tr><th scope="col">Account</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Joined</th><th scope="col">Action</th></tr></thead><tbody>
+{% for account in accounts %}<tr><td>{% if account.role == "child" %}{{ account.username }}{% else %}{{ account.email }}{% endif %}</td><td>{% if account.is_superuser %}Administrator{% elif account.is_staff %}Staff{% else %}{{ account.get_role_display }}{% endif %}</td><td>{% if account.is_active %}Active{% else %}Disabled{% endif %}</td><td>{{ account.date_joined|date:"M j, Y" }}</td><td>
 {% if perms.accounts.change_user and not account.is_staff and not account.is_superuser %}
 <form method="post" action="{% url 'admin-account-status' account.pk %}">{% csrf_token %}
 {% if account.is_active %}<button class="button danger-button compact" name="active" value="0">Disable</button>{% else %}<button class="button outline compact" name="active" value="1">Enable</button>{% endif %}

@@ -1,5 +1,31 @@
 {% extends 'base.html' %}{% load static %}{% block main_class %}landing{% endblock %}{% block content %}
-<section class="hero"><div class="wrap hero-grid"><div><p class="eyebrow">YOUR PERSONAL HEALTH ORGANIZER</p><h1>Make time for<br>your <em>health.</em></h1><p class="intro">Keep track of prescribed medicines, doctor visits, and refills in one private workspace.</p><div class="actions"><a class="button" href="{% url 'register' %}">Create your account ↗</a><a class="button outline" href="#features">Explore features</a></div></div><div class="hero-art" aria-hidden="true"><div class="art-ring"></div><img src="{% static 'images/mark.svg' %}" alt=""><span class="art-chip chip-top">◷ &nbsp; Medicine reminders</span><span class="art-chip chip-bottom">▤ &nbsp; Doctor appointments</span></div></div></section>
+<section class="hero home-hero">
+  <div class="wrap hero-grid">
+    <div class="home-hero-copy">
+      <h1>Medicines and visits, <em>in one place.</em></h1>
+      <p class="intro">Set reminders for prescribed medicines, track your refills, and keep upcoming doctor visits on the same calendar.</p>
+      <div class="actions">
+        {% if user.is_authenticated %}
+          <a class="button" href="{% url 'dashboard' %}">Open my dashboard</a>
+        {% else %}
+          <a class="button" href="{% url 'register' %}">Create your account <span aria-hidden="true">↗</span></a>
+          <a class="button outline" href="{% url 'parent-login' %}">Parent sign-in</a>
+          <a class="button outline" href="{% url 'child-login' %}">Child sign-in</a>
+        {% endif %}
+      </div>
+    </div>
+    <div class="home-preview">
+      <div class="home-preview-card" aria-label="Example of a Medicine Timing schedule">
+        <div class="home-preview-heading"><img src="{% static 'images/mark.svg' %}" alt="" width="42" height="42"><div><p>Example schedule</p><h2>Your day</h2></div></div>
+        <ul>
+          <li><span class="home-preview-icon" aria-hidden="true">◷</span><span><strong>Morning medicine</strong><small>Scheduled reminder</small></span><time datetime="08:00">8:00 AM</time></li>
+          <li><span class="home-preview-icon visit" aria-hidden="true">✚</span><span><strong>Doctor follow-up</strong><small>Calendar appointment</small></span><time datetime="11:30">11:30 AM</time></li>
+          <li><span class="home-preview-icon refill" aria-hidden="true">▧</span><span><strong>Medicine refill</strong><small>Check remaining stock</small></span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
 <section class="wrap public-section" id="features"><h2>One place for your health routines</h2><div class="three"><article class="card feature"><b aria-hidden="true">◷</b><h3>Medicine reminders</h3><p>Enter your prescribed schedule, record doses, and track your remaining supply.</p></article><article class="card feature"><b aria-hidden="true">✚</b><h3>Doctor appointments</h3><p>Keep visits and follow-ups in one calendar and choose when to get reminders.</p></article><article class="card feature"><b aria-hidden="true">▥</b><h3>Reports and history</h3><p>Review your records and download a report to bring to your next appointment.</p></article></div></section>
 <section class="public-section tinted"><div class="wrap"><h2>How it works</h2><div class="three"><div><h3>Create an account</h3><p>Set your time zone and alert preferences.</p></div><div><h3>Add your schedule</h3><p>Enter prescribed medicines and booked visits.</p></div><div><h3>Review your activity</h3><p>Check your calendar and medication history.</p></div></div></div></section>
 <section class="wrap public-section" id="faq"><h2>Frequently asked questions</h2><details><summary>Can I book a doctor appointment here?</summary><p>Book visits through your doctor or clinic, then record them here.</p></details><details><summary>How do browser notifications work?</summary><p>Browser alerts depend on browser support, permissions, connectivity, and operating-system settings.</p></details><details><summary>What should I do after a missed dose?</summary><p>Follow your healthcare professional’s instructions. Medicine Timing provides personal reminders and tracking. It cannot provide diagnosis, treatment, or emergency medical care.</p></details></section>
