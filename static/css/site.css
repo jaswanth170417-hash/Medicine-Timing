@@ -113,3 +113,5 @@ label,dt{display:block;color:var(--ink);font-weight:650;font-size:.87rem}dd{marg
 [data-theme=dark] .hero{color:var(--ink);border-color:var(--line)}
 [data-theme=dark] .hero .intro{color:var(--muted)}
 [data-theme=dark] .hero .eyebrow,[data-theme=dark] .hero h1 em{color:var(--accent)}
+
+html[data-theme=dark]{--bg:#0c1423;--line:#2d3b51;--shadow:none}
