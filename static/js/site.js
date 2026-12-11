@@ -24,9 +24,17 @@ document.querySelectorAll("[data-nav]").forEach(link => {
     link.setAttribute("aria-current", "page");
   }
 });
-document.querySelector("[data-theme-toggle]")?.addEventListener("click", () => {
+const themeButton = document.querySelector("[data-theme-toggle]");
+function syncThemeButton() {
+  themeButton?.setAttribute("aria-pressed", String(document.documentElement.dataset.theme === "dark"));
+}
+syncThemeButton();
+themeButton?.addEventListener("click", () => {
   const root = document.documentElement;
   root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+  try { localStorage.setItem(root.dataset.themeKey, root.dataset.theme); } catch (error) {}
+  syncThemeButton();
+  document.dispatchEvent(new Event("themechange"));
 });
 document.querySelector("[data-print]")?.addEventListener("click", () => window.print());
 document.querySelectorAll("[data-confirm]").forEach(form => {
@@ -90,4 +98,9 @@ document.querySelectorAll("[data-password-toggle]").forEach(button => {
     button.setAttribute("aria-pressed", String(reveal));
     button.textContent = reveal ? "Hide password" : showLabel;
   });
+});
+
+const themePreference = document.querySelector("#id_theme");
+themePreference?.form?.addEventListener("submit", () => {
+  try { localStorage.setItem(document.documentElement.dataset.themeKey, themePreference.value); } catch (error) {}
 });

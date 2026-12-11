@@ -13,7 +13,7 @@ ALLOWED_HOSTS = os.getenv("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split("
 CSRF_TRUSTED_ORIGINS = os.getenv("DJANGO_TRUSTED_ORIGINS", "").split()
 DATABASES = {"default": dj_database_url.parse(
     os.getenv("DATABASE_URL", f"sqlite:///{BASE_DIR / 'development.sqlite3'}") if DEBUG else os.environ["DATABASE_URL"],
-    ssl_require=not DEBUG, conn_health_checks=True,
+    ssl_require=not DEBUG, conn_health_checks=True, conn_max_age=60,
 )}
 INSTALLED_APPS = [
     "django.contrib.admin", "django.contrib.auth", "django.contrib.contenttypes",
@@ -89,3 +89,11 @@ VAPID_SUBJECT = os.getenv("VAPID_SUBJECT", "")
 if os.getenv("RENDER_EXTERNAL_HOSTNAME"):
     ALLOWED_HOSTS.append(os.environ["RENDER_EXTERNAL_HOSTNAME"])
     CSRF_TRUSTED_ORIGINS.append("https://" + os.environ["RENDER_EXTERNAL_HOSTNAME"])
+
+if os.getenv("RENDER"):
+    STORAGES = {
+        "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+        "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
+    }
+
+AUTHENTICATION_BACKENDS = ["accounts.backends.CareBackend", "django.contrib.auth.backends.ModelBackend"]

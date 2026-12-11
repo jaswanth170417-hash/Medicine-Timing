@@ -93,7 +93,7 @@ def register(request, *, parent=False):
         except IntegrityError:
             form.add_error("email", "This email already has an account.")
         else:
-            login(request, user)
+            login(request, user, backend="accounts.backends.CareBackend")
             request.session.set_expiry(0)
             return sign_in_destination(user, "")
     title = "Create a parent account" if parent else "Create account"

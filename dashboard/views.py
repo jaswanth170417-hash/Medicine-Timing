@@ -1,7 +1,7 @@
 from datetime import timedelta
 
 from django.contrib.auth.decorators import login_required
-from django.db.models import F
+from django.db.models import F, Count, Q
 from django.shortcuts import render
 from django.utils import timezone
 
@@ -17,7 +17,8 @@ def index(request):
     now = timezone.now()
     events = Reminder.objects.filter(medicine__user=request.user).exclude(status="cancelled").select_related("medicine")
     today_items = events.filter(scheduled__date=today)
-    week = list(events.filter(scheduled__date__gte=today-timedelta(days=6), scheduled__lte=now))
+    totals = today_items.aggregate(total=Count("id"), taken=Count("id",filter=Q(status="taken")), missed=Count("id",filter=Q(status="missed")), skipped=Count("id",filter=Q(status="skipped")))
+    week = list(events.filter(scheduled__date__gte=today-timedelta(days=6), scheduled__lte=now).select_related(None).only("scheduled", "status"))
     labels = [today-timedelta(days=i) for i in range(6,-1,-1)]
     chart = {"labels":[day.strftime("%a") for day in labels], "datasets":[
         {"label":label, "data":[sum(timezone.localtime(e.scheduled).date()==day and e.status==status for e in week)
@@ -26,8 +27,8 @@ def index(request):
     ]}
     return render(request, "dashboard/index.html", {
         "now":now,"today_items":today_items,"chart":chart,
-        "counts":[("Scheduled today",today_items.count()),("Taken",today_items.filter(status="taken").count()),
-                  ("Missed",today_items.filter(status="missed").count()),("Skipped",today_items.filter(status="skipped").count())],
+        "counts":[("Scheduled today",totals["total"]),("Taken",totals["taken"]),
+                  ("Missed",totals["missed"]),("Skipped",totals["skipped"])],
         "upcoming":events.filter(status__in=["upcoming","pending"],due__gt=now).order_by("due")[:5],
         "history":events.filter(scheduled__date__gte=today.replace(day=1),status__in=["taken","missed","skipped"]).order_by("-scheduled")[:8],
         "appointments":Appointment.objects.filter(user=request.user,at__gte=now,status__in=ACTIVE).select_related("doctor").order_by("at")[:5],

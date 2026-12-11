@@ -1,3 +1,4 @@
+if (window.Chart) Chart.defaults.animation = false;
 const colors = ["#059669","#0284c7","#e11d48","#d97706","#7c3aed","#64748b"];
 const weekly = document.querySelector("#weekly-data");
 if (weekly && window.Chart) {
@@ -20,3 +21,19 @@ if (reports && window.Chart) {
       ...(data.type==="doughnut" ? {} : {scales:{y:{beginAtZero:true,ticks:{precision:0}}}})}});
   }
 }
+
+function updateChartTheme() {
+  if (!window.Chart) return;
+  const dark = document.documentElement.dataset.theme === "dark";
+  const text = dark ? "#cbd5e1" : "#475569";
+  for (const chart of Object.values(Chart.instances)) {
+    if (chart.options.plugins.legend) chart.options.plugins.legend.labels.color = text;
+    for (const scale of Object.values(chart.options.scales || {})) {
+      scale.ticks.color = text;
+      scale.grid.color = dark ? "#2d3b51" : "#e2e8f0";
+    }
+    chart.update("none");
+  }
+}
+updateChartTheme();
+document.addEventListener("themechange", updateChartTheme);
