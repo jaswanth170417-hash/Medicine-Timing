@@ -8,7 +8,10 @@ from django import forms
 from django.contrib.auth.decorators import login_required
 from django.core.files.base import ContentFile
 from django.http import HttpResponse
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, render, redirect
+from django.contrib import messages
+from django.views.decorators.http import require_POST
+from django.utils.http import content_disposition_header
 from django.utils import timezone
 from reportlab.graphics.charts.barcharts import VerticalBarChart
 from reportlab.graphics.shapes import Drawing
@@ -21,7 +24,8 @@ from core.storage import save, serve
 from inventory.models import Inventory
 from medicines.models import Medicine
 from reminders.models import Reminder
-from reports.models import GeneratedReport
+from reports.models import GeneratedReport, UploadedReport
+from reports.forms import ReportUploadForm
 
 class Filters(forms.Form):
     period = forms.ChoiceField(choices=[("daily","Today"),("weekly","Last seven days"),("monthly","This month"),("custom","Custom")],
@@ -156,17 +160,23 @@ def spreadsheet_cell(value):
 
 @login_required
 def index(request):
+    upload_form = ReportUploadForm(request.POST, request.FILES) if request.method == "POST" and request.POST.get("action") == "upload" else ReportUploadForm()
+    if upload_form.is_bound and upload_form.is_valid():
+        file = upload_form.cleaned_data["file"]
+        UploadedReport.objects.create(user=request.user, title=upload_form.cleaned_data["title"], filename=file.name[:180], content_type=file.safe_type, content=file.read(), size=file.size)
+        messages.success(request, "Report uploaded privately to your account.")
+        return redirect("reports")
     form = Filters(request.POST if request.method=="POST" else request.GET or None, user=request.user)
-    query = {"form":form, "saved":GeneratedReport.objects.filter(user=request.user).order_by("-created_at")[:10]}
+    query = {"upload_form":upload_form,"uploads":UploadedReport.objects.filter(user=request.user).defer("content").order_by("-created_at"),"form":form, "saved":GeneratedReport.objects.filter(user=request.user).order_by("-created_at")[:10]}
     if not form.is_bound or form.is_valid():
         data = form.cleaned_data if form.is_bound else {
             "start":timezone.localdate().replace(day=1),"end":timezone.localdate(),"status":"","module":"combined","medicine":None,"doctor":None}
         rows, charts, med, app, percent = collect(request.user,data)
         if request.method == "POST" and request.POST.get("download") == "pdf":
             payload = pdf(request.user,(data["start"],data["end"]),rows,med,app,percent)
-            path = save("healthcare-reports",request.user.pk,ContentFile(payload),"pdf","application/pdf")
-            report = GeneratedReport.objects.create(user=request.user,path=path,start=data["start"],end=data["end"])
-            return serve("healthcare-reports",report.path,download=True)
+            path = ""
+            report = GeneratedReport.objects.create(user=request.user,path=path,content=payload,start=data["start"],end=data["end"])
+            return private_file(payload, "application/pdf", "medicine-timing.pdf")
         if request.GET.get("download") == "csv":
             response = HttpResponse(content_type="text/csv; charset=utf-8")
             response["Content-Disposition"] = 'attachment; filename="medicine-timing.csv"'
@@ -181,4 +191,27 @@ def index(request):
 @login_required
 def download(request, pk):
     item = get_object_or_404(GeneratedReport,user=request.user,pk=pk)
+    if item.content is not None:
+        return private_file(bytes(item.content), "application/pdf", "medicine-timing.pdf")
     return serve("healthcare-reports",item.path,download=True)
+
+
+def private_file(content, content_type, filename):
+    response = HttpResponse(content, content_type=content_type)
+    response["Content-Disposition"] = content_disposition_header(True, filename)
+    response["Cache-Control"] = "private, no-store"
+    response["X-Content-Type-Options"] = "nosniff"
+    return response
+
+@login_required
+def uploaded_download(request, pk):
+    item = get_object_or_404(UploadedReport, user=request.user, pk=pk)
+    return private_file(bytes(item.content), item.content_type, item.filename)
+
+@login_required
+@require_POST
+def uploaded_delete(request, pk):
+    item = get_object_or_404(UploadedReport, user=request.user, pk=pk)
+    item.delete()
+    messages.success(request, "Uploaded report deleted.")
+    return redirect("reports")

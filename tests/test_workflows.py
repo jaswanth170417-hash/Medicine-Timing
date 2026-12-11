@@ -177,7 +177,7 @@ class Workflows(TestCase):
         with override_settings(DEBUG=True,SUPABASE_URL="",STORAGES={"default":{"BACKEND":"django.core.files.storage.InMemoryStorage"}}):
             response = self.client.post(reverse("reports"),{"download":"pdf"})
             self.assertEqual(response.status_code,200)
-            self.assertTrue(b"".join(response.streaming_content).startswith(b"%PDF"))
+            self.assertTrue(response.content.startswith(b"%PDF"))
             saved = GeneratedReport.objects.get(user=self.user)
             self.assertEqual(self.client.get(reverse("report-download",args=[saved.pk])).status_code,200)
 
