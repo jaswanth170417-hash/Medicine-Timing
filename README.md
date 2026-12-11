@@ -1,67 +1,67 @@
-# Medicine Timing
+# 💊 Medicine Timing
 
 > A Django application for medicine schedules, doctor appointments, refill tracking, and family care reminders.
 
-**[Live Website](https://medicine-timing.onrender.com/)** · **[GitHub Repository](https://github.com/jaswanth170417-hash/Medicine-Timing)** · **[Report an Issue](https://github.com/jaswanth170417-hash/Medicine-Timing/issues)**
+**[🌐 Live Website](https://medicine-timing.onrender.com/)** · **[💻 GitHub Repository](https://github.com/jaswanth170417-hash/Medicine-Timing)** · **[🐛 Report an Issue](https://github.com/jaswanth170417-hash/Medicine-Timing/issues)**
 
-## About
+## 📖 About
 
 Medicine Timing helps users organize prescribed medicines and appointments already booked with a clinic. Members can track their own care, parents can create linked child accounts, and administrators can manage accounts and service activity through a custom dashboard.
 
 Built by **Jaswanth Kommoju** using Django, with Supabase PostgreSQL for the hosted database and Render for the web service.
 
-## Features
+## ✨ Features
 
 | Feature | What it does |
 | --- | --- |
-| Health dashboard | Today's reminders, medication totals, weekly charts, upcoming appointments, and quick actions |
-| Medicine schedules | Daily, selected weekday, or one-time schedules with multiple reminder times |
-| Dose tracking | Record taken, skipped, or snoozed reminders and review medication history |
-| Appointments | Organize doctor visits and follow-ups, reschedule or cancel, and choose reminder offsets |
-| Healthcare calendar | Day, week, and month views for medicine and appointment activity |
-| Refill management | Track remaining stock and highlight medicines at their refill threshold |
-| Reports and analytics | Filter activity, view charts, export CSV or PDF, and print reports |
-| Private report uploads | Upload PDF, JPG, or PNG files up to 5 MB, then download or delete your own documents |
-| Parent and child accounts | Parents create child logins and reset linked children's passwords |
-| Custom admin dashboard | Manage account status, support tickets, announcements, audit history, and job statistics |
-| Notifications | In-app notification history, with optional SMTP email and browser push integrations |
-| Profile and preferences | Time zone, language, alert preferences, account export, and deletion |
-| Responsive themes | Mobile layouts and light/dark themes that persist between pages in the same browser |
-| Account forms | Masked passwords, Show/Hide controls, and validation messages after invalid submissions |
-| Public pages | Homepage, contact form, Privacy Policy, and Terms and Conditions |
+| 📊 Health dashboard | Today's reminders, medication totals, weekly charts, upcoming appointments, and quick actions |
+| 💊 Medicine schedules | Daily, selected weekday, or one-time schedules with multiple reminder times |
+| ✅ Dose tracking | Record taken, skipped, or snoozed reminders and review medication history |
+| 🩺 Appointments | Organize doctor visits and follow-ups, reschedule or cancel, and choose reminder offsets |
+| 🗓 Healthcare calendar | Day, week, and month views for medicine and appointment activity |
+| 📦 Refill management | Track remaining stock and highlight medicines at their refill threshold |
+| 📈 Reports and analytics | Filter activity, view charts, export CSV or PDF, and print reports |
+| 📤 Private report uploads | Upload PDF, JPG, or PNG files up to 5 MB, then download or delete your own documents |
+| 👪 Parent and child accounts | Parents create child logins and reset linked children's passwords |
+| 🛡 Custom admin dashboard | Manage account status, support tickets, announcements, audit history, and job statistics |
+| 🔔 Notifications | In-app notification history, with optional SMTP email and browser push integrations |
+| 👤 Profile and preferences | Time zone, language, alert preferences, account export, and deletion |
+| 🌙 Responsive themes | Mobile layouts and light/dark themes that persist between pages in the same browser |
+| 🔒 Account forms | Masked passwords, Show/Hide controls, and validation messages after invalid submissions |
+| 🌐 Public pages | Homepage, contact form, Privacy Policy, and Terms and Conditions |
 
 Telugu and Hindi translations cover selected navigation, sign-in, and dashboard text. Other content is in English.
 
-## Login portals
+## 🔑 Login portals
 
 | Account | Sign-in page | Access |
 | --- | --- | --- |
-| Member | [Member sign-in](https://medicine-timing.onrender.com/login/) | Personal medicines, appointments, reports, and settings |
-| Parent | [Parent sign-in](https://medicine-timing.onrender.com/parent/sign-in/) | Personal care plus linked child account management |
-| Child | [Child sign-in](https://medicine-timing.onrender.com/child/sign-in/) | The child's own care dashboard and records |
-| Administrator | [Administrator sign-in](https://medicine-timing.onrender.com/admin/sign-in/) | Custom administration dashboard, subject to permissions |
+| 👤 Member | [Member sign-in](https://medicine-timing.onrender.com/login/) | Personal medicines, appointments, reports, and settings |
+| 👪 Parent | [Parent sign-in](https://medicine-timing.onrender.com/parent/sign-in/) | Personal care plus linked child account management |
+| 🧒 Child | [Child sign-in](https://medicine-timing.onrender.com/child/sign-in/) | The child's own care dashboard and records |
+| 🛡 Administrator | [Administrator sign-in](https://medicine-timing.onrender.com/admin/sign-in/) | Custom administration dashboard, subject to permissions |
 
 Create a [member account](https://medicine-timing.onrender.com/register/) or [parent account](https://medicine-timing.onrender.com/parent/register/) to get started. Parents create child credentials from **Family accounts → Create child login**. Existing members can enable parent access from **My Profile**.
 
 Child records are separate from parent records. Linking a child enables account management, not automatic access to the child's medical records. On a shared browser, sign out before switching accounts. Accounts and passwords are database records and are not created by cloning this repository.
 
-## Tech stack
+## 🛠 Tech stack
 
 | Technology | Purpose |
 | --- | --- |
-| Python and Django 5.2 | Application backend, authentication, forms, and ORM |
-| Supabase PostgreSQL and Psycopg | Hosted relational database |
-| SQLite | Default local development database |
-| HTML, CSS, and JavaScript | Responsive interface and interactions |
-| Chart.js | Dashboard and report charts |
-| ReportLab | PDF report generation |
-| Pillow | Image validation and processing |
-| Celery and Redis | Scheduled work and notification delivery |
-| PyWebPush | Optional browser push delivery |
-| Gunicorn and WhiteNoise | Production web serving and compressed static assets |
-| Docker, Render, and GitHub | Deployment and source control |
+| 🐍 Python and Django 5.2 | Application backend, authentication, forms, and ORM |
+| 🗄 Supabase PostgreSQL and Psycopg | Hosted relational database |
+| 💾 SQLite | Default local development database |
+| 🌐 HTML, CSS, and JavaScript | Responsive interface and interactions |
+| 📊 Chart.js | Dashboard and report charts |
+| 📄 ReportLab | PDF report generation |
+| 🖼 Pillow | Image validation and processing |
+| ⏱ Celery and Redis | Scheduled work and notification delivery |
+| 📣 PyWebPush | Optional browser push delivery |
+| ⚡ Gunicorn and WhiteNoise | Production web serving and compressed static assets |
+| 🚀 Docker, Render, and GitHub | Deployment and source control |
 
-## Project structure
+## 📁 Project structure
 
 ```text
 Medicine-Timing/
@@ -89,11 +89,11 @@ Medicine-Timing/
 └── README.md
 ```
 
-## Installation and local setup
+## 💻 Installation and local setup
 
 Use Python 3.12 or newer and Git. The Docker image uses Python 3.13.
 
-### Windows PowerShell
+### 🪟 Windows PowerShell
 
 ```powershell
 git clone https://github.com/jaswanth170417-hash/Medicine-Timing.git
@@ -105,7 +105,7 @@ Copy-Item .env.example .env
 .\.venv\Scripts\python.exe manage.py runserver
 ```
 
-### Linux or macOS
+### 🐧 Linux or macOS
 
 ```bash
 git clone https://github.com/jaswanth170417-hash/Medicine-Timing.git
@@ -128,7 +128,7 @@ python manage.py createsuperuser
 
 Then use `/admin/sign-in/`. On Windows, replace `python` in subsequent commands with `.\.venv\Scripts\python.exe` if the virtual environment is not activated.
 
-## Environment configuration
+## ⚙ Environment configuration
 
 Keep actual credentials in `.env` or the deployment secret store. `.env` is ignored by Git.
 
@@ -148,7 +148,7 @@ Keep actual credentials in `.env` or the deployment secret store. `.env` is igno
 
 For Supabase, obtain the connection URI from the project's **Connect** dialog. Use the session pooler when the deployment host needs IPv4 connectivity, and include `sslmode=require`. Uploaded reports and newly generated PDFs are stored in the application database. Profile and medicine photographs require private object storage in production. Older saved PDF records may still reference object storage.
 
-## Automatic reminders and notifications
+## 🔔 Automatic reminders and notifications
 
 Run Redis and start these processes separately from the web server:
 
@@ -173,7 +173,7 @@ python manage.py sendtestemail you@example.com
 
 Browser push requires HTTPS, VAPID credentials, a supported browser, user permission, and running delivery workers. Hosting the web service alone does not activate scheduled email or push delivery.
 
-## Main routes
+## 🔗 Main routes
 
 | Route | Page |
 | --- | --- |
@@ -185,14 +185,14 @@ Browser push requires HTTPS, VAPID credentials, a supported browser, user permis
 | `/family/` | Parent account management |
 | `/medicines/`, `/reminders/` | Medicines and dose reminders |
 | `/appointments/`, `/calendar/` | Visits and healthcare calendar |
-| `/inventory/` | Refill management |
+| `/inventory/` | 📦 Refill management |
 | `/reports/` | Analytics, exports, and document uploads |
 | `/notifications/`, `/profile/` | Notification history and preferences |
 | `/admin-dashboard/` | Custom application admin dashboard |
 | `/django-admin/` | Django administration site |
 | `/privacy/`, `/terms/` | Legal pages |
 
-## Render deployment
+## 🚀 Render deployment
 
 The live web service uses this repository's **Dockerfile**. Its startup command applies migrations, collects static files, and launches Gunicorn on Render's assigned `PORT`.
 
@@ -208,7 +208,7 @@ The current free web instance can sleep after inactivity. Its first request may 
 
 See the [production runbook](deployment/README.md) for private storage, Compose deployment, SMTP, VAPID, permissions, and backup guidance.
 
-## Verification
+## ✅ Verification
 
 Run against an isolated local database:
 
@@ -227,7 +227,7 @@ Live checks covered 41 main-page requests across administrator, parent, and chil
 
 Email and browser push delivery need separate provider configuration and live integration testing. Earlier verification notes are in [documentation/TESTING.md](documentation/TESTING.md).
 
-## Screenshots
+## 📸 Screenshots
 
 Earlier development captures are available in [documentation/screenshots](documentation/screenshots). Their appearance may differ from the current live UI.
 
@@ -236,7 +236,7 @@ Earlier development captures are available in [documentation/screenshots](docume
 - [Calendar](documentation/screenshots/calendar.png)
 - [Reports](documentation/screenshots/reports.png)
 
-## Author
+## 👨 Author
 
 **Jaswanth Kommoju** · [GitHub](https://github.com/jaswanth170417-hash)
 
