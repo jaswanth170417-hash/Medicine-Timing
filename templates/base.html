@@ -1,7 +1,7 @@
 {% load static i18n %}{% get_current_language as lang %}<!doctype html>
 <html lang="{{ lang }}" data-theme="{{ user.preferences.theme|default:'light' }}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{% block title %}Medicine Timing | Medicine & Appointment Reminders{% endblock %}</title><meta name="description" content="{% block meta_description %}Organize medicine schedules, doctor appointments, and family reminders with Medicine Timing. Manage your daily care from one simple dashboard.{% endblock %}">{% if user.is_authenticated %}<meta name="robots" content="noindex, nofollow">{% endif %}<link rel="icon" href="{% static 'images/mark.svg' %}"><link rel="stylesheet" href="{% static 'css/site.css' %}"><script defer src="{% static 'js/site.js' %}"></script>{% block head %}{% endblock %}</head>
 <body class="{% if user.is_authenticated %}workspace{% else %}public{% endif %}"><a class="skip" href="#main">{% translate "Skip to content" %}</a>
-{% if user.is_authenticated %}<aside class="sidebar" id="sidebar"><a class="brand" href="{% url 'dashboard' %}"><img src="{% static 'images/mark.svg' %}" alt="">Medicine Timing</a><nav class="nav-group" aria-label="Main navigation">
+{% if user.is_authenticated %}<aside class="sidebar" id="sidebar"><a class="brand" href="{% url 'dashboard' %}"><img src="{% static 'images/mark.svg' %}" alt="">Medicine Timing</a><p class="sidebar-caption">YOUR CARE SPACE</p><nav class="nav-group" aria-label="Main navigation">
 {% if user.role == "parent" %}<a data-nav href="{% url 'family' %}"><span aria-hidden="true">◎</span>Family accounts</a>{% endif %}
 {% if user.is_staff %}<a data-nav href="{% url 'admin-dashboard' %}"><span aria-hidden="true">⚙</span>{% translate "Admin Dashboard" %}</a>{% endif %}
 <a data-nav href="{% url 'dashboard' %}"><span aria-hidden="true">▦</span>{% translate "Dashboard" %}</a>
@@ -13,7 +13,7 @@
 <a data-nav href="{% url 'reports' %}"><span aria-hidden="true">▥</span>{% translate "Reports and Analytics" %}</a>
 <a data-nav href="{% url 'notifications' %}"><span aria-hidden="true">◉</span>{% translate "Notifications" %}</a>
 <a data-nav href="{% url 'profile' %}"><span aria-hidden="true">◎</span>{% translate "My Profile" %}</a>
-<a href="{% url 'profile' %}#settings"><span aria-hidden="true">⚙</span>{% translate "Settings" %}</a></nav><form class="logout" action="{% url 'logout' %}" method="post">{% csrf_token %}<button class="quiet">{% translate "Log out" %}</button></form>
+<a href="{% url 'profile' %}#settings"><span aria-hidden="true">⚙</span>{% translate "Settings" %}</a></nav><a class="sidebar-account" href="{% url 'profile' %}"><span class="avatar">{{ user.username|slice:":1"|upper }}</span><span><strong>{{ user.profile.full_name|default:user.username }}</strong><small>{% if user.is_staff %}Administrator{% else %}{{ user.get_role_display }} account{% endif %}</small></span></a><form class="logout" action="{% url 'logout' %}" method="post">{% csrf_token %}<button class="quiet">{% translate "Log out" %}</button></form>
 <nav class="legal-links" aria-label="Legal">
   <a href="{% url 'privacy' %}">Privacy Policy</a>
   <a href="{% url 'terms' %}">Terms and Conditions</a>
