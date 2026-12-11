@@ -11,7 +11,7 @@
 {% else %}{{ field }}{% endif %}
 {% endif %}
 {{ field.errors }}
-{% if field.help_text %}{% if field.field.widget.input_type == "password" and field.name != "password2" %}<details class="password-guidance"><summary>Password requirements</summary><div class="helptext"{% if field.auto_id %} id="{{ field.auto_id }}_helptext"{% endif %}>{{ field.help_text|safe }}</div></details>{% else %}<div class="helptext"{% if field.auto_id %} id="{{ field.auto_id }}_helptext"{% endif %}>{{ field.help_text|safe }}</div>{% endif %}{% endif %}
+{% if field.help_text and field.field.widget.input_type != "password" %}<div class="helptext"{% if field.auto_id %} id="{{ field.auto_id }}_helptext"{% endif %}>{{ field.help_text|safe }}</div>{% endif %}
 </div>
 {% endif %}
 {% endfor %}
