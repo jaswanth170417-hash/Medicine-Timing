@@ -1,0 +1,17 @@
+{{ form.non_field_errors }}
+{% for field in form %}
+{% if field.is_hidden %}{{ field }}{% else %}
+<div class="form-field{% if field.errors %} has-errors{% endif %}">
+{% if field.field.widget.input_type == "checkbox" %}
+<div class="checkbox-field">{{ field }}{{ field.label_tag }}</div>
+{% else %}
+{{ field.label_tag }}
+{% if field.field.widget.input_type == "password" %}
+<div class="password-field">{{ field }}<button class="quiet" type="button" data-password-toggle aria-controls="{{ field.id_for_label }}" hidden>Show password</button></div>
+{% else %}{{ field }}{% endif %}
+{% endif %}
+{{ field.errors }}
+{% if field.help_text %}{% if field.field.widget.input_type == "password" and field.name != "password2" %}<details class="password-guidance"><summary>Password requirements</summary><div class="helptext"{% if field.auto_id %} id="{{ field.auto_id }}_helptext"{% endif %}>{{ field.help_text|safe }}</div></details>{% else %}<div class="helptext"{% if field.auto_id %} id="{{ field.auto_id }}_helptext"{% endif %}>{{ field.help_text|safe }}</div>{% endif %}{% endif %}
+</div>
+{% endif %}
+{% endfor %}
