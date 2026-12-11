@@ -238,7 +238,9 @@ Earlier development captures are available in [documentation/screenshots](docume
 
 ## 👨 Author
 
-**Jaswanth Kommoju**  **Ch.Rama Satya Sai** **M.G.Sriram**· [GitHub](https://github.com/jaswanth170417-hash)
+**Jaswanth Kommoju** · [GitHub](https://github.com/jaswanth170417-hash)
+ **Ch.Rama Satya Sai**
+ **M.G.Sriram**
 
 For website bugs and feature requests, open a [GitHub issue](https://github.com/jaswanth170417-hash/Medicine-Timing/issues). The website's contact form is also available on the [homepage](https://medicine-timing.onrender.com/#contact).
 
