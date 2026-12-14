@@ -6,7 +6,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.http import HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -17,6 +17,7 @@ from administration.forms import AnnouncementForm
 from administration.models import Announcement, AuditLog, JobRun, SupportTicket
 from appointments.models import AppointmentReminder
 from notifications.models import Notification
+from reminders.models import Reminder
 
 def operations(request):
     if not request.user.has_perm("administration.view_jobrun"):
@@ -69,16 +70,36 @@ def dashboard_context(request):
         context["announcement_form"] = AnnouncementForm()
     if user.has_perm("administration.view_jobrun"):
         context["totals"] = service_totals()
+        counts = dict(Reminder.objects.order_by().values("status").annotate(
+            total=Count("pk")
+        ).values_list("status", "total"))
+        context["reminder_counts"] = [(label, counts.get(status, 0))
+                                      for status, label in Reminder.Status.choices]
         context["jobs"] = JobRun.objects.order_by("job")
     if user.has_perm("administration.view_auditlog"):
-        context["audit"] = AuditLog.objects.select_related("actor").order_by("-created_at")[:30]
+        audit = AuditLog.objects.select_related("actor").order_by("-created_at", "-pk")
+        context["audit"] = Paginator(audit, 25).get_page(request.GET.get("audit_page"))
     return context
 
 
+SECTION_PAGES = {
+    "accounts": ("accounts.view_user", "User management"),
+    "support": ("administration.view_supportticket", "Support tickets"),
+    "announcements": ("administration.view_announcement", "Announcements"),
+    "jobs": ("administration.view_jobrun", "Reminder activity and jobs"),
+    "audit": ("administration.view_auditlog", "Audit log"),
+}
+
+
 @staff_required
-def dashboard(request):
+def dashboard(request, section=None):
+    if section:
+        permission, title = SECTION_PAGES[section]
+        require_permission(request, permission)
+    else:
+        title = "Admin Dashboard"
     context = dashboard_context(request)
-    AuditLog.objects.create(actor=request.user, action="Viewed MedTime admin dashboard")
+    context.update(section=section, page_title=title)
     return render(request, "administration/dashboard.html", context)
 
 

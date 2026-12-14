@@ -72,6 +72,8 @@ urlpatterns = [
     path("service-worker.js",notifications.service_worker,name="service-worker"),
     path("admin/",RedirectView.as_view(pattern_name="admin-dashboard"),name="admin-entry"),
     path("admin-dashboard/",administration.dashboard,name="admin-dashboard"),
+    *[path(f"admin-dashboard/{section}/", administration.dashboard, {"section": section},
+           name=f"admin-{section}") for section in administration.SECTION_PAGES],
     path("admin-dashboard/accounts/<uuid:pk>/",administration.account_status,name="admin-account-status"),
     path("admin-dashboard/tickets/<uuid:pk>/",administration.ticket_status,name="admin-ticket-status"),
     path("admin-dashboard/announcements/add/",administration.announcement_create,name="admin-announcement-create"),

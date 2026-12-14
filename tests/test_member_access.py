@@ -11,13 +11,10 @@ class MemberAccess(TestCase):
             with self.assertRaises(Resolver404):
                 resolve("/" + path + "/")
 
-    def test_sign_in_choices(self):
-        for path in ("/login/", "/admin/sign-in/"):
-            response = self.client.get(path)
-            self.assertContains(response, ">Member</a>")
-            self.assertContains(response, ">Administrator</a>")
-            for label in ("Parent", "Child", "Family"):
-                self.assertNotContains(response, label)
+    def test_admin_sign_in_is_unlisted(self):
+        for path in ("/", "/login/", "/register/"):
+            self.assertNotContains(self.client.get(path), 'href="/admin/sign-in/"')
+        self.assertContains(self.client.get("/admin/sign-in/"), "Administrator sign-in")
 
     def test_personal_logins_still_work(self):
         for role, identifier in (("parent", "existing@example.org"), ("child", "existing-user")):

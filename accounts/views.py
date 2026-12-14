@@ -48,12 +48,14 @@ def sign_in(request, *, portal=User.Role.MEMBER):
 
         user = authenticate(request, username=identifier, password=request.POST.get("password", ""))
         if user and portal == User.Role.MEMBER and user.is_staff:
-            messages.info(request, "Choose the sign-in page for your account type.")
             return redirect("admin-login")
         allowed = user and (user.is_staff if portal == "admin" else not user.is_staff)
         if allowed:
             cache.delete(keys[0])
             login(request, user)
+            if portal == "admin":
+                from administration.models import AuditLog
+                AuditLog.objects.create(actor=user, action="Signed in to MedTime administration")
             remember = portal == User.Role.MEMBER and request.POST.get("remember")
             request.session.set_expiry(60 * 60 * 24 * 30 if remember else 0)
             return sign_in_destination(user, destination)

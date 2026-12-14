@@ -57,7 +57,7 @@ class SiteNavigation(TestCase):
                         self.assertIn(unquote(full.fragment), PageLinks(target.content).anchors)
 
     def test_public_member_and_admin_links(self):
-        self.assert_links(["/", "/privacy/", "/terms/", "/login/", "/admin/sign-in/", "/register/", "/password/reset/"])
+        self.assert_links(["/", "/privacy/", "/terms/", "/login/", "/register/", "/password/reset/"])
         self.client.force_login(self.user)
         self.assert_links([
             "/dashboard/", "/medicines/", "/medicines/add/", "/appointments/", "/appointments/add/",

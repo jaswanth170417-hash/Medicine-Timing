@@ -17,10 +17,6 @@
     </div>
   </section>
   <section class="card sign-in-card" aria-label="Sign-in form">
-    <nav class="sign-in-choices" aria-label="Sign-in type">
-      <a href="{% url 'login' %}"{% if portal == "member" %} aria-current="page"{% endif %}>{% include 'components/icon.html' with name='user-round' only %}Member</a>
-      <a href="{% url 'admin-login' %}"{% if portal == "admin" %} aria-current="page"{% endif %}>{% include 'components/icon.html' with name='shield-check' only %}Administrator</a>
-    </nav>
     <form method="post">
       {% csrf_token %}
       {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}

@@ -49,7 +49,7 @@ def check():
         for path in ("/","/login/","/admin/sign-in/","/register/"):
             visit(path)
         visit("/login/")
-        assert page.locator(".sign-in-choices svg").count() == 2
+        assert page.locator('a[href="/admin/sign-in/"]').count() == 0
         page.wait_for_function("document.querySelector('.portal-emblem use').getBBox().width > 0")
         toggle = page.locator("[data-password-toggle]")
         toggle.click()

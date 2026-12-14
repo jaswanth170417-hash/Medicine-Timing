@@ -163,8 +163,8 @@ form[data-sending] button[type=submit],form[data-sending] button:not([type]){cur
 .sign-in-layout .sign-in-choices a[aria-current=page]{background:#1769aa;color:#fff;box-shadow:0 3px 8px #1769aa25}
 .field-with-icon{position:relative}
 .field-with-icon>.ui-icon{position:absolute;left:.95rem;top:50%;transform:translateY(-50%);color:var(--muted)}
-.sign-in-field .field-with-icon input{padding-left:2.8rem}
-.sign-in-field .password-field.field-with-icon input{padding-right:3rem}
+.sign-in-layout .sign-in-field .field-with-icon input:is([type=text],[type=password]){padding-inline-start:2.8rem}
+.sign-in-layout .sign-in-field .password-field.field-with-icon input:is([type=text],[type=password]){padding-inline-end:3.3rem}
 .field-with-icon button{width:42px;color:var(--muted)}
 .field-with-icon button .ui-icon{width:20px;height:20px}
 .sign-in-field input:focus-visible{outline:3px solid #72b6ee;outline-offset:1px}

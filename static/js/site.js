@@ -19,7 +19,7 @@ document.addEventListener("keydown", event => {
   }
 });
 document.querySelectorAll("[data-nav]").forEach(link => {
-  if (location.pathname.startsWith(link.pathname)) {
+  if (link.pathname === "/admin-dashboard/" ? location.pathname === link.pathname : location.pathname.startsWith(link.pathname)) {
     link.classList.add("active");
     link.setAttribute("aria-current", "page");
   }
