@@ -104,3 +104,16 @@ const themePreference = document.querySelector("#id_theme");
 themePreference?.form?.addEventListener("submit", () => {
   try { localStorage.setItem(document.documentElement.dataset.themeKey, themePreference.value); } catch (error) {}
 });
+
+const monthSummary = document.querySelector("[data-month-summary]");
+if (monthSummary) {
+  fetch("/api/v1/reports/monthly/", {credentials: "same-origin"})
+    .then(response => {
+      if (!response.ok) throw new Error();
+      return response.json();
+    })
+    .then(({counts}) => {
+      monthSummary.textContent = counts.taken + " taken · " + counts.skipped + " skipped · " + counts.missed + " missed";
+    })
+    .catch(() => { monthSummary.textContent = "Monthly totals unavailable."; });
+}

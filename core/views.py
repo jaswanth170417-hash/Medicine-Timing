@@ -10,7 +10,7 @@ class ContactForm(forms.ModelForm):
         model = SupportTicket
         fields = ["email","subject","message"]
 
-def home(request):
+def home(request, page=None):
     form = ContactForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         key = "support:" + request.META.get("REMOTE_ADDR", "")
@@ -20,7 +20,7 @@ def home(request):
         form.save()
         messages.success(request,"Your message was sent to support.")
         return redirect(reverse("home") + "#contact")
-    return render(request,"public/home.html",{"form":form})
+    return render(request,"public/home.html",{"form":form,"page":page})
 
 def error(request, code, title):
     return render(request,"public/error.html",{"code":code,"title":title},status=code)

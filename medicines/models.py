@@ -28,9 +28,10 @@ class Medicine(Record):
 class Schedule(Record):
     medicine = models.ForeignKey(Medicine, on_delete=models.CASCADE, related_name="schedules")
     time = models.TimeField()
-    recurrence = models.CharField(max_length=6, choices=[("daily","Daily"),("weekly","Selected weekdays"),("once","One time")])
+    recurrence = models.CharField(max_length=6, choices=[("daily","Daily"),("weekly","Selected weekdays"),("once","One time"),("custom","Every N days")])
     weekdays = models.JSONField(default=list, blank=True)
     zone = models.CharField(max_length=64)
+    interval_days = models.PositiveSmallIntegerField(default=1)
     enabled = models.BooleanField(default=True)
 
     class Meta:

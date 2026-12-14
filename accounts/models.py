@@ -46,3 +46,8 @@ class Preferences(Record):
 
     class Meta:
         db_table = "user_settings"
+
+class VerifiedContact(Record):
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="verified")
+    email = models.EmailField(null=True, unique=True)
+    mobile = models.CharField(max_length=16, null=True, unique=True)

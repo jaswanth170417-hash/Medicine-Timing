@@ -16,10 +16,19 @@ class ResponseForm(forms.Form):
 @login_required
 def listing(request):
     items = Reminder.objects.filter(medicine__user=request.user).select_related("medicine")
+    from django.core.paginator import Paginator
+    items = items.select_related("log").filter(medicine__name__icontains=request.GET.get("q",""))
+    for key,lookup in [("start","scheduled__date__gte"),("end","scheduled__date__lte")]:
+        if request.GET.get(key):
+            try:
+                items = items.filter(**{lookup:forms.DateField().clean(request.GET[key])})
+            except forms.ValidationError:
+                messages.error(request,"Enter a valid date.")
+                items = items.none()
     status = request.GET.get("status")
     if status in Reminder.Status.values:
         items = items.filter(status=status)
-    return render(request, "reminders/list.html", {"items":items.order_by("-scheduled")[:250], "statuses":Reminder.Status.choices})
+    return render(request, "reminders/list.html", {"items":Paginator(items.order_by("-scheduled","id"),50).get_page(request.GET.get("page")), "statuses":Reminder.Status.choices})
 
 @login_required
 def detail(request, pk):

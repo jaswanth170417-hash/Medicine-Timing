@@ -16,6 +16,7 @@ DATABASES = {"default": dj_database_url.parse(
     ssl_require=not DEBUG, conn_health_checks=True, conn_max_age=60,
 )}
 INSTALLED_APPS = [
+    "rest_framework",
     "django.contrib.admin", "django.contrib.auth", "django.contrib.contenttypes",
     "django.contrib.sessions", "django.contrib.messages", "django.contrib.staticfiles",
     "accounts", "medicines", "appointments", "reminders", "inventory",
@@ -31,7 +32,7 @@ MIDDLEWARE = [
 TEMPLATES = [{
     "BACKEND": "django.template.backends.django.DjangoTemplates", "DIRS": [BASE_DIR / "templates"],
     "APP_DIRS": True, "OPTIONS": {"context_processors": [
-        "django.template.context_processors.request", "django.contrib.auth.context_processors.auth",
+        "accounts.identity.options", "django.template.context_processors.request", "django.contrib.auth.context_processors.auth",
         "django.contrib.messages.context_processors.messages",
     ]},
 }]
@@ -52,7 +53,8 @@ USE_TZ = True
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 STATICFILES_DIRS = [BASE_DIR / "static"]
-MEDIA_ROOT = BASE_DIR / "private-media"
+PRIVATE_MEDIA_ROOT = os.getenv("PRIVATE_MEDIA_ROOT","")
+MEDIA_ROOT = PRIVATE_MEDIA_ROOT or BASE_DIR / "private-media"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SECURE_SSL_REDIRECT = SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = not DEBUG
@@ -97,3 +99,14 @@ if os.getenv("RENDER"):
     }
 
 AUTHENTICATION_BACKENDS = ["accounts.backends.CareBackend", "django.contrib.auth.backends.ModelBackend"]
+
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework.authentication.SessionAuthentication"],
+    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
+    "DEFAULT_THROTTLE_CLASSES": ["rest_framework.throttling.UserRateThrottle"],
+    "DEFAULT_THROTTLE_RATES": {"user":"120/min"},
+}
+GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID","")
+TWILIO_ACCOUNT_SID = os.getenv("TWILIO_ACCOUNT_SID","")
+TWILIO_AUTH_TOKEN = os.getenv("TWILIO_AUTH_TOKEN","")
+TWILIO_VERIFY_SID = os.getenv("TWILIO_VERIFY_SID","")

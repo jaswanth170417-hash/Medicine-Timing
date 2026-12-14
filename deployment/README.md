@@ -1,12 +1,14 @@
 # Production deployment
 
+See [native Linux and systemd instructions](../documentation/MedTime.md#linux-and-systemd) for service installation and environment settings.
+
 ## 1. Database and object storage
 
-Create a dedicated Supabase project. Obtain the PostgreSQL connection URI from the project's Connect dialog. Use the direct endpoint on hosts with network reachability or the session pooler on IPv4-only hosts. Percent-encode special characters in the password. Set `DATABASE_URL` with `sslmode=require`. Apply migrations with the database role that owns the Django tables. Where possible, use certificate validation with the server CA and `verify-full` after confirming the production adapter preserves the requested SSL mode.
+Create a dedicated Neon PostgreSQL database. Set DATABASE_URL to its connection URI. For a persistent Linux host, set PRIVATE_MEDIA_ROOT=/var/lib/medtime/media and give only the service account access. In Compose use /app/private-media. Leave SUPABASE_URL empty for local private storage. Use the direct endpoint on hosts with network reachability or the session pooler on IPv4-only hosts. Percent-encode special characters in the password. Set `DATABASE_URL` with `sslmode=require`. Apply migrations with the database role that owns the Django tables. Where possible, use certificate validation with the server CA and `verify-full` after confirming the production adapter preserves the requested SSL mode.
 
-Disable the Supabase Data API if the project does not use it. The Django migration in `core/migrations` revokes all privileges on the application tables from public, anon, and authenticated database roles, then enables row-level security without public policies. Django controls access through the session and owner-scoped ORM queries. Table ownership and any privileged PostgreSQL role must stay server-side. When adding tables, apply the same grants and RLS review.
+The Django migration in `core/migrations` revokes all privileges on the application tables from public, anon, and authenticated database roles, then enables row-level security without public policies. Django controls access through the session and owner-scoped ORM queries. Table ownership and any privileged PostgreSQL role must stay server-side. When adding tables, apply the same grants and RLS review.
 
-Create these buckets in Supabase Storage with the Public toggle off and no browser-user or anon policies:
+For optional legacy object storage, create these buckets in Supabase Storage with the Public toggle off and no browser-user or anon policies:
 
 | Bucket | Content | Suggested maximum |
 | --- | --- | --- |

@@ -78,7 +78,7 @@ def dashboard_context(request):
 @staff_required
 def dashboard(request):
     context = dashboard_context(request)
-    AuditLog.objects.create(actor=request.user, action="Viewed Medicine Timing admin dashboard")
+    AuditLog.objects.create(actor=request.user, action="Viewed MedTime admin dashboard")
     return render(request, "administration/dashboard.html", context)
 
 

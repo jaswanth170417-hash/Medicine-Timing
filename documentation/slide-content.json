@@ -1,13 +1,13 @@
 [
   [
-    "Medicine Timing",
-    "Smart medicine and doctor appointment reminder system",
+    "MedTime",
+    "Never Miss Your Medication.",
     "A Django web application for personal health records",
     ""
   ],
   [
     "Abstract",
-    "Medicine Timing brings prescribed schedules, clinic visits, and reminder history into a private browser workspace.",
+    "MedTime brings prescribed schedules, clinic visits, and reminder history into a private browser workspace.",
     "The Django worker writes durable in-app notifications. Browser push and email are optional channels.",
     ""
   ],
@@ -43,13 +43,13 @@
   ],
   [
     "Technology stack",
-    "Django and PostgreSQL store account and healthcare records. Celery and Redis handle scheduled jobs.",
-    "Django Templates, CSS, and vanilla JavaScript deliver the interface. Chart.js and ReportLab support reporting.",
+    "Django and Neon PostgreSQL store account and healthcare records. Celery and Redis handle scheduled jobs.",
+    "Django REST Framework serves the API. Django templates, CSS and vanilla JavaScript display records. Chart.js and ReportLab support reporting.",
     ""
   ],
   [
     "System architecture",
-    "Nginx handles HTTPS. Gunicorn runs Django, which reads PostgreSQL and uses private Supabase buckets for files.",
+    "Nginx handles HTTPS. Gunicorn runs Django, which uses Neon PostgreSQL and private file storage.",
     "The browser renders charts and displays optional push notifications through a service worker.",
     [
       "Browser",
@@ -83,7 +83,7 @@
   [
     "Authentication",
     "Django handles password hashing, sessions, reset links, and CSRF protection.",
-    "Registration records consent. Users can change their preferences, export their data, and delete their account.",
+    "Registration records consent. Verify email under My Profile for Google sign-in. Mobile sign-in requires a verified number and a configured SMS provider. Changing contact details clears verification.",
     "login"
   ],
   [
@@ -116,15 +116,15 @@
     "reports"
   ],
   [
-    "Website screenshots",
-    "The dashboard displays real database queries against a fictional demonstration account.",
-    "Medicine, appointment, calendar, and refill pages share the same workspace navigation.",
+    "Dashboard",
+    "The dashboard combines daily counts, weekly activity and monthly outcomes.",
+    "The archived screenshot shows the earlier interface with example records.",
     "dashboard"
   ],
   [
     "Testing",
-    "Eleven automated Django tests exercised local authentication, scheduling, data isolation, and exports.",
-    "Headless Chrome and Edge checks covered navigation, chart rendering, theme, initial keyboard focus, and viewport overflow.",
+    "All 26 Django tests passed using an isolated SQLite database. The suite covers account access, schedule changes, inventory, uploads, exports and web navigation.",
+    "API tests exercise CSRF rejection, duplicate event handling, email verification, contact updates and session renewal. Production infrastructure and browser compatibility need separate verification.",
     ""
   ],
   [
@@ -135,8 +135,8 @@
   ],
   [
     "Conclusion",
-    "Medicine Timing combines medication reminders, clinic visits, and personal health history in one private interface.",
-    "Deployment uses Supabase and an always-on worker. User-reported records support personal review with a healthcare professional.",
+    "MedTime combines medication reminders, clinic visits, and personal health history in one private interface.",
+    "Deployment targets Neon PostgreSQL and an always-on worker. User-reported records support personal review with a healthcare professional.",
     ""
   ]
 ]

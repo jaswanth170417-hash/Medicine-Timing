@@ -16,6 +16,8 @@ ACTIVE = [Reminder.Status.UPCOMING, Reminder.Status.PENDING]
 def occurs(medicine, schedule, day):
     if day < medicine.start or (medicine.end and day > medicine.end):
         return False
+    if schedule.recurrence == "custom":
+        return (day - medicine.start).days % schedule.interval_days == 0
     return (schedule.recurrence == "daily"
             or (schedule.recurrence == "weekly" and day.weekday() in schedule.weekdays)
             or (schedule.recurrence == "once" and day == medicine.start))
@@ -26,9 +28,15 @@ def materialize(medicine_id, now, refresh=False):
     if not medicine:
         return
     if refresh:
-        medicine.reminders.filter(status__in=ACTIVE, scheduled__gte=now).update(status=Reminder.Status.CANCELLED)
+        medicine.reminders.filter(standalone=False, status__in=ACTIVE, scheduled__gte=now).update(status=Reminder.Status.CANCELLED)
     if medicine.paused or medicine.archived:
         return
+    if refresh:
+        singles = medicine.reminders.filter(standalone=True,status__in=ACTIVE,scheduled__gte=now)
+        singles.filter(scheduled__date__lt=medicine.start).update(status="cancelled")
+        if medicine.end:
+            singles.filter(scheduled__date__gt=medicine.end).update(status="cancelled")
+        singles.update(dosage=medicine.dosage)
     for schedule in medicine.schedules.filter(enabled=True):
         zone = ZoneInfo(schedule.zone)
         today = now.astimezone(zone).date()

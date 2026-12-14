@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.contrib.auth import views as auth
-from django.urls import path, reverse_lazy
-from accounts import family, views as accounts
+from django.urls import include, path, reverse_lazy
+from accounts import views as accounts
 from accounts.forms import AccountPasswordResetForm
 from appointments import views as appointments
 from calendar_module.views import index as calendar
@@ -25,18 +25,15 @@ def auth_form(view,title,success,**kwargs):
                         success_url=reverse_lazy(success),**kwargs)
 
 urlpatterns = [
+    path("api/v1/", include("core.api")),
+    path("identity/", include("accounts.identity")),
+    *[path(page + "/", core.home, {"page":page}, name=page)
+      for page in ("features","about","how-it-works","faq","contact")],
     path("",core.home,name="home"),
     path("privacy/",TemplateView.as_view(template_name="public/privacy.html"),name="privacy"),
     path("terms/",TemplateView.as_view(template_name="public/terms.html"),name="terms"),
     path("login/",accounts.sign_in,name="login"),
-    path("parent/sign-in/",accounts.sign_in,{"portal": "parent"},name="parent-login"),
-    path("child/sign-in/",accounts.sign_in,{"portal": "child"},name="child-login"),
     path("admin/sign-in/",accounts.sign_in,{"portal": "admin"},name="admin-login"),
-    path("parent/register/",accounts.register,{"parent": True},name="parent-register"),
-    path("family/",family.index,name="family"),
-    path("family/enable/",family.enable,name="family-enable"),
-    path("family/children/add/",family.create_child,name="child-create"),
-    path("family/children/<uuid:pk>/password/",family.reset_child_password,name="child-password"),
     path("register/",accounts.register,name="register"),
     path("logout/",auth.LogoutView.as_view(),name="logout"),
     path("password/reset/",auth_form(auth.PasswordResetView,"Reset password","password_reset_done",

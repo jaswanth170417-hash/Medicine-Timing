@@ -5,6 +5,7 @@ services:
     command: sh -c "python manage.py migrate --noinput && python manage.py collectstatic --noinput && gunicorn config.wsgi --bind 0.0.0.0:8000 --access-logfile - --error-logfile -"
     volumes:
       - static:/app/staticfiles
+      - media:/app/private-media
     depends_on:
       - redis
   worker:
@@ -41,3 +42,4 @@ volumes:
   beat:
   redis:
   static:
+  media:

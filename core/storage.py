@@ -20,7 +20,7 @@ def save(bucket, owner, data, suffix, content_type):
     name = f"{owner}/{uuid.uuid4().hex}.{suffix}"
     if settings.SUPABASE_URL:
         remote("POST", f"object/{bucket}/{name}", data.read(), content_type)
-    elif settings.DEBUG:
+    elif settings.DEBUG or settings.PRIVATE_MEDIA_ROOT:
         default_storage.save(f"{bucket}/{name}", data)
     else:
         raise RuntimeError("Private storage is not configured")

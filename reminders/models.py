@@ -12,6 +12,7 @@ class Reminder(Record):
         CANCELLED = "cancelled", "Cancelled"
 
     medicine = models.ForeignKey("medicines.Medicine", on_delete=models.CASCADE, related_name="reminders")
+    standalone = models.BooleanField(default=False)
     scheduled = models.DateTimeField()
     due = models.DateTimeField()
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.UPCOMING)

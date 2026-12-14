@@ -22,12 +22,14 @@ class MedicineForm(forms.ModelForm):
     recurrence = forms.ChoiceField(choices=Schedule._meta.get_field("recurrence").choices)
     weekdays = forms.TypedMultipleChoiceField(choices=list(enumerate(["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"])),
                                                coerce=int, required=False, widget=forms.CheckboxSelectMultiple)
+    interval_days = forms.IntegerField(required=False, min_value=1, max_value=365,
+                                       label="Days between reminders (Every N days only)")
     quantity = forms.IntegerField(min_value=0, max_value=1_000_000, initial=0, label="Initial quantity", required=False)
     threshold = forms.IntegerField(min_value=0, max_value=1_000_000, initial=0, label="Low-stock threshold")
 
     class Meta:
         model = Medicine
-        fields = ["name","upload","category","dosage","frequency","food","start","end","times","recurrence","weekdays",
+        fields = ["name","upload","category","dosage","frequency","food","start","end","times","recurrence","weekdays","interval_days",
                   "quantity","threshold","doctor","instructions"]
         widgets = {name: forms.DateInput(attrs={"type":"date"}, format="%Y-%m-%d") for name in ("start","end")}
 
@@ -47,11 +49,16 @@ class MedicineForm(forms.ModelForm):
             self.add_error("end", "The end date must be on or after the start date.")
         if data.get("recurrence") == "weekly" and not data.get("weekdays"):
             self.add_error("weekdays", "Choose at least one weekday.")
+        if data.get("recurrence") == "custom" and not data.get("interval_days"):
+            self.add_error("interval_days", "Enter the number of days between reminders.")
         return data
 
 @login_required
 def listing(request):
     items = Medicine.objects.filter(user=request.user).select_related("inventory").order_by("archived","name")
+    items = items.filter(name__icontains=request.GET.get("q",""))
+    filters = {"active":{"paused":False,"archived":False},"paused":{"paused":True,"archived":False},"archived":{"archived":True}}
+    items = items.filter(**filters.get(request.GET.get("state"),{}))
     return render(request, "medicines/list.html", {"items": items})
 
 @login_required
@@ -66,31 +73,14 @@ def edit(request, pk=None):
     schedules = list(item.schedules.order_by("time")) if pk else []
     first = schedules[0] if schedules else None
     stock = getattr(item, "inventory", None)
-    initial = {"start":timezone.localdate(), "times":", ".join(s.time.strftime("%H:%M") for s in schedules),
+    initial = {"start":item.start if pk else timezone.localdate(), "times":", ".join(s.time.strftime("%H:%M") for s in schedules),
                "recurrence":first.recurrence if first else "daily", "weekdays":first.weekdays if first else [],
-               "threshold":stock.threshold if stock else 0}
+               "interval_days":first.interval_days if first else 1, "threshold":stock.threshold if stock else 0}
     form = MedicineForm(request.POST or None, request.FILES or None, instance=item, initial=initial)
     if pk:
         del form.fields["quantity"]
     if request.method == "POST" and form.is_valid():
-        data = form.cleaned_data
-        previous = item.photo
-        if data["upload"]:
-            item.photo = store_photo("medicine-photographs", request.user, data["upload"])
-            transaction.on_commit(lambda: remove("medicine-photographs", previous), robust=True)
-        form.save()
-        zone = timezone.get_current_timezone_name()
-        item.schedules.exclude(time__in=data["times"]).delete()
-        for clock in data["times"]:
-            item.schedules.update_or_create(time=clock, defaults={"recurrence":data["recurrence"],
-                                                   "weekdays":data["weekdays"], "zone":zone})
-        quantity = data.get("quantity") or 0
-        stock, _ = Inventory.objects.select_for_update().get_or_create(
-            medicine=item, defaults={"initial":quantity,"remaining":quantity,"threshold":data["threshold"]})
-        stock.threshold = data["threshold"]
-        stock.save(update_fields=["threshold"])
-        low_stock(stock, f"stock-settings:{stock.pk}:{stock.remaining}:{stock.threshold}")
-        materialize(item.pk, timezone.now(), refresh=True)
+        save_medicine(request.user, form)
         messages.success(request, "Medicine saved.")
         return redirect("medicine-detail", pk=item.pk)
     return render(request, "components/form.html", {"form": form, "title": "Edit medicine" if pk else "Add medicine"})
@@ -126,3 +116,25 @@ def photo(request, pk):
     if not item.photo:
         raise Http404
     return serve("medicine-photographs", item.photo)
+
+
+def save_medicine(user, form):
+    item = form.instance
+    data = form.cleaned_data
+    previous = item.photo
+    if data["upload"]:
+        item.photo = store_photo("medicine-photographs", user, data["upload"])
+        transaction.on_commit(lambda: remove("medicine-photographs", previous), robust=True)
+    form.save()
+    zone = timezone.get_current_timezone_name()
+    item.schedules.exclude(time__in=data["times"]).delete()
+    for clock in data["times"]:
+        item.schedules.update_or_create(time=clock, defaults={"recurrence":data["recurrence"],
+                                               "interval_days":data.get("interval_days") or 1, "weekdays":data["weekdays"], "zone":zone})
+    quantity = data.get("quantity") or 0
+    stock, _ = Inventory.objects.select_for_update().get_or_create(
+        medicine=item, defaults={"initial":quantity,"remaining":quantity,"threshold":data["threshold"]})
+    stock.threshold = data["threshold"]
+    stock.save(update_fields=["threshold"])
+    low_stock(stock, f"stock-settings:{stock.pk}:{stock.remaining}:{stock.threshold}")
+    materialize(item.pk, timezone.now(), refresh=True)

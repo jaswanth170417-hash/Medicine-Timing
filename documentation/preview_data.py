@@ -46,4 +46,4 @@ if made:
     update_alerts(visit,[1440,60],now)
     Appointment.objects.create(user=user,doctor=doctor,at=now-timedelta(days=3),kind="routine",status="completed")
     notify(user.pk,"preview:refill","refill","Medicine refill","Example prescription B has 3 units remaining.","/inventory/")
-    notify(user.pk,"preview:system","system","Welcome to Medicine Timing","Review alert preferences in your profile.","/profile/")
+    notify(user.pk,"preview:system","system","Welcome to MedTime","Review alert preferences in your profile.","/profile/")

@@ -119,11 +119,11 @@ HEADERS = ("Record", "Date or time", "Name", "Status or balance", "Details")
 def pdf(user, dates, rows, med, app, percent):
     output = BytesIO()
     styles = getSampleStyleSheet()
-    doc = SimpleDocTemplate(output, title="Medicine Timing | Personal healthcare report")
+    doc = SimpleDocTemplate(output, title="MedTime | Personal healthcare report")
     name = getattr(getattr(user,"profile",None),"full_name",user.email)
     stamp = label_time(timezone.now())
     story = [
-        Paragraph("Medicine Timing",styles["Title"]),
+        Paragraph("MedTime",styles["Title"]),
         Paragraph("Personal healthcare report",styles["Heading2"]),
         Paragraph(escape(f"{name} | Generated {stamp} | {dates[0]} to {dates[1]}"),styles["BodyText"]),
         Paragraph("Medication responses are user-reported. Missed reminders can also be classified automatically.",styles["BodyText"]),
@@ -151,7 +151,7 @@ def pdf(user, dates, rows, med, app, percent):
     story.append(table)
     def footer(canvas, document):
         canvas.setFont("Helvetica",9)
-        canvas.drawRightString(520,36,f"Medicine Timing  |  Page {document.page}")
+        canvas.drawRightString(520,36,f"MedTime  |  Page {document.page}")
     doc.build(story,onFirstPage=footer,onLaterPages=footer)
     return output.getvalue()
 

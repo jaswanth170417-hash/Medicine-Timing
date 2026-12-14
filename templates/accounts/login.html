@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load i18n static %}
-{% block title %}{% if portal == "admin" %}Administrator sign-in{% elif portal == "parent" %}Parent sign-in{% elif portal == "child" %}Child sign-in{% else %}{% translate "Sign in" %}{% endif %} | Medicine Timing{% endblock %}
-{% block meta_description %}Sign in to your Medicine Timing {% if portal == "child" %}child{% elif portal == "parent" %}parent{% elif portal == "admin" %}administrator{% else %}member{% endif %} account to manage medicine reminders, appointments, and family care.{% endblock %}
+{% block title %}{% if portal == "admin" %}Administrator sign-in{% else %}{% translate "Sign in" %}{% endif %} | MedTime{% endblock %}
+{% block meta_description %}Sign in to your MedTime {% if portal == "admin" %}administrator{% else %}member{% endif %} account to manage medicine reminders, appointments, and refills.{% endblock %}
 {% block content %}
 <div class="sign-in-layout">
   <section class="sign-in-intro{% if portal == 'admin' %} sign-in-intro-admin{% endif %}" aria-labelledby="portal-heading">
@@ -9,13 +9,7 @@
     <div>
       {% if portal == "admin" %}
         <h1 id="portal-heading">Administrator sign-in</h1>
-        <p>Manage Medicine Timing accounts, support tickets, and service activity.</p>
-      {% elif portal == "parent" %}
-        <h1 id="portal-heading">Parent sign-in</h1>
-        <p>Sign in with your username or email to create or manage your child’s login.</p>
-      {% elif portal == "child" %}
-        <h1 id="portal-heading">Child sign-in</h1>
-        <p>Use the username and password your parent gave you to open your own Medicine Timing dashboard.</p>
+        <p>Manage MedTime accounts, support tickets, and service activity.</p>
       {% else %}
         <h1 id="portal-heading">{% translate "Sign in" %}</h1>
         <p>Pick up where you left off with your medicine reminders and upcoming appointments.</p>
@@ -23,26 +17,16 @@
     </div>
   </section>
   <section class="card sign-in-card" aria-label="Sign-in form">
-    <nav class="sign-in-choices family-sign-in-choices" aria-label="Sign-in type">
+    <nav class="sign-in-choices" aria-label="Sign-in type">
       <a href="{% url 'login' %}"{% if portal == "member" %} aria-current="page"{% endif %}>Member</a>
-      <a href="{% url 'parent-login' %}"{% if portal == "parent" %} aria-current="page"{% endif %}>Parent</a>
-      <a href="{% url 'child-login' %}"{% if portal == "child" %} aria-current="page"{% endif %}>Child</a>
       <a href="{% url 'admin-login' %}"{% if portal == "admin" %} aria-current="page"{% endif %}>Administrator</a>
     </nav>
     <form method="post">
       {% csrf_token %}
       {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
       <div class="sign-in-field">
-        {% if portal == "child" %}
-          <label for="username">Child username</label>
-          <input type="text" name="username" id="username" value="{{ identifier }}" autocomplete="username" autocapitalize="none" spellcheck="false" required>
-        {% elif portal == "admin" or portal == "parent" %}
-          <label for="email">Username or email address</label>
-          <input type="text" name="email" id="email" value="{{ identifier }}" autocomplete="username" autocapitalize="none" spellcheck="false" required>
-        {% else %}
-          <label for="email">{% translate "Email address" %}</label>
-          <input type="email" name="email" id="email" value="{{ identifier }}" autocomplete="username" required>
-        {% endif %}
+        <label for="email">Username or email address</label>
+        <input type="text" name="email" id="email" value="{{ identifier }}" autocomplete="username" autocapitalize="none" spellcheck="false" required>
       </div>
       <div class="sign-in-field">
         <label for="password">{% translate "Password" %}</label>
@@ -51,18 +35,18 @@
           <button class="quiet" type="button" data-password-toggle aria-controls="password" hidden>{% translate "Show password" %}</button>
         </div>
       </div>
-      {% if portal == "child" %}
-        <p class="sign-in-options">Forgot your password? Ask your parent to reset it.</p>
-      {% else %}
         <div class="sign-in-options">
           {% if portal != "admin" %}<label><input name="remember" type="checkbox"> {% translate "Remember me" %}</label>{% endif %}
           <a href="{% url 'password_reset' %}">{% translate "Forgot password?" %}</a>
         </div>
-      {% endif %}
       <button class="button sign-in-submit" type="submit">{% if portal == "admin" %}Sign in as administrator{% else %}{% translate "Sign in" %}{% endif %}</button>
     </form>
-    {% if portal == "member" %}<p class="sign-in-register">New to Medicine Timing? <a href="{% url 'register' %}">{% translate "Create account" %}</a></p>{% endif %}
-    {% if portal == "parent" %}<p class="sign-in-register"><a href="{% url 'parent-register' %}">Create a parent account</a> or enable parent access from My Profile in your existing member account.</p>{% endif %}
+    {% if portal == "member" %}{% if sms_enabled %}<p><a href="/identity/mobile/">Sign in with a mobile code</a></p>{% endif %}
+{% if google_id %}<form id="google-login" method="post" action="/identity/google/">{% csrf_token %}<input type="hidden" name="credential"></form>
+<script>function medtimeGoogle(result){const f=document.getElementById("google-login");f.elements.credential.value=result.credential;f.submit()}</script>
+<div id="g_id_onload" data-client_id="{{ google_id }}" data-callback="medtimeGoogle" data-auto_prompt="false"></div>
+<div class="g_id_signin"></div><script async src="https://accounts.google.com/gsi/client"></script>{% endif %}
+<p class="sign-in-register">New to MedTime? <a href="{% url 'register' %}">{% translate "Create account" %}</a></p>{% endif %}
   </section>
 </div>
 {% endblock %}

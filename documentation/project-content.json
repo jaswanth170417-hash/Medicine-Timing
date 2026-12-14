@@ -1,7 +1,7 @@
 [
   [
     "Abstract",
-    "Medicine Timing brings prescribed schedules, clinic visits, and reminder history into a private browser workspace.",
+    "MedTime brings prescribed schedules, clinic visits, and reminder history into a private browser workspace.",
     "The Django worker writes durable in-app notifications. Browser push and email are optional channels.",
     ""
   ],
@@ -18,7 +18,7 @@
     ""
   ],
   [
-    "Objectives",
+    "Product requirements",
     "Record prescribed schedules and visits. Track reminder outcomes and medicine supply.",
     "Provide owner-scoped access, accessible forms, and reports based on stored activity.",
     ""
@@ -41,18 +41,18 @@
     "Public deployment requires an always-on worker and beat process, PostgreSQL, private object storage, and HTTPS. Optional channels also require SMTP and VAPID credentials."
   ],
   [
-    "Software requirements",
-    "Use Python, Django, Celery, Redis, psycopg, Pillow, ReportLab, and pywebpush. A vendored Chart.js distribution renders charts without a CDN dependency.",
+    "Software requirements specification",
+    "Use Python, Django, Django REST Framework, Celery, Redis, psycopg, Pillow, ReportLab, and pywebpush. A vendored Chart.js distribution renders charts without a CDN dependency.",
     "Nginx forwards HTTPS traffic to Gunicorn. Playwright was used only to verify the web interface."
   ],
   [
-    "Hardware and hosting",
+    "Technical requirements",
     "Local evaluation needs a development computer, Python, disk space for dependencies, and a current browser. Redis supports the worker integration.",
     "For production use a Linux host capable of running the web, worker, beat, Redis, and proxy processes. The project did not benchmark capacity or set a measured hardware minimum."
   ],
   [
     "System architecture",
-    "Nginx handles HTTPS. Gunicorn runs Django, which reads PostgreSQL and uses private Supabase buckets for files.",
+    "Nginx handles HTTPS. Gunicorn runs Django, which uses Neon PostgreSQL and private file storage.",
     "The browser renders charts and displays optional push notifications through a service worker.",
     [
       "Browser",
@@ -100,9 +100,9 @@
     "Each appointment references an owner-specific doctor record and can have many alert rows. A medication reminder can have one response log.",
     [
       "User",
-      "Medicine",
-      "Reminder",
-      "Medication log"
+      "1 to many medicines",
+      "1 to many reminders",
+      "0 or 1 log each"
     ]
   ],
   [
@@ -110,10 +110,10 @@
     "The account owner manages medicines and appointments, tracks inventory, acknowledges reminders, and exports records.",
     "Authorized staff manage support tickets and review aggregate job activity. The worker handles timed state changes and creates notices.",
     [
-      "User",
-      "Create schedules",
-      "Respond to events",
-      "Export report"
+      "Member",
+      "Manage schedules",
+      "Record outcomes",
+      "Review history"
     ]
   ],
   [
@@ -130,12 +130,12 @@
   [
     "Database access",
     "The production Django connection is server-side and uses TLS. No database secret or storage credential is included in the browser bundle.",
-    "A PostgreSQL migration revokes application-table privileges from PUBLIC, anon, and authenticated roles, then enables row-level security. Application requests use the owner-scoped ORM."
+    "The original PostgreSQL migration restricts public access to the listed tables. Each private API operation uses the signed-in account to scope database queries."
   ],
   [
     "Authentication",
     "Django handles password hashing, sessions, reset links, and CSRF protection.",
-    "Registration records consent. Users can change their preferences, export their data, and delete their account.",
+    "Registration records consent. Verify email under My Profile for Google sign-in. Mobile sign-in requires a verified number and a configured SMS provider. Changing contact details clears verification.",
     "login"
   ],
   [
@@ -146,7 +146,7 @@
   ],
   [
     "Schedule algorithm",
-    "Determine which local dates match the medicine date range and recurrence. Convert eligible dates with the configured clock time and IANA time zone into UTC.",
+    "Determine which local dates match the medicine date range and recurrence. Convert eligible dates with the configured clock time and IANA time zone into UTC. Custom intervals count days from the start date.",
     "Materialize eligible occurrences across a rolling 35-day horizon. Refresh cancels future rows affected by an edit and restores rows that still match."
   ],
   [
@@ -202,8 +202,8 @@
     "home"
   ],
   [
-    "Website screenshots",
-    "The dashboard displays real database queries against a fictional demonstration account.",
+    "Dashboard overview",
+    "The dashboard counts scheduled, taken, skipped and missed reminders. A weekly chart groups outcomes by local day. The monthly summary loads from /api/v1/reports/monthly/.",
     "Medicine, appointment, calendar, and refill pages share the same workspace navigation.",
     "dashboard"
   ],
@@ -227,12 +227,12 @@
   [
     "Deployment",
     "The production example runs Django on Gunicorn behind Nginx with Celery worker and beat services. Redis stays on the private service network.",
-    "Set the Supabase connection and private buckets, TLS certificate, SMTP, and VAPID before validating a deployment. Keep separate backups of database records and storage objects."
+    "Configure Neon PostgreSQL and private storage, TLS certificate, SMTP, and VAPID before validating a deployment. Keep separate backups of database records and storage objects."
   ],
   [
     "Testing",
-    "Eleven automated Django tests exercised local authentication, scheduling, data isolation, and exports.",
-    "Headless Chrome and Edge checks covered navigation, chart rendering, theme, initial keyboard focus, and viewport overflow.",
+    "All 26 Django tests passed using an isolated SQLite database. The suite covers account access, schedule changes, inventory, uploads, exports and web navigation.",
+    "API tests exercise CSRF rejection, duplicate event handling, email verification, contact updates and session renewal. Production infrastructure and browser compatibility need separate verification.",
     ""
   ],
   [
@@ -247,17 +247,17 @@
   ],
   [
     "Limitations",
-    "The project uses SQLite for local verification. Real Supabase SQL, storage, SMTP, Redis, and provider push need staging credentials and remain unverified.",
+    "The project uses SQLite for local verification. Hosted Neon PostgreSQL, storage, SMTP, Redis, and provider push need staging credentials and remain unverified.",
     "Telugu and Hindi cover navigation, sign-in, and dashboard copy. Other screens remain English. Local browser checks did not include Safari or Firefox."
   ],
   [
     "Future enhancements and conclusion",
     "Complete Telugu and Hindi coverage across detailed forms and reports. Expand browser and assistive-technology coverage. Verify storage, SMTP, and Web Push delivery in production staging.",
-    "Medicine Timing combines medication reminders, clinic visits, and personal health history in one private interface. Deployment uses Supabase and an always-on worker. User-reported records support personal review with a healthcare professional."
+    "MedTime combines medication reminders, clinic visits, and personal health history in one private interface. Deployment targets Neon PostgreSQL and an always-on worker. User-reported records support personal review with a healthcare professional."
   ],
   [
     "References",
-    "Django 5.2 documentation\\nhttps://docs.djangoproject.com/en/5.2/\\nSupabase PostgreSQL and Storage guides\\nhttps://supabase.com/docs/guides/database/connecting-to-postgres\\nhttps://supabase.com/docs/guides/storage/buckets/fundamentals",
+    "Django 5.2 documentation\nhttps://docs.djangoproject.com/en/5.2/\nProject setup and API contract\ndocumentation/MedTime.md\nDeployment and recovery\ndeployment/README.md",
     "Celery, Web Push, Chart.js, and ReportLab documentation\\nhttps://docs.celeryq.dev/en/stable/userguide/periodic-tasks.html\\nhttps://developer.mozilla.org/en-US/docs/Web/API/Push_API\\nhttps://www.chartjs.org/docs/latest/\\nhttps://docs.reportlab.com/reportlab/userguide/ch1_intro/"
   ]
 ]

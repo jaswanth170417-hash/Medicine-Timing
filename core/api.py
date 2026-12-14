@@ -1,0 +1,259 @@
+"""Session-authenticated MedTime API. All object queries start from the signed-in user."""
+from datetime import timedelta
+
+from django.contrib.auth import authenticate, login, logout
+from django.db import transaction, IntegrityError
+from django.db.models import Count, F
+from django.forms.models import model_to_dict
+from django.middleware.csrf import get_token
+from django.shortcuts import get_object_or_404
+from django.urls import path
+from django.utils import timezone
+from django.utils.decorators import method_decorator
+from django.views.decorators.csrf import csrf_protect
+from rest_framework import serializers
+from rest_framework.exceptions import ValidationError, PermissionDenied
+from rest_framework.pagination import PageNumberPagination
+from rest_framework.permissions import AllowAny
+from rest_framework.response import Response
+from rest_framework.throttling import UserRateThrottle
+from rest_framework.views import APIView
+
+from accounts.forms import Registration, ProfileForm
+from accounts.models import User, Preferences, Profile
+from accounts.views import create_account, save_profile
+from core.storage import remove
+from inventory.models import Inventory
+from medicines.models import Medicine
+from medicines.views import MedicineForm, save_medicine
+from notifications.models import ChannelPreference
+from reminders.models import Reminder
+from reminders.services import respond, ACTIVE
+from reminders.views import ResponseForm
+
+
+def checked(form):
+    if not form.is_valid():
+        raise ValidationError(form.errors)
+    return form
+
+
+def body(request):
+    if not isinstance(request.data, dict):
+        raise ValidationError("Expected an object.")
+    return request.data.dict() if hasattr(request.data, "dict") else request.data.copy()
+
+
+def page(request, rows):
+    pager = PageNumberPagination()
+    pager.page_size = 30
+    return pager.get_paginated_response(pager.paginate_queryset(rows, request))
+
+
+class LoginLimit(UserRateThrottle):
+    rate = "8/min"
+    scope = "identity"
+
+
+@method_decorator(csrf_protect, name="dispatch")
+class Identity(APIView):
+    permission_classes = [AllowAny]
+    throttle_classes = [LoginLimit]
+
+    def get(self, request, action):
+        return Response({"csrf":get_token(request)})
+
+    def post(self, request, action):
+        data = body(request)
+        if action == "logout":
+            logout(request)
+            return Response(status=204)
+        if action == "refresh":
+            if not request.user.is_authenticated:
+                raise PermissionDenied()
+            request.session.cycle_key()
+            user = request.user
+        else:
+            if request.user.is_authenticated:
+                raise ValidationError("Sign out first.")
+            if action == "register":
+                if "password" in data:
+                    data["password1"] = data["password2"] = data.pop("password")
+                try:
+                    with transaction.atomic():
+                        user = create_account(checked(Registration(data)))
+                except IntegrityError:
+                    raise ValidationError("Account already exists.")
+            else:
+                user = authenticate(request, username=str(data.get("email","")).strip().lower(),
+                                    password=str(data.get("password","")))
+                if not user or user.is_staff:
+                    raise PermissionDenied("Invalid member credentials.")
+            login(request, user, backend="accounts.backends.CareBackend")
+            request.session.set_expiry(0)
+        return Response({"id":user.pk,"csrf":get_token(request)},status=201 if action=="register" else 200)
+
+
+class MedicationData(serializers.ModelSerializer):
+    schedules = serializers.SerializerMethodField()
+    remaining = serializers.IntegerField(source="inventory.remaining", read_only=True)
+    threshold = serializers.IntegerField(source="inventory.threshold", read_only=True)
+
+    def get_schedules(self, item):
+        return [{"time":s.time,"recurrence":s.recurrence,"weekdays":s.weekdays,"zone":s.zone,"interval_days":s.interval_days}
+                for s in item.schedules.all()]
+
+    class Meta:
+        model = Medicine
+        exclude = ["photo","user"]
+
+
+class Medications(APIView):
+    def get(self, request, pk=None):
+        items = Medicine.objects.filter(user=request.user).select_related("inventory").prefetch_related("schedules")
+        if pk:
+            return Response(MedicationData(get_object_or_404(items,pk=pk)).data)
+        rows = items.filter(name__icontains=request.GET.get("q","")).order_by("name","id")
+        pager = PageNumberPagination()
+        pager.page_size = 30
+        return pager.get_paginated_response(MedicationData(pager.paginate_queryset(rows,request),many=True).data)
+
+    @transaction.atomic
+    def delete(self, request, pk):
+        item = get_object_or_404(Medicine.objects.select_for_update(),user=request.user,pk=pk)
+        item.delete()
+        transaction.on_commit(lambda: remove("medicine-photographs",item.photo), robust=True)
+        return Response(status=204)
+
+    def post(self, request):
+        return self.write(request)
+
+    def patch(self, request, pk):
+        return self.write(request,pk)
+
+    @transaction.atomic
+    def write(self, request, pk=None):
+        item = get_object_or_404(Medicine.objects.select_for_update(),user=request.user,pk=pk) if pk else Medicine(user=request.user)
+        data = model_to_dict(item)
+        data.setdefault("threshold",0)
+        data.setdefault("recurrence","daily")
+        schedules = list(item.schedules.order_by("time")) if pk else []
+        if schedules:
+            data.update(times=", ".join(s.time.strftime("%H:%M") for s in schedules),
+                        recurrence=schedules[0].recurrence, weekdays=schedules[0].weekdays,
+                        interval_days=schedules[0].interval_days,threshold=item.inventory.threshold)
+        changes = body(request)
+        if pk and "quantity" in changes:
+            raise ValidationError("Use inventory corrections to change stock.")
+        data.update(changes)
+        if not isinstance(data.get("weekdays",[]),list) and not hasattr(request.data,"getlist"):
+            raise ValidationError("Weekdays must be an array.")
+        if hasattr(request.data,"getlist"):
+            data["weekdays"] = request.data.getlist("weekdays") or data.get("weekdays",[])
+        if isinstance(data.get("times"),list):
+            data["times"] = ",".join(map(str,data["times"]))
+        for key in ("paused","archived"):
+            if key in changes:
+                setattr(item,key,serializers.BooleanField().run_validation(changes[key]))
+        form = checked(MedicineForm(data, request.FILES, instance=item))
+        save_medicine(request.user, form)
+        if item.paused or item.archived:
+            item.reminders.filter(status__in=ACTIVE).update(status="cancelled")
+        item.refresh_from_db()
+        return Response(MedicationData(item).data,status=200 if pk else 201)
+
+
+class EventInput(serializers.Serializer):
+    medicine = serializers.UUIDField()
+    scheduled = serializers.DateTimeField()
+
+    def validate_scheduled(self, value):
+        if value <= timezone.now():
+            raise ValidationError("Choose a future time.")
+        return value
+
+
+class Events(APIView):
+    def get(self, request):
+        rows = Reminder.objects.filter(medicine__user=request.user).order_by("scheduled","id")
+        for key,lookup in [("start","scheduled__date__gte"),("end","scheduled__date__lte")]:
+            if key in request.GET:
+                rows = rows.filter(**{lookup:serializers.DateField().run_validation(request.GET[key])})
+        if "status" in request.GET:
+            rows = rows.filter(status=serializers.ChoiceField(Reminder.Status.choices).run_validation(request.GET["status"]))
+        return page(request, rows.values("id","medicine_id","medicine__name","scheduled","due","status","dosage",
+                                         "log__created_at","log__user_reported"))
+
+    @transaction.atomic
+    def post(self, request, pk=None, action=None):
+        if pk:
+            data = checked(ResponseForm({**body(request),"action":action})).cleaned_data
+            if not respond(request.user,pk,action,1 if data["units"] is None else data["units"],data["minutes"] or 10):
+                return Response({"detail":"Reminder unavailable."},status=409)
+            return Response(status=204)
+        form = EventInput(data=request.data)
+        form.is_valid(raise_exception=True)
+        at = form.validated_data["scheduled"]
+        med = get_object_or_404(Medicine.objects.select_for_update(),user=request.user,
+                                pk=form.validated_data["medicine"],paused=False,archived=False)
+        day = timezone.localdate(at)
+        if day < med.start or (med.end and day > med.end):
+            raise ValidationError("Outside the medication date range.")
+        event,created = Reminder.objects.get_or_create(medicine=med,scheduled=at,defaults={"standalone":True,"due":at,"dosage":med.dosage})
+        return Response({"id":event.pk,"status":event.status},status=201 if created else 409)
+
+
+class Stock(APIView):
+    def get(self,request):
+        return page(request, Inventory.objects.filter(medicine__user=request.user).order_by("id").values(
+            "medicine_id","medicine__name","initial","remaining","threshold"))
+
+
+class Summary(APIView):
+    def get(self,request,period="daily"):
+        end = timezone.localdate()
+        start = end.replace(day=1) if period=="monthly" else end - timedelta(days=6 if period=="weekly" else 0)
+        rows = Reminder.objects.filter(medicine__user=request.user,scheduled__date__range=(start,end))
+        if "medicine" in request.GET:
+            rows = rows.filter(medicine_id=serializers.UUIDField().run_validation(request.GET["medicine"]))
+        counts = dict(rows.order_by().values_list("status").annotate(n=Count("pk")))
+        low = Inventory.objects.filter(medicine__user=request.user,medicine__archived=False,remaining__lte=F("threshold"))
+        return Response({"start":start,"end":end,"counts":{s:counts.get(s,0) for s in Reminder.Status.values},
+                         "low_stock":low.count()})
+
+
+class Settings(APIView):
+    def get(self,request):
+        user = request.user
+        profile = get_object_or_404(Profile,user=user)
+        prefs,_ = Preferences.objects.get_or_create(user=user)
+        channels,_ = ChannelPreference.objects.get_or_create(user=user)
+        return Response(dict(model_to_dict(profile,fields=["full_name","mobile","timezone","language"]),
+                             email=user.email,theme=prefs.theme,private_alerts=prefs.private_alerts,email_alerts=channels.email))
+
+    @transaction.atomic
+    def patch(self,request):
+        user = request.user
+        data = self.get(request).data
+        data.update(body(request))
+        form = ProfileForm(data,request.FILES,instance=user.profile)
+        if user.role == User.Role.CHILD:
+            for key in ("email","mobile","email_alerts"):
+                del form.fields[key]
+        save_profile(user,checked(form),user.preferences,ChannelPreference.objects.get(user=user))
+        return self.get(request)
+
+
+urlpatterns = [
+    *[path(f"auth/{action}/",Identity.as_view(),{"action":action}) for action in ("login","register","logout","refresh")],
+    path("medications/",Medications.as_view(http_method_names=["get","post","options","head"])),
+    path("medications/<uuid:pk>/",Medications.as_view(http_method_names=["get","patch","delete","options","head"])),
+    path("reminders/",Events.as_view()),
+    *[path(f"reminders/<uuid:pk>/{action}/",Events.as_view(http_method_names=["post","options"]),{"action":action})
+      for action in ("taken","skipped","snooze")],
+    path("calendar/",Events.as_view(http_method_names=["get","options","head"])),
+    path("dashboard/",Summary.as_view()),
+    path("inventory/",Stock.as_view()),
+    path("profile/",Settings.as_view()),
+    *[path(f"reports/{period}/",Summary.as_view(),{"period":period}) for period in ("daily","weekly","monthly")],
+]

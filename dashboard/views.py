@@ -15,7 +15,7 @@ from reminders.models import Reminder
 def index(request):
     today = timezone.localdate()
     now = timezone.now()
-    events = Reminder.objects.filter(medicine__user=request.user).exclude(status="cancelled").select_related("medicine")
+    events = Reminder.objects.filter(medicine__user=request.user).exclude(status="cancelled").select_related("medicine","log")
     today_items = events.filter(scheduled__date=today)
     totals = today_items.aggregate(total=Count("id"), taken=Count("id",filter=Q(status="taken")), missed=Count("id",filter=Q(status="missed")), skipped=Count("id",filter=Q(status="skipped")))
     week = list(events.filter(scheduled__date__gte=today-timedelta(days=6), scheduled__lte=now).select_related(None).only("scheduled", "status"))

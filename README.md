@@ -1,14 +1,16 @@
-# 💊 Medicine Timing
+# 💊 MedTime
 
-> A Django application for medicine schedules, doctor appointments, refill tracking, and family care reminders.
+> Never Miss Your Medication.
+
+**Upgrade** Install requirements.txt and run `python manage.py migrate` before starting the updated application. See [API, verification and hosting](documentation/MedTime.md).
 
 **[🌐 Live Website](https://medicine-timing.onrender.com/)** · **[💻 GitHub Repository](https://github.com/jaswanth170417-hash/Medicine-Timing)** · **[🐛 Report an Issue](https://github.com/jaswanth170417-hash/Medicine-Timing/issues)**
 
 ## 📖 About
 
-Medicine Timing helps users organize prescribed medicines and appointments already booked with a clinic. Members can track their own care, parents can create linked child accounts, and administrators can manage accounts and service activity through a custom dashboard.
+MedTime helps users organize prescribed medicines and appointments already booked with a clinic. Members can track their own care, and administrators can manage accounts and service activity through a custom dashboard.
 
-Built by **Jaswanth Kommoju** using Django, with Supabase PostgreSQL for the hosted database and Render for the web service.
+Built by **Jaswanth Kommoju** using Django, with Neon PostgreSQL support through DATABASE_URL. See [MedTime setup and API](documentation/MedTime.md).
 
 ## ✨ Features
 
@@ -22,7 +24,6 @@ Built by **Jaswanth Kommoju** using Django, with Supabase PostgreSQL for the hos
 | 📦 Refill management | Track remaining stock and highlight medicines at their refill threshold |
 | 📈 Reports and analytics | Filter activity, view charts, export CSV or PDF, and print reports |
 | 📤 Private report uploads | Upload PDF, JPG, or PNG files up to 5 MB, then download or delete your own documents |
-| 👪 Parent and child accounts | Parents create child logins and reset linked children's passwords |
 | 🛡 Custom admin dashboard | Manage account status, support tickets, announcements, audit history, and job statistics |
 | 🔔 Notifications | In-app notification history, with optional SMTP email and browser push integrations |
 | 👤 Profile and preferences | Time zone, language, alert preferences, account export, and deletion |
@@ -37,20 +38,16 @@ Telugu and Hindi translations cover selected navigation, sign-in, and dashboard 
 | Account | Sign-in page | Access |
 | --- | --- | --- |
 | 👤 Member | [Member sign-in](https://medicine-timing.onrender.com/login/) | Personal medicines, appointments, reports, and settings |
-| 👪 Parent | [Parent sign-in](https://medicine-timing.onrender.com/parent/sign-in/) | Personal care plus linked child account management |
-| 🧒 Child | [Child sign-in](https://medicine-timing.onrender.com/child/sign-in/) | The child's own care dashboard and records |
 | 🛡 Administrator | [Administrator sign-in](https://medicine-timing.onrender.com/admin/sign-in/) | Custom administration dashboard, subject to permissions |
 
-Create a [member account](https://medicine-timing.onrender.com/register/) or [parent account](https://medicine-timing.onrender.com/parent/register/) to get started. Parents create child credentials from **Family accounts → Create child login**. Existing members can enable parent access from **My Profile**.
 
-Child records are separate from parent records. Linking a child enables account management, not automatic access to the child's medical records. On a shared browser, sign out before switching accounts. Accounts and passwords are database records and are not created by cloning this repository.
 
 ## 🛠 Tech stack
 
 | Technology | Purpose |
 | --- | --- |
 | 🐍 Python and Django 5.2 | Application backend, authentication, forms, and ORM |
-| 🗄 Supabase PostgreSQL and Psycopg | Hosted relational database |
+| 🗄 Neon PostgreSQL and Psycopg | Hosted relational database |
 | 💾 SQLite | Default local development database |
 | 🌐 HTML, CSS, and JavaScript | Responsive interface and interactions |
 | 📊 Chart.js | Dashboard and report charts |
@@ -65,7 +62,7 @@ Child records are separate from parent records. Linking a child enables account 
 
 ```text
 Medicine-Timing/
-├── accounts/             # Member, parent, child, profile, and authentication flows
+├── accounts/             # Member, profile, and authentication flows
 ├── administration/       # Custom admin dashboard and operations
 ├── appointments/         # Doctors, visits, and appointment reminders
 ├── calendar_module/      # Healthcare calendar
@@ -79,7 +76,7 @@ Medicine-Timing/
 ├── reports/              # Analytics, exports, and private document uploads
 ├── static/               # Stylesheets, JavaScript, icons, and images
 ├── templates/            # Shared and application templates
-├── tests/                # Automated workflow, navigation, family, and upload tests
+├── tests/                # Automated workflow, navigation, and upload tests
 ├── deployment/           # Compose files and production runbook
 ├── documentation/        # Verification notes and development screenshots
 ├── .env.example          # Environment configuration template
@@ -146,7 +143,7 @@ Keep actual credentials in `.env` or the deployment secret store. `.env` is igno
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Optional browser push configuration |
 | `SUPABASE_URL`, `SUPABASE_STORAGE_KEY` | Private object storage for profile and medicine photographs |
 
-For Supabase, obtain the connection URI from the project's **Connect** dialog. Use the session pooler when the deployment host needs IPv4 connectivity, and include `sslmode=require`. Uploaded reports and newly generated PDFs are stored in the application database. Profile and medicine photographs require private object storage in production. Older saved PDF records may still reference object storage.
+Set DATABASE_URL to your Neon connection URI. Use PRIVATE_MEDIA_ROOT for a private persistent directory or configure the optional object store. Use the session pooler when the deployment host needs IPv4 connectivity, and include `sslmode=require`. Uploaded reports and newly generated PDFs are stored in the application database. Profile and medicine photographs require private object storage in production. Older saved PDF records may still reference object storage.
 
 ## 🔔 Automatic reminders and notifications
 
@@ -178,11 +175,10 @@ Browser push requires HTTPS, VAPID credentials, a supported browser, user permis
 | Route | Page |
 | --- | --- |
 | `/` | Public homepage |
-| `/register/`, `/parent/register/` | Account registration |
-| `/login/`, `/parent/sign-in/`, `/child/sign-in/` | Member, parent, and child sign-in |
+| `/register/` | Account registration |
+| `/login/` | Member sign-in |
 | `/admin/sign-in/` | Custom administrator sign-in |
 | `/dashboard/` | Personal overview |
-| `/family/` | Parent account management |
 | `/medicines/`, `/reminders/` | Medicines and dose reminders |
 | `/appointments/`, `/calendar/` | Visits and healthcare calendar |
 | `/inventory/` | 📦 Refill management |
@@ -197,7 +193,7 @@ Browser push requires HTTPS, VAPID credentials, a supported browser, user permis
 The live web service uses this repository's **Dockerfile**. Its startup command applies migrations, collects static files, and launches Gunicorn on Render's assigned `PORT`.
 
 1. Connect the GitHub repository to a Docker web service in Render.
-2. Set `DJANGO_DEBUG=0`, a strong `DJANGO_SECRET_KEY`, and the Supabase `DATABASE_URL` in Render's environment settings.
+2. Set `DJANGO_DEBUG=0`, a strong `DJANGO_SECRET_KEY`, and the Neon `DATABASE_URL` in Render's environment settings.
 3. Configure allowed hosts and trusted origins for any custom domains. The application adds Render's `RENDER_EXTERNAL_HOSTNAME` automatically.
 4. Deploy the `main` branch. When automatic deployment is enabled, new commits trigger a rebuild.
 5. Configure private photo storage and separate Redis, Celery worker, and beat services for the integrations you use.
@@ -221,9 +217,7 @@ $env:DATABASE_URL = 'sqlite:///:memory:'
 
 On Linux or macOS, use `DATABASE_URL=sqlite:///:memory: python manage.py test` for the test run.
 
-The latest full suite run during development on **11 December 2026** passed **23 tests**, covering account workflows, role restrictions, parent/child isolation, navigation, medicine and appointment flows, exports, and report uploads. The subsequent form layout change passed 12 relevant workflow tests.
 
-Live checks covered 41 main-page requests across administrator, parent, and child accounts, plus a synthetic report upload, exact download, and deletion. Dark mode was checked on public pages, sign-in and registration pages, account pages, and the administrator and family dashboards. These are recorded development checks, not continuous monitoring or a guarantee of every browser and integration.
 
 Email and browser push delivery need separate provider configuration and live integration testing. Earlier verification notes are in [documentation/TESTING.md](documentation/TESTING.md).
 
@@ -244,4 +238,4 @@ Earlier development captures are available in [documentation/screenshots](docume
 
 For website bugs and feature requests, open a [GitHub issue](https://github.com/jaswanth170417-hash/Medicine-Timing/issues). The website's contact form is also available on the [homepage](https://medicine-timing.onrender.com/#contact).
 
-Medicine Timing records schedules and user-reported activity. It does not book clinic appointments, prescribe treatment, or provide emergency care.
+MedTime records schedules and user-reported activity. It does not book clinic appointments, prescribe treatment, or provide emergency care.

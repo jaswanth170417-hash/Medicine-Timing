@@ -23,17 +23,17 @@ def send(pk):
     privacy = getattr(user, "preferences", None)
     if not prefs:
         return
-    body = "Open Medicine Timing to view your reminder." if not privacy or privacy.private_alerts else item.body
+    body = "Open MedTime to view your reminder." if not privacy or privacy.private_alerts else item.body
     if prefs.email and not item.email_sent:
         try:
-            item.email_sent = bool(send_mail("Medicine Timing reminder", body, None, [user.email]))
+            item.email_sent = bool(send_mail("MedTime reminder", body, None, [user.email]))
         except Exception as error:
             logger.warning("Reminder email failed (%s)", type(error).__name__)
     if prefs.push and not item.push_sent and settings.VAPID_PRIVATE_KEY and settings.VAPID_SUBJECT:
         for sub in Subscription.objects.filter(user=user):
             try:
                 webpush(subscription_info={"endpoint":sub.endpoint,"keys":{"p256dh":sub.p256dh,"auth":sub.auth}},
-                        data=json.dumps({"title":"Medicine Timing","body":body,"url":item.url,"tag":str(item.pk)}),
+                        data=json.dumps({"title":"MedTime","body":body,"url":item.url,"tag":str(item.pk)}),
                         vapid_private_key=settings.VAPID_PRIVATE_KEY, vapid_claims={"sub":settings.VAPID_SUBJECT},
                         ttl=1800, timeout=10)
                 item.push_sent = True

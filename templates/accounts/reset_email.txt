@@ -1,4 +1,4 @@
-A password reset was requested for your Medicine Timing account.
+A password reset was requested for your MedTime account.
 
 {{ protocol }}://{{ domain }}{% url 'password_reset_confirm' uidb64=uid token=token %}
 
