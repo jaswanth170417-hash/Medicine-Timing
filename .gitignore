@@ -10,4 +10,21 @@ staticfiles/
 celerybeat-schedule*
 
 deployment/tls/
+
+.env.*
+!.env.example
+venv/
+*.sqlite
+*.db
+*.db-*
+*.pem
+*.key
+*.p12
+*.pfx
 *.log
+*.tmp
+*.bak
+*.dump
+*.sql.gz
+credentials*.json
+service-account*.json

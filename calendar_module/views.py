@@ -3,6 +3,7 @@ from datetime import timedelta
 
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render
+from django.core.cache import cache
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.dateparse import parse_date
@@ -26,7 +27,12 @@ def index(request):
         start = day.replace(day=1)
         next_day = start + timedelta(days=calendar.monthrange(day.year,day.month)[1])
         prev_day = start - timedelta(days=1)
-        days = [d for week in calendar.Calendar().monthdatescalendar(day.year,day.month) for d in week]
+        # Only the Monday-first date grid is shared. Bump v1 if the week layout changes.
+        days = cache.get_or_set(
+            f"month-grid:v1:{start.isoformat()}",
+            lambda: [d for week in calendar.Calendar().monthdatescalendar(day.year,day.month) for d in week],
+            timeout=86400,
+        )
     else:
         step = 7 if mode == "week" else 1
         start = day-timedelta(days=day.weekday()) if mode == "week" else day

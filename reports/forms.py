@@ -1,6 +1,8 @@
 from io import BytesIO
 from pathlib import Path
 from django import forms
+from pypdf import PdfReader
+from pypdf.errors import PyPdfError
 from PIL import Image, UnidentifiedImageError
 
 class ReportUploadForm(forms.Form):
@@ -14,6 +16,17 @@ class ReportUploadForm(forms.Form):
         data = file.read()
         suffix = Path(file.name).suffix.lower()
         if suffix == ".pdf" and data.startswith(b"%PDF-") and b"%%EOF" in data[-2048:]:
+            try:
+                reader = PdfReader(BytesIO(data), strict=True)
+                if reader.is_encrypted or not 1 <= len(reader.pages) <= 500:
+                    raise ValueError
+                if any(key in reader.root_object for key in ("/OpenAction", "/AA", "/AcroForm")):
+                    raise ValueError
+                names = reader.root_object.get("/Names")
+                if names and any(k in names.get_object() for k in ("/JavaScript", "/EmbeddedFiles")):
+                    raise ValueError
+            except (PyPdfError, ValueError, TypeError, KeyError, IndexError, OSError, AttributeError, RecursionError):
+                raise forms.ValidationError("Choose a valid, unencrypted, non-interactive PDF of up to 500 pages.")
             file.safe_type = "application/pdf"
         elif suffix in {".jpg", ".jpeg", ".png"}:
             try:

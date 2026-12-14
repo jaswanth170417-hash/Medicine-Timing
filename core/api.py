@@ -23,6 +23,7 @@ from accounts.forms import Registration, ProfileForm
 from accounts.models import User, Preferences, Profile
 from accounts.views import create_account, save_profile
 from core.storage import remove
+from core.security import client_ip, over_limit
 from inventory.models import Inventory
 from medicines.models import Medicine
 from medicines.views import MedicineForm, save_medicine
@@ -38,10 +39,21 @@ def checked(form):
     return form
 
 
-def body(request):
+def body(request, allowed):
     if not isinstance(request.data, dict):
         raise ValidationError("Expected an object.")
-    return request.data.dict() if hasattr(request.data, "dict") else request.data.copy()
+    data = request.data.dict() if hasattr(request.data, "dict") else request.data.copy()
+    data.pop("csrfmiddlewaretoken", None)
+    if "upload" in data and "upload" not in request.FILES:
+        raise ValidationError("Use multipart form data for file uploads.")
+    if set(data) - set(allowed):
+        raise ValidationError("Unsupported fields.")
+    for key, value in data.items():
+        if isinstance(value, dict) or (isinstance(value, list) and key not in {"weekdays", "times"}):
+            raise ValidationError("Invalid field type.")
+        if isinstance(value, list) and any(isinstance(v, (dict, list)) for v in value):
+            raise ValidationError("Expected a flat array.")
+    return data
 
 
 def page(request, rows):
@@ -54,6 +66,14 @@ class LoginLimit(UserRateThrottle):
     rate = "8/min"
     scope = "identity"
 
+    def get_ident(self, request):
+        return client_ip(request)
+
+    def allow_request(self, request, view):
+        if request.method != "POST" or view.kwargs.get("action") == "logout":
+            return True
+        return super().allow_request(request, view)
+
 
 @method_decorator(csrf_protect, name="dispatch")
 class Identity(APIView):
@@ -64,7 +84,8 @@ class Identity(APIView):
         return Response({"csrf":get_token(request)})
 
     def post(self, request, action):
-        data = body(request)
+        allowed = {"login": {"email", "password"}, "register": set(Registration.base_fields) | {"password"}}
+        data = body(request, allowed.get(action, set()))
         if action == "logout":
             logout(request)
             return Response(status=204)
@@ -85,7 +106,10 @@ class Identity(APIView):
                 except IntegrityError:
                     raise ValidationError("Account already exists.")
             else:
-                user = authenticate(request, username=str(data.get("email","")).strip().lower(),
+                identifier = str(data.get("email","")).strip().lower()
+                if over_limit("api-account", identifier, 10):
+                    return Response({"detail":"Try again later."},status=429)
+                user = authenticate(request, username=identifier,
                                     password=str(data.get("password","")))
                 if not user or user.is_staff:
                     raise PermissionDenied("Invalid member credentials.")
@@ -105,7 +129,8 @@ class MedicationData(serializers.ModelSerializer):
 
     class Meta:
         model = Medicine
-        exclude = ["photo","user"]
+        fields = ("id","name","category","dosage","frequency","food","start","end","doctor",
+                  "instructions","paused","archived","schedules","remaining","threshold")
 
 
 class Medications(APIView):
@@ -142,7 +167,7 @@ class Medications(APIView):
             data.update(times=", ".join(s.time.strftime("%H:%M") for s in schedules),
                         recurrence=schedules[0].recurrence, weekdays=schedules[0].weekdays,
                         interval_days=schedules[0].interval_days,threshold=item.inventory.threshold)
-        changes = body(request)
+        changes = body(request, set(MedicineForm.base_fields) | {"paused", "archived"})
         if pk and "quantity" in changes:
             raise ValidationError("Use inventory corrections to change stock.")
         data.update(changes)
@@ -187,11 +212,11 @@ class Events(APIView):
     @transaction.atomic
     def post(self, request, pk=None, action=None):
         if pk:
-            data = checked(ResponseForm({**body(request),"action":action})).cleaned_data
+            data = checked(ResponseForm({**body(request, {"minutes", "units"}),"action":action})).cleaned_data
             if not respond(request.user,pk,action,1 if data["units"] is None else data["units"],data["minutes"] or 10):
                 return Response({"detail":"Reminder unavailable."},status=409)
             return Response(status=204)
-        form = EventInput(data=request.data)
+        form = EventInput(data=body(request, {"medicine", "scheduled"}))
         form.is_valid(raise_exception=True)
         at = form.validated_data["scheduled"]
         med = get_object_or_404(Medicine.objects.select_for_update(),user=request.user,
@@ -235,12 +260,18 @@ class Settings(APIView):
     def patch(self,request):
         user = request.user
         data = self.get(request).data
-        data.update(body(request))
+        writable = set(ProfileForm.base_fields)
+        if user.role == User.Role.CHILD:
+            writable -= {"email", "mobile", "email_alerts"}
+        data.update(body(request, writable))
         form = ProfileForm(data,request.FILES,instance=user.profile)
         if user.role == User.Role.CHILD:
             for key in ("email","mobile","email_alerts"):
                 del form.fields[key]
-        save_profile(user,checked(form),user.preferences,ChannelPreference.objects.get(user=user))
+        try:
+            save_profile(user,checked(form),user.preferences,ChannelPreference.objects.get(user=user))
+        except IntegrityError:
+            raise ValidationError("The contact details could not be saved.")
         return self.get(request)
 
 

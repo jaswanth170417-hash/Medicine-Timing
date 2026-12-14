@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone as utc
 from zoneinfo import ZoneInfo
 
 from django.conf import settings
-from django.db import transaction
+from django.db import models, transaction
 from django.urls import reverse
 from django.utils import timezone
 
@@ -37,6 +37,7 @@ def materialize(medicine_id, now, refresh=False):
         if medicine.end:
             singles.filter(scheduled__date__gt=medicine.end).update(status="cancelled")
         singles.update(dosage=medicine.dosage)
+    planned = set()
     for schedule in medicine.schedules.filter(enabled=True):
         zone = ZoneInfo(schedule.zone)
         today = now.astimezone(zone).date()
@@ -49,10 +50,23 @@ def materialize(medicine_id, now, refresh=False):
             at = datetime.combine(day, schedule.time, zone).astimezone(utc.utc)
             if at < (schedule.created_at or now) and not (refresh and at >= now):
                 continue
-            event, made = Reminder.objects.get_or_create(
-                medicine=medicine, scheduled=at, defaults={"due": at, "dosage": medicine.dosage})
-            if not made and event.status == Reminder.Status.CANCELLED and at >= now:
-                Reminder.objects.filter(pk=event.pk).update(status=Reminder.Status.UPCOMING, due=at, dosage=medicine.dosage)
+            planned.add(at)
+    if not planned:
+        return
+    # The medicine row lock serializes schedule edits with the periodic worker.
+    existing = dict(medicine.reminders.filter(
+        scheduled__range=(min(planned), max(planned))
+    ).order_by().values_list("scheduled", "status"))
+    missing = planned.difference(existing)
+    Reminder.objects.bulk_create([
+        Reminder(medicine=medicine, scheduled=at, due=at, dosage=medicine.dosage)
+        for at in sorted(missing)
+    ], batch_size=100, ignore_conflicts=True)
+    restore = [at for at in planned if at >= now and existing.get(at) == Reminder.Status.CANCELLED]
+    for start in range(0, len(restore), 500):
+        medicine.reminders.filter(scheduled__in=restore[start:start+500], status=Reminder.Status.CANCELLED).update(
+            status=Reminder.Status.UPCOMING, due=models.F("scheduled"), dosage=medicine.dosage)
+
 
 def low_stock(inventory, key):
     if inventory.remaining <= inventory.threshold and not inventory.medicine.archived:

@@ -2,6 +2,8 @@
 
 See [native Linux and systemd instructions](../documentation/MedTime.md#linux-and-systemd) for service installation and environment settings.
 
+Review [security changes and rollout checks](../documentation/AUDIT.md) before deploying. Set REDIS_URL, explicit HTTPS origins and a random DJANGO_SECRET_KEY of at least 50 characters. Use a separate long-lived REPORT_ENCRYPTION_KEY. Keep the original key available for recovery.
+
 ## 1. Database and object storage
 
 Create a dedicated Neon PostgreSQL database. Set DATABASE_URL to its connection URI. For a persistent Linux host, set PRIVATE_MEDIA_ROOT=/var/lib/medtime/media and give only the service account access. In Compose use /app/private-media. Leave SUPABASE_URL empty for local private storage. Use the direct endpoint on hosts with network reachability or the session pooler on IPv4-only hosts. Percent-encode special characters in the password. Set `DATABASE_URL` with `sslmode=require`. Apply migrations with the database role that owns the Django tables. Where possible, use certificate validation with the server CA and `verify-full` after confirming the production adapter preserves the requested SSL mode.

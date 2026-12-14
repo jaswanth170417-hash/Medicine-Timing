@@ -3,6 +3,7 @@ from django.contrib import messages
 from django.core.cache import cache
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from core.security import client_ip
 from administration.models import SupportTicket
 
 class ContactForm(forms.ModelForm):
@@ -13,7 +14,7 @@ class ContactForm(forms.ModelForm):
 def home(request, page=None):
     form = ContactForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
-        key = "support:" + request.META.get("REMOTE_ADDR", "")
+        key = "support:" + client_ip(request)
         cache.add(key, 0, 900)
         if cache.incr(key) > 5:
             return error(request,429,"Too many requests. Try again shortly.")

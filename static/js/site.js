@@ -117,3 +117,60 @@ if (monthSummary) {
     })
     .catch(() => { monthSummary.textContent = "Monthly totals unavailable."; });
 }
+
+const readAll = document.querySelector("#read-all");
+readAll?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const button = readAll.querySelector("button");
+  if (button.disabled) return;
+  const feedback = document.querySelector("#read-feedback");
+  const badges = [...document.querySelectorAll("[data-unread]:not([hidden])")];
+  const payload = new FormData(readAll);
+  payload.set("action", "read-all");
+  button.disabled = true;
+  readAll.setAttribute("aria-busy", "true");
+  badges.forEach(badge => badge.hidden = true);
+  feedback.textContent = "Saving changes…";
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 12000);
+  try {
+    const response = await fetch(readAll.getAttribute("action"), {
+      method: "POST", body: payload, credentials: "same-origin", redirect: "error",
+      headers: {"Accept": "application/json"}, signal: controller.signal,
+    });
+    if (!response.ok || (await response.json()).ok !== true) throw new Error();
+    feedback.textContent = "All notifications marked as read.";
+  } catch {
+    badges.forEach(badge => badge.hidden = false);
+    feedback.textContent = "Could not confirm the change. Refresh or try again.";
+  } finally {
+    clearTimeout(timer);
+    button.disabled = false;
+    readAll.removeAttribute("aria-busy");
+  }
+});
+
+// Keep submitter names and values in the native request, including export actions.
+document.addEventListener("submit", event => {
+  const form = event.target;
+  if (event.defaultPrevented || form.method !== "post" || form.target === "_blank" ||
+      form.querySelector('[name="download"]') || (form.getAttribute("action") || location.pathname).includes("/reports/")) return;
+  if (form.dataset.sending) {
+    event.preventDefault();
+    return;
+  }
+  form.dataset.sending = "true";
+  form.setAttribute("aria-busy", "true");
+  const status = document.createElement("span");
+  status.dataset.submitStatus = "true";
+  status.setAttribute("role", "status");
+  status.textContent = "Please wait…";
+  form.append(status);
+});
+window.addEventListener("pageshow", () => {
+  document.querySelectorAll("form[data-sending]").forEach(form => {
+    delete form.dataset.sending;
+    form.removeAttribute("aria-busy");
+    form.querySelector("[data-submit-status]")?.remove();
+  });
+});

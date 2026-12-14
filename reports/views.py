@@ -24,6 +24,7 @@ from core.storage import save, serve
 from inventory.models import Inventory
 from medicines.models import Medicine
 from reminders.models import Reminder
+from reports.protection import seal, unseal
 from reports.models import GeneratedReport, UploadedReport
 from reports.forms import ReportUploadForm
 
@@ -163,7 +164,7 @@ def index(request):
     upload_form = ReportUploadForm(request.POST, request.FILES) if request.method == "POST" and request.POST.get("action") == "upload" else ReportUploadForm()
     if upload_form.is_bound and upload_form.is_valid():
         file = upload_form.cleaned_data["file"]
-        UploadedReport.objects.create(user=request.user, title=upload_form.cleaned_data["title"], filename=file.name[:180], content_type=file.safe_type, content=file.read(), size=file.size)
+        UploadedReport.objects.create(user=request.user, title=upload_form.cleaned_data["title"], filename=file.name[:180], content_type=file.safe_type, content=seal(file.read(), request.user.pk), size=file.size)
         messages.success(request, "Report uploaded privately to your account.")
         return redirect("reports")
     form = Filters(request.POST if request.method=="POST" else request.GET or None, user=request.user)
@@ -175,7 +176,7 @@ def index(request):
         if request.method == "POST" and request.POST.get("download") == "pdf":
             payload = pdf(request.user,(data["start"],data["end"]),rows,med,app,percent)
             path = ""
-            report = GeneratedReport.objects.create(user=request.user,path=path,content=payload,start=data["start"],end=data["end"])
+            report = GeneratedReport.objects.create(user=request.user,path=path,content=seal(payload, request.user.pk),start=data["start"],end=data["end"])
             return private_file(payload, "application/pdf", "medicine-timing.pdf")
         if request.GET.get("download") == "csv":
             response = HttpResponse(content_type="text/csv; charset=utf-8")
@@ -192,7 +193,7 @@ def index(request):
 def download(request, pk):
     item = get_object_or_404(GeneratedReport,user=request.user,pk=pk)
     if item.content is not None:
-        return private_file(bytes(item.content), "application/pdf", "medicine-timing.pdf")
+        return private_file(unseal(bytes(item.content), request.user.pk), "application/pdf", "medicine-timing.pdf")
     return serve("healthcare-reports",item.path,download=True)
 
 
@@ -206,12 +207,12 @@ def private_file(content, content_type, filename):
 @login_required
 def uploaded_download(request, pk):
     item = get_object_or_404(UploadedReport, user=request.user, pk=pk)
-    return private_file(bytes(item.content), item.content_type, item.filename)
+    return private_file(unseal(bytes(item.content), request.user.pk), item.content_type, item.filename)
 
 @login_required
 @require_POST
 def uploaded_delete(request, pk):
-    item = get_object_or_404(UploadedReport, user=request.user, pk=pk)
+    item = get_object_or_404(UploadedReport.objects.only("pk"), user=request.user, pk=pk)
     item.delete()
     messages.success(request, "Uploaded report deleted.")
     return redirect("reports")

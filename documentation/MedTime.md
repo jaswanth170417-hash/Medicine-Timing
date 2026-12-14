@@ -38,7 +38,7 @@ All routes use /api/v1/ and end in a slash. Keep session cookies on the same ori
 | GET | reports/daily/, reports/weekly/, reports/monthly/ | Today, last seven days or month to date. Optional medicine UUID |
 | GET, PATCH | profile/ | full_name, email, mobile, language, timezone, theme, private_alerts, email_alerts |
 
-Use JSON or multipart with upload for photographs. Send times as an array of HH:MM strings or a comma-separated string. Recurrence accepts daily, weekly with weekdays from 0 (Monday) to 6, once, or custom with interval_days of 1 through 365. Lists return count, next, previous and results, 30 per page. Use ?page=2 to continue. Validation returns 400, access failures 403, absent or foreign objects 404, conflicting reminder actions 409 and throttles 429.
+Include current_password when changing email or mobile. Use JSON or multipart with upload for photographs. Send times as an array of HH:MM strings or a comma-separated string. Recurrence accepts daily, weekly with weekdays from 0 (Monday) to 6, once, or custom with interval_days of 1 through 365. Lists return count, next, previous and results, 30 per page. Use ?page=2 to continue. Validation returns 400, access failures 403, absent or foreign objects 404, conflicting reminder actions 409 and throttles 429.
 
 ## Linux and systemd
 

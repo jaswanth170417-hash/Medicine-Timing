@@ -1,6 +1,7 @@
 import os
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
 import dj_database_url
 from dotenv import load_dotenv
 
@@ -9,12 +10,32 @@ load_dotenv(BASE_DIR / ".env")
 DEBUG = os.getenv("DJANGO_DEBUG") == "1"
 CSRF_FAILURE_VIEW = "core.views.forbidden"
 SECRET_KEY = (os.getenv("DJANGO_SECRET_KEY") or "local-only-medicine-timing-development-key") if DEBUG else os.environ["DJANGO_SECRET_KEY"]
-ALLOWED_HOSTS = os.getenv("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
+ALLOWED_HOSTS = [h.strip() for h in os.getenv("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h.strip()]
 CSRF_TRUSTED_ORIGINS = os.getenv("DJANGO_TRUSTED_ORIGINS", "").split()
 DATABASES = {"default": dj_database_url.parse(
     os.getenv("DATABASE_URL", f"sqlite:///{BASE_DIR / 'development.sqlite3'}") if DEBUG else os.environ["DATABASE_URL"],
-    ssl_require=not DEBUG, conn_health_checks=True, conn_max_age=60,
+    conn_health_checks=True, conn_max_age=60,
 )}
+REPORT_ENCRYPTION_KEY = os.getenv("REPORT_ENCRYPTION_KEY") or SECRET_KEY
+TRUST_PROXY_IP = os.getenv("TRUST_PROXY_IP") == "1"
+if not DEBUG:
+    if len(SECRET_KEY) < 50 or len(set(SECRET_KEY)) < 5 or SECRET_KEY.startswith("django-insecure-"):
+        raise ImproperlyConfigured("Configure a strong, unique DJANGO_SECRET_KEY.")
+    if len(REPORT_ENCRYPTION_KEY) < 32:
+        raise ImproperlyConfigured("Use a long random REPORT_ENCRYPTION_KEY.")
+    explicit_hosts = os.getenv("DJANGO_ALLOWED_HOSTS") and ALLOWED_HOSTS
+    if not (explicit_hosts or os.getenv("RENDER_EXTERNAL_HOSTNAME")) or "*" in ALLOWED_HOSTS:
+        raise ImproperlyConfigured("Set explicit production hosts.")
+    if any(not origin.startswith("https://") or "*" in origin for origin in CSRF_TRUSTED_ORIGINS):
+        raise ImproperlyConfigured("Only explicit HTTPS CSRF origins are supported.")
+    if DATABASES["default"]["ENGINE"] != "django.db.backends.postgresql":
+        raise ImproperlyConfigured("Production requires PostgreSQL.")
+    options = DATABASES["default"].setdefault("OPTIONS", {})
+    if options.setdefault("sslmode", "require") not in {"require", "verify-ca", "verify-full"}:
+        raise ImproperlyConfigured("Production database connections require TLS.")
+    if not os.getenv("REDIS_URL"):
+        raise ImproperlyConfigured("Configure shared Redis for rate limits and workers.")
+
 INSTALLED_APPS = [
     "rest_framework",
     "django.contrib.admin", "django.contrib.auth", "django.contrib.contenttypes",
@@ -26,7 +47,7 @@ MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware", "whitenoise.middleware.WhiteNoiseMiddleware", "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.locale.LocaleMiddleware", "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware", "django.contrib.auth.middleware.AuthenticationMiddleware",
-    "core.middleware.preferences", "django.contrib.messages.middleware.MessageMiddleware",
+    "core.security.BrowserSecurity", "core.middleware.preferences", "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 TEMPLATES = [{
@@ -56,6 +77,11 @@ STATICFILES_DIRS = [BASE_DIR / "static"]
 PRIVATE_MEDIA_ROOT = os.getenv("PRIVATE_MEDIA_ROOT","")
 MEDIA_ROOT = PRIVATE_MEDIA_ROOT or BASE_DIR / "private-media"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+SESSION_COOKIE_HTTPONLY = CSRF_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = CSRF_COOKIE_SAMESITE = "Lax"
+SECURE_REFERRER_POLICY = "same-origin"
+SECURE_HSTS_INCLUDE_SUBDOMAINS = not DEBUG and os.getenv("HSTS_SUBDOMAINS") == "1"
+SECURE_HSTS_PRELOAD = SECURE_HSTS_INCLUDE_SUBDOMAINS and os.getenv("HSTS_PRELOAD") == "1"
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SECURE_SSL_REDIRECT = SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = not DEBUG
 SECURE_HSTS_SECONDS = 31536000 if not DEBUG else 0
@@ -63,7 +89,7 @@ DATA_UPLOAD_MAX_MEMORY_SIZE = 6 * 1024 * 1024
 CELERY_BROKER_URL = os.getenv("REDIS_URL", "redis://127.0.0.1:6379/0")
 CELERY_BEAT_SCHEDULE = {"health-reminders": {"task": "reminders.tasks.tick", "schedule": 60}}
 if not DEBUG and os.getenv("REDIS_URL"):
-    CACHES = {"default": {"BACKEND": "django.core.cache.backends.redis.RedisCache", "LOCATION": CELERY_BROKER_URL}}
+    CACHES = {"default": {"BACKEND": "django.core.cache.backends.redis.RedisCache", "LOCATION": os.getenv("CACHE_URL") or CELERY_BROKER_URL, "KEY_PREFIX": "medtime"}}
 SMTP_HOST = os.getenv("SMTP_HOST", "").strip()
 EMAIL_BACKEND = (
     "django.core.mail.backends.smtp.EmailBackend"
@@ -101,6 +127,8 @@ if os.getenv("RENDER"):
 AUTHENTICATION_BACKENDS = ["accounts.backends.CareBackend", "django.contrib.auth.backends.ModelBackend"]
 
 REST_FRAMEWORK = {
+    "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
+    "NUM_PROXIES": 1 if TRUST_PROXY_IP else 0,
     "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework.authentication.SessionAuthentication"],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     "DEFAULT_THROTTLE_CLASSES": ["rest_framework.throttling.UserRateThrottle"],
@@ -110,3 +138,15 @@ GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID","")
 TWILIO_ACCOUNT_SID = os.getenv("TWILIO_ACCOUNT_SID","")
 TWILIO_AUTH_TOKEN = os.getenv("TWILIO_AUTH_TOKEN","")
 TWILIO_VERIFY_SID = os.getenv("TWILIO_VERIFY_SID","")
+
+if not DEBUG:
+    LOGGING = {
+        "version": 1,
+        "disable_existing_loggers": False,
+        "filters": {"summary": {"()": "core.security.RequestSummary"}},
+        "handlers": {"http": {"class": "logging.StreamHandler", "filters": ["summary"]}},
+        "loggers": {
+            name: {"handlers": ["http"], "level": "WARNING", "propagate": False}
+            for name in ("django.request", "django.security")
+        },
+    }

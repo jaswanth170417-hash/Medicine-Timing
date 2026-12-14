@@ -92,7 +92,7 @@ def change(request, pk):
     item = get_object_or_404(Medicine.objects.select_for_update(), user=request.user, pk=pk)
     action = request.POST.get("action")
     if action == "delete":
-        remove("medicine-photographs", item.photo)
+        transaction.on_commit(lambda: remove("medicine-photographs", item.photo), robust=True)
         item.delete()
         return redirect("medicines")
     if action == "archive":

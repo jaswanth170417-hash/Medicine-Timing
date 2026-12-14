@@ -17,6 +17,7 @@ from google.auth.exceptions import GoogleAuthError
 from google.auth.transport.requests import Request
 from google.oauth2.id_token import verify_oauth2_token
 
+from core.security import client_ip
 from accounts.models import User, VerifiedContact
 
 
@@ -26,7 +27,7 @@ def options(request):
 
 
 def limited(request, key, limit):
-    for value in (key, request.META.get("REMOTE_ADDR","")):
+    for value in (key, client_ip(request)):
         name = "verify:" + salted_hmac("limit",value).hexdigest()
         cache.add(name,0,600)
         if cache.incr(name) > limit:
@@ -55,7 +56,7 @@ def member(request,user):
 
 @require_POST
 def google(request):
-    if request.user.is_authenticated or not settings.GOOGLE_CLIENT_ID or limited(request,"google:"+request.META["REMOTE_ADDR"],12):
+    if request.user.is_authenticated or not settings.GOOGLE_CLIENT_ID or limited(request,"google:"+client_ip(request),12):
         return redirect("login")
     try:
         claims = verify_oauth2_token(request.POST.get("credential",""),Request(),settings.GOOGLE_CLIENT_ID)
@@ -81,6 +82,9 @@ def verify(request,kind):
         if kind=="mobile":
             value = re.sub(r"[ ()-]","",value)
         if code:
+            if not re.fullmatch(r"[0-9]{4,10}", code):
+                messages.error(request, "Enter the numeric verification code.")
+                return redirect(request.path + "?check=1")
             value = pending.get("value","")
         if not value or (kind=="mobile" and not re.fullmatch(r"\+[1-9][0-9]{7,14}",value)):
             messages.error(request,"Use a mobile number with country code, starting with +.")

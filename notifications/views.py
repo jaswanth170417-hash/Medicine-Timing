@@ -48,6 +48,8 @@ def change(request):
     action = request.POST.get("action")
     if action == "read-all":
         items.update(read=True)
+        if request.headers.get("Accept") == "application/json":
+            return JsonResponse({"ok": True})
     elif action in {"open","delete"}:
         try:
             pk = UUID(request.POST.get("id", ""))

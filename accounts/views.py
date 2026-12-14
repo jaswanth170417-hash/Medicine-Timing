@@ -16,6 +16,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from accounts.forms import ProfileForm, Registration
 from accounts.models import Preferences, Profile, User
+from core.security import client_ip
 from core.forms import store_photo
 from core.storage import remove, serve
 from notifications.models import ChannelPreference
@@ -38,7 +39,7 @@ def sign_in(request, *, portal=User.Role.MEMBER):
     identifier = ""
     if request.method == "POST":
         identifier = request.POST.get("email", "").strip().lower()[:150]
-        parts = [identifier, request.META.get("REMOTE_ADDR", "")]
+        parts = [identifier, client_ip(request)]
         keys = ["attempt:" + hashlib.sha256(part.encode()).hexdigest() for part in parts]
         for key, limit in zip(keys, (8, 40)):
             cache.add(key, 0, timeout=300)
@@ -101,10 +102,14 @@ def profile(request):
         for field in ("email", "mobile", "email_alerts"):
             del form.fields[field]
     if request.method == "POST" and form.is_valid():
-        with transaction.atomic():
-            save_profile(user, form, prefs, channels)
-        messages.success(request, "Settings saved.")
-        return redirect("profile")
+        try:
+            with transaction.atomic():
+                save_profile(user, form, prefs, channels)
+        except IntegrityError:
+            form.add_error(None, "The contact details could not be saved.")
+        else:
+            messages.success(request, "Settings saved.")
+            return redirect("profile")
     return render(request, "accounts/profile.html", {"form": form, "profile": profile})
 
 @login_required
@@ -161,7 +166,7 @@ def delete(request):
     }
     for bucket, names in paths.items():
         for name in names:
-            remove(bucket, name)
+            transaction.on_commit(lambda b=bucket, n=name: remove(b, n), robust=True)
     logout(request)
     user.delete()
     return redirect("home")

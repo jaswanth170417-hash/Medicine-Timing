@@ -20,7 +20,8 @@ class Medicine(Record):
 
     class Meta:
         db_table = "medicines"
-        indexes = [models.Index(fields=["user","archived","paused"])]
+        indexes = [models.Index(fields=["user","archived","paused"]),
+                   models.Index(fields=["user","archived","name"], name="medicine_listing_idx")]
 
     def __str__(self):
         return self.name

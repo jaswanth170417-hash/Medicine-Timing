@@ -15,7 +15,9 @@ logger = logging.getLogger(__name__)
 
 @transaction.atomic
 def send(pk):
-    item = Notification.objects.select_for_update().filter(pk=pk, dismissed=False).first()
+    item = Notification.objects.select_related(
+        "user__channels", "user__preferences", "user__verified"
+    ).select_for_update(of=("self",)).filter(pk=pk, dismissed=False, user__is_active=True).first()
     if not item:
         return
     user = item.user
@@ -26,7 +28,9 @@ def send(pk):
     body = "Open MedTime to view your reminder." if not privacy or privacy.private_alerts else item.body
     if prefs.email and not item.email_sent:
         try:
-            item.email_sent = bool(send_mail("MedTime reminder", body, None, [user.email]))
+            verified = getattr(user, "verified", None)
+            email_body = body if verified and verified.email == user.email else "Open MedTime to view your reminder."
+            item.email_sent = bool(send_mail("MedTime reminder", email_body, None, [user.email]))
         except Exception as error:
             logger.warning("Reminder email failed (%s)", type(error).__name__)
     if prefs.push and not item.push_sent and settings.VAPID_PRIVATE_KEY and settings.VAPID_SUBJECT:

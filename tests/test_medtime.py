@@ -53,7 +53,10 @@ class MedTime(TestCase):
         code = re.search(r"[0-9]{6}",mail.outbox[0].body).group()
         self.client.post("/identity/email/",{"code":code},HTTP_X_CSRFTOKEN=self.token)
         self.assertTrue(VerifiedContact.objects.filter(email=self.data["email"]).exists())
-        self.assertEqual(self.send("profile/",{"email":"new@example.org"},"patch").status_code,200)
+        change = {"email":"new@example.org"}
+        self.assertEqual(self.send("profile/",change,"patch").status_code,400)
+        change["current_password"] = self.data["password"]
+        self.assertEqual(self.send("profile/",change,"patch").status_code,200)
         self.assertFalse(VerifiedContact.objects.filter(email=self.data["email"]).exists())
         for route in ("about","features","how-it-works","faq","contact","reminders","medicines"):
             self.assertEqual(self.client.get("/"+route+"/").status_code,200)

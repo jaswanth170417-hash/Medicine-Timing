@@ -21,7 +21,8 @@ class Reminder(Record):
     class Meta:
         db_table = "medicine_reminders"
         ordering = ["scheduled"]
-        indexes = [models.Index(fields=["status","due"])]
+        indexes = [models.Index(fields=["status","due"]),
+                   models.Index(fields=["medicine","status","-scheduled"], name="reminder_history_idx")]
         constraints = [models.UniqueConstraint(fields=["medicine","scheduled"], name="unique_medicine_occurrence")]
 
 class MedicationLog(Record):

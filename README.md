@@ -136,7 +136,7 @@ Keep actual credentials in `.env` or the deployment secret store. `.env` is igno
 | `DJANGO_ALLOWED_HOSTS` | Comma-separated allowed hostnames |
 | `DJANGO_TRUSTED_ORIGINS` | Space-separated trusted HTTPS origins |
 | `DATABASE_URL` | PostgreSQL connection URI, or a SQLite URI for local work |
-| `REDIS_URL` | Redis connection for Celery and the optional production cache |
+| `REDIS_URL` | Required in production for Celery and shared rate limits. CACHE_URL can separate cache storage |
 | `MISSED_AFTER_MINUTES` | Grace period before reminder reconciliation marks doses missed |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY` | Mail server and transport configuration |
 | `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | Mail credentials and sender |
@@ -193,7 +193,7 @@ Browser push requires HTTPS, VAPID credentials, a supported browser, user permis
 The live web service uses this repository's **Dockerfile**. Its startup command applies migrations, collects static files, and launches Gunicorn on Render's assigned `PORT`.
 
 1. Connect the GitHub repository to a Docker web service in Render.
-2. Set `DJANGO_DEBUG=0`, a strong `DJANGO_SECRET_KEY`, and the Neon `DATABASE_URL` in Render's environment settings.
+2. Before deployment set `DJANGO_DEBUG=0`, a random `DJANGO_SECRET_KEY` of at least 50 characters, the Neon `DATABASE_URL` with TLS, and `REDIS_URL`. Set a separate stable `REPORT_ENCRYPTION_KEY` before saving new reports. Read the [security review and rollout notes](documentation/AUDIT.md).
 3. Configure allowed hosts and trusted origins for any custom domains. The application adds Render's `RENDER_EXTERNAL_HOSTNAME` automatically.
 4. Deploy the `main` branch. When automatic deployment is enabled, new commits trigger a rebuild.
 5. Configure private photo storage and separate Redis, Celery worker, and beat services for the integrations you use.

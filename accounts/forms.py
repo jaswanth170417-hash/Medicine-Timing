@@ -28,6 +28,19 @@ class Registration(UserCreationForm):
         return email
 
 class ProfileForm(forms.ModelForm):
+    current_password = forms.CharField(required=False, strip=False,
+        label="Current password (required to change email or mobile)",
+        widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}))
+
+    def clean(self):
+        data = super().clean()
+        user = self.instance.user
+        changed = (data.get("email", user.email) != user.email or
+                   data.get("mobile", self.instance.mobile) != self.instance.mobile)
+        if changed and not user.check_password(data.get("current_password", "")):
+            self.add_error("current_password", "Enter your current password to change contact details.")
+        return data
+
     email = forms.EmailField(max_length=150)
     upload = PhotoField(required=False, label="Profile photograph")
     timezone = forms.ChoiceField(choices=[(z,z) for z in sorted(available_timezones())])

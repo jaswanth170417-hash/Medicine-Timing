@@ -18,6 +18,10 @@ class Notification(Record):
     class Meta:
         db_table = "notifications"
         ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["user","dismissed","-created_at"], name="notice_inbox_idx"),
+            models.Index(fields=["created_at"], condition=models.Q(dismissed=False), name="notice_delivery_idx"),
+        ]
         constraints = [models.UniqueConstraint(fields=["user","key"], name="unique_notification_key")]
 
 class ChannelPreference(Record):
