@@ -133,3 +133,52 @@ form[data-sending] button[type=submit],form[data-sending] button:not([type]){cur
 :focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 @media(max-width:600px){.actions label,.actions input,.actions select{max-width:100%}.actions label{min-width:0}.notice,.record-row,.card{overflow-wrap:anywhere}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+/* Shared line icons and account access */
+.ui-icon{display:inline-block;vertical-align:middle;flex:none;width:1.2rem;height:1.2rem;pointer-events:none}
+.button .ui-icon,.quiet .ui-icon{width:1.08rem;height:1.08rem}
+.nav-group a span,.icon-btn,.portal-emblem{align-items:center;justify-content:center}
+.nav-group a span{display:inline-flex}
+.icon-btn:not(#menu-toggle){display:inline-flex;min-width:42px;min-height:42px}
+[data-theme=light] [data-theme-toggle] .ui-icon:last-child,
+[data-theme=dark] [data-theme-toggle] .ui-icon:first-child,
+.field-with-icon button[aria-pressed=false] svg:last-child,
+.field-with-icon button[aria-pressed=true] svg:first-child{display:none}
+.quick .ui-icon,.logout .ui-icon{margin-right:.4rem}
+.tile-icon .ui-icon,.feature .ui-icon,.dashboard-shortcuts span:first-child .ui-icon{width:1.4rem;height:1.4rem}
+.page-heading h1 .ui-icon{width:.9em;height:.9em;color:var(--accent);vertical-align:-.08em}
+.sign-in-layout{max-width:980px;gap:0;align-items:stretch;margin:clamp(1rem,5vh,4rem) auto;padding:0;border:1px solid var(--line);border-radius:24px;overflow:hidden;background:var(--surface);box-shadow:0 20px 65px #173c6512}
+.sign-in-layout .sign-in-card{min-width:0;border:0;box-shadow:none;border-radius:0}
+.sign-in-layout .sign-in-intro{position:relative;isolation:isolate;overflow:hidden;border-radius:0;background:linear-gradient(145deg,#114379,#1769aa 56%,#087a82);color:white}
+.sign-in-layout .sign-in-intro-admin{background:linear-gradient(140deg,#102546,#163e71 68%,#175989)}
+.sign-in-intro:before,.sign-in-intro:after{content:"";position:absolute;pointer-events:none;z-index:-1}
+.sign-in-intro:before{inset:0;background:radial-gradient(#ffffff38 1px,transparent 1.5px) 0 0/18px 18px;mask-image:linear-gradient(220deg,#000,transparent 62%)}
+.sign-in-intro:after{width:22rem;height:22rem;border:1px solid #ffffff2b;border-radius:50%;top:-13rem;right:-10rem;box-shadow:0 0 0 3rem #ffffff09,0 0 0 6rem #ffffff08,0 0 0 9rem #ffffff07}
+.portal-emblem{display:flex;width:62px;height:62px;border-radius:18px;background:#ffffff1a;border:1px solid #ffffff52}
+.portal-emblem .ui-icon{width:34px;height:34px;stroke-width:1.6}
+.sign-in-intro p{color:#e4f2ff;max-width:34ch}
+.sign-in-layout .sign-in-intro h1{max-width:none;font-size:clamp(2rem,3.6vw,3rem)}
+.sign-in-choices{background:var(--bg);grid-template-columns:1fr 1.2fr}
+.sign-in-choices a{gap:.45rem;min-width:0;padding:.45rem}
+.sign-in-layout .sign-in-choices a[aria-current=page]{background:#1769aa;color:#fff;box-shadow:0 3px 8px #1769aa25}
+.field-with-icon{position:relative}
+.field-with-icon>.ui-icon{position:absolute;left:.95rem;top:50%;transform:translateY(-50%);color:var(--muted)}
+.sign-in-field .field-with-icon input{padding-left:2.8rem}
+.sign-in-field .password-field.field-with-icon input{padding-right:3rem}
+.field-with-icon button{width:42px;color:var(--muted)}
+.field-with-icon button .ui-icon{width:20px;height:20px}
+.sign-in-field input:focus-visible{outline:3px solid #72b6ee;outline-offset:1px}
+@media(max-width:800px){
+ .sign-in-layout{grid-template-columns:1fr;max-width:480px}
+ .sign-in-layout .sign-in-intro{min-height:auto;gap:1rem;padding:1.5rem}
+ .sign-in-layout .sign-in-intro h1{font-size:1.8rem}
+ .sign-in-intro p{font-size:.9rem;line-height:1.5}
+ .portal-emblem{width:46px;height:46px;border-radius:13px}
+ .portal-emblem .ui-icon{width:26px;height:26px}
+}
+@media(max-width:420px){
+ .sign-in-choices a{font-size:.78rem;gap:.25rem;padding:.2rem}
+ .sign-in-choices .ui-icon{width:16px;height:16px}
+ .sign-in-layout .sign-in-card{padding:1.1rem}
+ .public-header .compact .ui-icon{display:none}
+}

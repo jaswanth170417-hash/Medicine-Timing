@@ -2,7 +2,7 @@
 {% block title %}Admin Dashboard | MedTime{% endblock %}
 {% block content %}
 <header class="page-heading">
-  <h1>Admin Dashboard</h1>
+  <h1>{% include 'components/icon.html' with name='shield-check' only %} Admin Dashboard</h1>
   <p>Manage accounts, support, announcements, and reminder delivery.</p>
 </header>
 {% if totals %}<div class="stats">
@@ -17,7 +17,7 @@
 </nav>
 {% if perms.accounts.view_user %}
 <section id="accounts" class="card admin-section"><h2>Accounts</h2>
-<form class="actions" method="get" action="#accounts"><label for="account-search">Search by email or username</label><input type="search" id="account-search" name="q" value="{{ query }}" maxlength="150"><button class="button outline compact">Search</button>{% if query %}<a href="{% url 'admin-dashboard' %}#accounts">Clear</a>{% endif %}</form>
+<form class="actions" method="get" action="#accounts"><label for="account-search">Search by email or username</label><input type="search" id="account-search" name="q" value="{{ query }}" maxlength="150"><button class="button outline compact">{% include 'components/icon.html' with name='search' only %} Search</button>{% if query %}<a href="{% url 'admin-dashboard' %}#accounts">Clear</a>{% endif %}</form>
 <div class="table-scroll"><table><thead><tr><th scope="col">Account</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Joined</th><th scope="col">Action</th></tr></thead><tbody>
 {% for account in accounts %}<tr><td>{% if account.role == "child" %}{{ account.username }}{% else %}{{ account.email }}{% endif %}</td><td>{% if account.is_superuser %}Administrator{% elif account.is_staff %}Staff{% else %}Member{% endif %}</td><td>{% if account.is_active %}Active{% else %}Disabled{% endif %}</td><td>{{ account.date_joined|date:"M j, Y" }}</td><td>
 {% if perms.accounts.change_user and not account.is_staff and not account.is_superuser %}

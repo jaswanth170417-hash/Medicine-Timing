@@ -49,6 +49,13 @@ def check():
         for path in ("/","/login/","/admin/sign-in/","/register/"):
             visit(path)
         visit("/login/")
+        assert page.locator(".sign-in-choices svg").count() == 2
+        page.wait_for_function("document.querySelector('.portal-emblem use').getBBox().width > 0")
+        toggle = page.locator("[data-password-toggle]")
+        toggle.click()
+        assert page.locator("#password").get_attribute("type") == "text"
+        toggle.click()
+        assert page.locator("#password").get_attribute("type") == "password"
         page.fill("#email", user.email)
         page.fill("#password", password)
         page.click(".sign-in-submit")

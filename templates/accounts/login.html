@@ -5,7 +5,7 @@
 {% block content %}
 <div class="sign-in-layout">
   <section class="sign-in-intro{% if portal == 'admin' %} sign-in-intro-admin{% endif %}" aria-labelledby="portal-heading">
-    <img src="{% static 'images/mark.svg' %}" alt="" width="56" height="56">
+    <div class="portal-emblem">{% if portal == "admin" %}{% include 'components/icon.html' with name='shield-check' only %}{% else %}{% include 'components/icon.html' with name='heart-pulse' only %}{% endif %}</div>
     <div>
       {% if portal == "admin" %}
         <h1 id="portal-heading">Administrator sign-in</h1>
@@ -18,28 +18,28 @@
   </section>
   <section class="card sign-in-card" aria-label="Sign-in form">
     <nav class="sign-in-choices" aria-label="Sign-in type">
-      <a href="{% url 'login' %}"{% if portal == "member" %} aria-current="page"{% endif %}>Member</a>
-      <a href="{% url 'admin-login' %}"{% if portal == "admin" %} aria-current="page"{% endif %}>Administrator</a>
+      <a href="{% url 'login' %}"{% if portal == "member" %} aria-current="page"{% endif %}>{% include 'components/icon.html' with name='user-round' only %}Member</a>
+      <a href="{% url 'admin-login' %}"{% if portal == "admin" %} aria-current="page"{% endif %}>{% include 'components/icon.html' with name='shield-check' only %}Administrator</a>
     </nav>
     <form method="post">
       {% csrf_token %}
       {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
       <div class="sign-in-field">
         <label for="email">Username or email address</label>
-        <input type="text" name="email" id="email" value="{{ identifier }}" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+        <div class="field-with-icon">{% include 'components/icon.html' with name='mail' only %}<input type="text" name="email" id="email" value="{{ identifier }}" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>
       </div>
       <div class="sign-in-field">
         <label for="password">{% translate "Password" %}</label>
-        <div class="password-field">
+        <div class="password-field field-with-icon">{% include 'components/icon.html' with name='lock-keyhole' only %}
           <input type="password" name="password" id="password" autocomplete="current-password" required>
-          <button class="quiet" type="button" data-password-toggle aria-controls="password" hidden>{% translate "Show password" %}</button>
+          <button class="quiet" type="button" data-password-toggle aria-controls="password" hidden aria-label="Show password">{% include 'components/icon.html' with name='eye' only %}{% include 'components/icon.html' with name='eye-off' only %}</button>
         </div>
       </div>
         <div class="sign-in-options">
           {% if portal != "admin" %}<label><input name="remember" type="checkbox"> {% translate "Remember me" %}</label>{% endif %}
           <a href="{% url 'password_reset' %}">{% translate "Forgot password?" %}</a>
         </div>
-      <button class="button sign-in-submit" type="submit">{% if portal == "admin" %}Sign in as administrator{% else %}{% translate "Sign in" %}{% endif %}</button>
+      <button class="button sign-in-submit" type="submit">{% include 'components/icon.html' with name='log-in' only %}{% if portal == "admin" %}Sign in as administrator{% else %}{% translate "Sign in" %}{% endif %}</button>
     </form>
     {% if portal == "member" %}{% if sms_enabled %}<p><a href="/identity/mobile/">Sign in with a mobile code</a></p>{% endif %}
 {% if google_id %}<form id="google-login" method="post" action="/identity/google/">{% csrf_token %}<input type="hidden" name="credential"></form>
