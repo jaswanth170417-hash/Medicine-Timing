@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load i18n static %}
-{% block title %}{% if portal == "admin" %}Administrator sign-in{% else %}{% translate "Sign in" %}{% endif %} | MedTime{% endblock %}
-{% block meta_description %}Sign in to your MedTime {% if portal == "admin" %}administrator{% else %}member{% endif %} account to manage medicine reminders, appointments, and refills.{% endblock %}
+{% block title %}{% if portal == "admin" %}Administrator sign-in{% else %}{% translate "Sign in" %}{% endif %} | Medicine-Timing{% endblock %}
+{% block meta_description %}Sign in to your Medicine-Timing {% if portal == "admin" %}administrator{% else %}member{% endif %} account to manage medicine reminders, appointments, and refills.{% endblock %}
 {% block content %}
 <div class="sign-in-layout">
   <section class="sign-in-intro{% if portal == 'admin' %} sign-in-intro-admin{% endif %}" aria-labelledby="portal-heading">
@@ -9,7 +9,7 @@
     <div>
       {% if portal == "admin" %}
         <h1 id="portal-heading">Administrator sign-in</h1>
-        <p>Manage MedTime accounts, support tickets, and service activity.</p>
+        <p>Manage Medicine-Timing accounts, support tickets, and service activity.</p>
       {% else %}
         <h1 id="portal-heading">{% translate "Sign in" %}</h1>
         <p>Pick up where you left off with your medicine reminders and upcoming appointments.</p>
@@ -42,7 +42,7 @@
 <script nonce="{{ request.csp_nonce }}">function medtimeGoogle(result){const f=document.getElementById("google-login");f.elements.credential.value=result.credential;f.submit()}</script>
 <div id="g_id_onload" data-client_id="{{ google_id }}" data-callback="medtimeGoogle" data-auto_prompt="false"></div>
 <div class="g_id_signin"></div><script async src="https://accounts.google.com/gsi/client"></script>{% endif %}
-<p class="sign-in-register">New to MedTime? <a href="{% url 'register' %}">{% translate "Create account" %}</a></p>{% endif %}
+<p class="sign-in-register">New to Medicine-Timing? <a href="{% url 'register' %}">{% translate "Create account" %}</a></p>{% endif %}
   </section>
 </div>
 {% endblock %}

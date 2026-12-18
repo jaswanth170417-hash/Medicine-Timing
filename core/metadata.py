@@ -2,16 +2,16 @@ from django.templatetags.static import static
 from django.urls import reverse
 
 PAGES = {
-    'home': ('Medication and appointment reminders', 'Organize your medicines, review your schedule and keep track of upcoming appointments with MedTime.'),
+    'home': ('Medication and appointment reminders', 'Organize your medicines, review your schedule and keep track of upcoming appointments with Medicine-Timing.'),
     'features': ('Features', 'Explore medicine reminders, appointment scheduling, refill tracking and reports.'),
-    'about': ('About MedTime', 'Learn how MedTime helps you organize prescribed medicines and appointments in one place.'),
-    'how-it-works': ('How MedTime works', 'See how to enter a medicine schedule, set reminders and track your activity.'),
+    'about': ('About Medicine-Timing', 'Learn how Medicine-Timing helps you organize prescribed medicines and appointments in one place.'),
+    'how-it-works': ('How Medicine-Timing works', 'See how to enter a medicine schedule, set reminders and track your activity.'),
     'faq': ('Frequently asked questions', 'Find answers about reminders, medication history and account settings.'),
-    'contact': ('Contact support', 'Send a question about your MedTime account or report a website issue.'),
-    'privacy': ('Privacy policy', 'Read how MedTime handles account and medication information.'),
-    'terms': ('Terms and conditions', 'Read the terms for using MedTime.'),
+    'contact': ('Contact support', 'Send a question about your Medicine-Timing account or report a website issue.'),
+    'privacy': ('Privacy policy', 'Read how Medicine-Timing handles account and medication information.'),
+    'terms': ('Terms and conditions', 'Read the terms for using Medicine-Timing.'),
     'login': ('Sign in', 'Sign in to review your medication schedule and upcoming appointments.'),
-    'register': ('Create an account', 'Create your MedTime account to start organizing your medicines and appointments.'),
+    'register': ('Create an account', 'Create your Medicine-Timing account to start organizing your medicines and appointments.'),
     'dashboard': ('Health overview', 'Review your scheduled reminders and recent activity.'),
     'medicines': ('My medicines', 'Manage your medicine records and reminder schedules.'),
     'reminders': ('Medicine reminders', 'Review your medication reminders and recorded doses.'),
@@ -28,7 +28,7 @@ PUBLIC_PAGES = ('home', 'features', 'about', 'how-it-works', 'faq', 'contact', '
 def page_metadata(request):
     route = request.resolver_match.url_name if request.resolver_match else None
     title, description = PAGES.get(route, ("", ""))
-    title = f"{title} | MedTime" if title else "MedTime"
+    title = f"{title} | Medicine-Timing" if title else "Medicine-Timing"
     metadata = {"title": title, "description": description}
     if route in PUBLIC_PAGES and not request.user.is_authenticated:
         metadata.update(

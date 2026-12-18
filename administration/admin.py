@@ -2,8 +2,8 @@ from django.contrib import admin
 from accounts.models import User
 from administration.models import Announcement, AuditLog, JobRun, SupportTicket
 
-admin.site.site_header = "MedTime Administration"
-admin.site.site_title = "MedTime Admin"
+admin.site.site_header = "Medicine-Timing Administration"
+admin.site.site_title = "Medicine-Timing Admin"
 admin.site.index_title = "Service operations"
 admin.site.index_template = "admin/operations_index.html"
 

@@ -1,8 +1,8 @@
 self.addEventListener("push", event => {
   let alert = {};
   try { alert = event.data?.json() || {}; } catch {}
-  event.waitUntil(self.registration.showNotification(alert.title || "MedTime", {
-    body:alert.body || "Open MedTime to view your reminder.",
+  event.waitUntil(self.registration.showNotification(alert.title || "Medicine-Timing", {
+    body:alert.body || "Open Medicine-Timing to view your reminder.",
     icon:"/static/images/mark.svg", tag:alert.tag, data:{url:alert.url || "/notifications/"},
   }));
 });

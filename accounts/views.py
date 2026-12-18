@@ -55,7 +55,7 @@ def sign_in(request, *, portal=User.Role.MEMBER):
             login(request, user)
             if portal == "admin":
                 from administration.models import AuditLog
-                AuditLog.objects.create(actor=user, action="Signed in to MedTime administration")
+                AuditLog.objects.create(actor=user, action="Signed in to Medicine-Timing administration")
             remember = portal == User.Role.MEMBER and request.POST.get("remember")
             request.session.set_expiry(60 * 60 * 24 * 30 if remember else 0)
             return sign_in_destination(user, destination)

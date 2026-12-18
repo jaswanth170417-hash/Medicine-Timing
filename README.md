@@ -1,4 +1,4 @@
-# 💊 MedTime
+# 💊 Medicine-Timing
 
 > Never Miss Your Medication.
 
@@ -8,9 +8,9 @@
 
 ## 📖 About
 
-MedTime helps users organize prescribed medicines and appointments already booked with a clinic. Members can track their own care, and administrators can manage accounts and service activity through a custom dashboard.
+Medicine-Timing helps users organize prescribed medicines and appointments already booked with a clinic. Members can track their own care, and administrators can manage accounts and service activity through a custom dashboard.
 
-Built by **Jaswanth Kommoju** using Django, with Neon PostgreSQL support through DATABASE_URL. See [MedTime setup and API](documentation/MedTime.md).
+Built by **Jaswanth Kommoju** using Django, with Neon PostgreSQL support through DATABASE_URL. See [Medicine-Timing setup and API](documentation/MedTime.md).
 
 ## ✨ Features
 
@@ -238,4 +238,4 @@ Earlier development captures are available in [documentation/screenshots](docume
 
 For website bugs and feature requests, open a [GitHub issue](https://github.com/jaswanth170417-hash/Medicine-Timing/issues). The website's contact form is also available on the [homepage](https://medicine-timing.onrender.com/#contact).
 
-MedTime records schedules and user-reported activity. It does not book clinic appointments, prescribe treatment, or provide emergency care.
+Medicine-Timing records schedules and user-reported activity. It does not book clinic appointments, prescribe treatment, or provide emergency care.

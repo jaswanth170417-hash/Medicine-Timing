@@ -1,8 +1,8 @@
 {% extends "base.html" %}
-{% block title %}Privacy Policy | MedTime{% endblock %}
+{% block title %}Privacy Policy | Medicine-Timing{% endblock %}
 {% block content %}
 <article class="card narrow legal">
-  <header><h1>Privacy Policy</h1><p class="muted">Last updated <time datetime="2026-12-10">10 December 2026</time></p><p>This policy explains what MedTime collects, how it uses that information, and how you can manage your records.</p></header>
+  <header><h1>Privacy Policy</h1><p class="muted">Last updated <time datetime="2026-12-10">10 December 2026</time></p><p>This policy explains what Medicine-Timing collects, how it uses that information, and how you can manage your records.</p></header>
   <h2>Information we collect and why</h2>
   <ul>
     <li><strong>Account and preferences.</strong> We store your name, email address, mobile number, password hash, consent date, and settings to manage your account, protect sign-in, and apply your preferences.</li>
@@ -11,7 +11,7 @@
     <li><strong>Support and operations.</strong> We store the contact details and messages you submit to support, along with administrative audit records, to handle requests and maintain the service. Please keep passwords and unnecessary health information out of support messages.</li>
   </ul>
   <h2>Cookies and browser storage</h2>
-  <p>MedTime uses session and security cookies to keep you signed in and protect form submissions. Choosing Remember me extends your sign-in session. Enabling browser alerts registers a service worker and stores the browser’s push subscription details.</p>
+  <p>Medicine-Timing uses session and security cookies to keep you signed in and protect form submissions. Choosing Remember me extends your sign-in session. Enabling browser alerts registers a service worker and stores the browser’s push subscription details.</p>
   <h2>Who can receive information</h2>
   <p>Health records are tied to your account. Authorized staff can manage account status, read support tickets, and view aggregate service activity. The administration dashboard does not expose individual medicine or appointment records.</p>
   <p>Depending on the deployment, hosting, database, storage, email, and browser push providers process the information needed to provide their service. Email delivery uses your email address. Browser push uses your subscription endpoint. You can keep reminder details out of both channels in your profile settings.</p>
@@ -24,7 +24,7 @@
     <li>Use <a href="{% url 'notifications' %}">Notifications</a> to manage browser alerts. You can also revoke notification permission in your browser.</li>
     <li>Use the <a href="{% url 'home' %}#contact">support form</a> for a privacy question or request.</li>
   </ul>
-  <p>Read the <a href="{% url 'terms' %}">Terms and Conditions</a> for the rules on using MedTime.</p>
+  <p>Read the <a href="{% url 'terms' %}">Terms and Conditions</a> for the rules on using Medicine-Timing.</p>
 </article>
 {% endblock %}
 

@@ -98,7 +98,7 @@ def verify(request,kind):
                 key = challenge["nonce"]
                 if kind=="email":
                     pin = f"{secrets.randbelow(1000000):06d}"
-                    send_mail("Verify your MedTime email",f"Your code is {pin}. It expires in ten minutes.",
+                    send_mail("Verify your Medicine-Timing email",f"Your code is {pin}. It expires in ten minutes.",
                               settings.DEFAULT_FROM_EMAIL,[value])
                     cache.set(key,salted_hmac(key,pin).hexdigest(),600)
                 elif signed or VerifiedContact.objects.filter(mobile=value).exists():
