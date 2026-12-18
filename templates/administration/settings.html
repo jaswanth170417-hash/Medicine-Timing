@@ -27,6 +27,7 @@
       <dt>Active title</dt><dd>{{ settings_obj.home_title|default:"Medication and appointment reminders" }} | {{ settings_obj.name|default:"Medicine-Timing" }}</dd>
       <dt>Meta description</dt><dd>{{ settings_obj.home_description|default:"Organize your medicines, review your schedule and keep track of upcoming appointments with Medicine-Timing." }}</dd>
       <dt>Google Analytics ID</dt><dd>{{ settings_obj.analytics_id|default:"Not configured" }}</dd>
+      <dt>Search Console tag</dt><dd>{{ settings_obj.google_site_verification|yesno:"Configured,Not set" }}</dd>
       <dt>Admin idle timeout</dt><dd>{{ settings_obj.admin_idle_timeout_minutes|default:30 }} minutes</dd>
       <dt>Admin 2FA (email OTP)</dt><dd>{{ settings_obj.require_admin_2fa|yesno:"Required,Optional (off)" }}</dd>
       <dt>Logo preview</dt><dd>{% if settings_obj.logo_url %}<img class="photo" src="{{ settings_obj.logo_url }}" alt="Website logo preview">{% else %}<span class="muted">Using default Medicine-Timing mark</span>{% endif %}</dd>

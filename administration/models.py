@@ -8,6 +8,10 @@ ANALYTICS_ID_VALIDATOR = RegexValidator(
     r"^(G-[A-Z0-9]{6,15}|UA-\d{4,10}-\d{1,4})?$",
     "Enter a valid Google Analytics Measurement ID (e.g. G-XXXXXXXXXX).",
 )
+GSC_VERIFICATION_VALIDATOR = RegexValidator(
+    r"^[A-Za-z0-9_-]{0,120}$",
+    "Enter only the verification token from the Google Search Console HTML tag.",
+)
 
 
 class SupportTicket(Record):
@@ -131,6 +135,7 @@ class SiteSettings(models.Model):
     home_title = models.CharField(max_length=80, blank=True)
     home_description = models.CharField(max_length=220, blank=True)
     analytics_id = models.CharField(max_length=32, blank=True, validators=[ANALYTICS_ID_VALIDATOR])
+    google_site_verification = models.CharField(max_length=120, blank=True, validators=[GSC_VERIFICATION_VALIDATOR])
     privacy_text = models.TextField(max_length=12000, blank=True)
     terms_text = models.TextField(max_length=12000, blank=True)
     admin_idle_timeout_minutes = models.PositiveSmallIntegerField(default=30)

@@ -1,10 +1,16 @@
 from django import forms
 from django.contrib import messages
 from django.core.cache import cache
+from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.utils import timezone
+from django.utils.xmlutils import SimplerXMLGenerator
+from django.views.decorators.http import require_GET
+
+from administration.models import SiteContent, SupportTicket
+from core.metadata import INDEXABLE_PAGES
 from core.security import client_ip
-from administration.models import SupportTicket
 
 class ContactForm(forms.ModelForm):
     class Meta:
@@ -40,4 +46,63 @@ def not_found(request, exception):
     return error(request,404,"That page could not be found.")
 
 def unavailable(request):
-    return error(request,500,"Something went wrong. Try again shortly.")
+    return error(request, 500, "Something went wrong. Try again shortly.")
+
+
+@require_GET
+def robots_txt(request):
+    sitemap_url = request.build_absolute_uri(reverse("sitemap-xml"))
+    lines = [
+        "User-agent: *",
+        "Allow: /",
+        "Disallow: /admin/",
+        "Disallow: /admin-dashboard/",
+        "Disallow: /django-admin/",
+        "Disallow: /api/",
+        "Disallow: /identity/",
+        "Disallow: /dashboard/",
+        "Disallow: /medicines/",
+        "Disallow: /reminders/",
+        "Disallow: /appointments/",
+        "Disallow: /calendar/",
+        "Disallow: /inventory/",
+        "Disallow: /reports/",
+        "Disallow: /notifications/",
+        "Disallow: /profile/",
+        "Disallow: /password/",
+        f"Sitemap: {sitemap_url}",
+    ]
+    response = HttpResponse("\n".join(lines) + "\n", content_type="text/plain; charset=utf-8")
+    response["Cache-Control"] = "public, max-age=3600"
+    return response
+
+
+@require_GET
+def sitemap_xml(request):
+    latest = SiteContent.objects.filter(published=True).order_by("-updated_at").values_list("updated_at", flat=True).first()
+    lastmod = timezone.localdate(latest).isoformat() if latest else timezone.localdate().isoformat()
+    response = HttpResponse(content_type="application/xml; charset=utf-8")
+    xml = SimplerXMLGenerator(response, "utf-8")
+    xml.startDocument()
+    xml.startElement("urlset", {"xmlns": "http://www.sitemaps.org/schemas/sitemap/0.9"})
+    for route in INDEXABLE_PAGES:
+        priority = "1.0" if route == "home" else ("0.4" if route in {"privacy", "terms"} else "0.8")
+        changefreq = "weekly" if route in {"home", "features", "faq"} else "monthly"
+        xml.startElement("url", {})
+        xml.startElement("loc", {})
+        xml.characters(request.build_absolute_uri(reverse(route)))
+        xml.endElement("loc")
+        xml.startElement("lastmod", {})
+        xml.characters(lastmod)
+        xml.endElement("lastmod")
+        xml.startElement("changefreq", {})
+        xml.characters(changefreq)
+        xml.endElement("changefreq")
+        xml.startElement("priority", {})
+        xml.characters(priority)
+        xml.endElement("priority")
+        xml.endElement("url")
+    xml.endElement("urlset")
+    xml.endDocument()
+    response["Cache-Control"] = "public, max-age=3600"
+    return response

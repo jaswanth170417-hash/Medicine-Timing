@@ -430,3 +430,27 @@ class AdminPanelIntegrationTests(TestCase):
         verify_resp = self.client.post(reverse("admin-verify-2fa"), {"code": code})
         self.assertRedirects(verify_resp, reverse("admin-dashboard"))
         self.assertIn("_auth_user_id", self.client.session)
+
+    def test_seo_robots_sitemap_structured_data_and_verification(self):
+        self.client.logout()
+        robots = self.client.get("/robots.txt")
+        self.assertEqual(robots.status_code, 200)
+        self.assertContains(robots, "Sitemap: http://testserver/sitemap.xml")
+        self.assertContains(robots, "Disallow: /admin-dashboard/")
+
+        sitemap = self.client.get("/sitemap.xml")
+        self.assertEqual(sitemap.status_code, 200)
+        self.assertContains(sitemap, "<loc>http://testserver/</loc>")
+        self.assertContains(sitemap, "<loc>http://testserver/features/</loc>")
+        self.assertNotContains(sitemap, "/login/")
+
+        home = self.client.get("/")
+        self.assertContains(home, '<meta name="robots" content="index, follow">')
+        self.assertContains(home, 'type="application/ld+json"')
+        self.assertContains(home, '"@type": "WebSite"')
+
+        login_page = self.client.get("/login/")
+        self.assertContains(login_page, '<meta name="robots" content="noindex, follow">')
+
+        SiteSettings.objects.create(name="Medicine-Timing", google_site_verification="test-gsc-token")
+        self.assertContains(self.client.get("/"), '<meta name="google-site-verification" content="test-gsc-token">')
