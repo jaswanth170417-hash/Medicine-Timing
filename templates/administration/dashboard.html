@@ -16,7 +16,7 @@
 {% for account in accounts %}<tr><td>{% if account.role == "child" %}{{ account.username }}{% else %}{{ account.email }}{% endif %}</td><td>{% if account.is_superuser %}Administrator{% elif account.is_staff %}Staff{% else %}Member{% endif %}</td><td>{% if account.is_active %}Active{% else %}Disabled{% endif %}</td><td>{{ account.date_joined|date:"M j, Y" }}</td><td>
 {% if perms.accounts.change_user and not account.is_staff and not account.is_superuser %}
 <form method="post" action="{% url 'admin-account-status' account.pk %}">{% csrf_token %}
-{% if account.is_active %}<button class="button danger-button compact" name="active" value="0">Disable</button>{% else %}<button class="button outline compact" name="active" value="1">Enable</button>{% endif %}
+{% if account.is_active %}<button class="button danger-button compact" name="active" value="0">{% include 'components/icon.html' with name='lock-keyhole' only %} Disable</button>{% else %}<button class="button outline compact" name="active" value="1">{% include 'components/icon.html' with name='circle-check' only %} Enable</button>{% endif %}
 </form>{% endif %}</td></tr>
 {% empty %}<tr><td colspan="5">No matching accounts.</td></tr>{% endfor %}
 </tbody></table></div>
@@ -27,7 +27,7 @@
 {% if perms.administration.view_supportticket %}{% if not section or section == "support" %}
 <section id="support" class="card admin-section"><h2>Support tickets</h2>
 {% for ticket in tickets %}<article class="notice"><h3>{{ ticket.subject }} <span class="badge {% if ticket.resolved %}taken{% else %}pending{% endif %}">{% if ticket.resolved %}Resolved{% else %}Open{% endif %}</span></h3><p>{{ ticket.email }} · <time>{{ ticket.created_at|date:"M j, Y · g:i A" }}</time></p><p>{{ ticket.message|linebreaksbr }}</p>
-{% if perms.administration.change_supportticket %}<form method="post" action="{% url 'admin-ticket-status' ticket.pk %}">{% csrf_token %}{% if ticket.resolved %}<button class="button outline compact" name="resolved" value="0">Reopen</button>{% else %}<button class="button outline compact" name="resolved" value="1">Mark resolved</button>{% endif %}</form>{% endif %}</article>
+{% if perms.administration.change_supportticket %}<form method="post" action="{% url 'admin-ticket-status' ticket.pk %}">{% csrf_token %}{% if ticket.resolved %}<button class="button outline compact" name="resolved" value="0">{% include 'components/icon.html' with name='arrow-right' only %} Reopen</button>{% else %}<button class="button outline compact" name="resolved" value="1">{% include 'components/icon.html' with name='circle-check' only %} Mark resolved</button>{% endif %}</form>{% endif %}</article>
 {% empty %}<p class="muted">No support tickets.</p>{% endfor %}
 <nav class="actions admin-pages" aria-label="Ticket pages">{% if tickets.has_previous %}<a href="?ticket_page={{ tickets.previous_page_number }}#support">Previous</a>{% endif %}
 <span>Page {{ tickets.number }} of {{ tickets.paginator.num_pages }}</span>
@@ -35,9 +35,9 @@
 </section>{% endif %}{% endif %}
 {% if perms.administration.view_announcement %}{% if not section or section == "announcements" %}
 <section id="announcements" class="card admin-section"><h2>Announcements</h2>
-{% if perms.administration.add_announcement %}<form method="post" action="{% url 'admin-announcement-create' %}">{% csrf_token %}{{ announcement_form.as_p }}<button class="button">Save draft</button></form>{% endif %}
+{% if perms.administration.add_announcement %}<form method="post" action="{% url 'admin-announcement-create' %}">{% csrf_token %}{{ announcement_form.as_p }}<button class="button">{% include 'components/icon.html' with name='save' only %} Save draft</button></form>{% endif %}
 {% for item in announcements %}<article class="notice"><h3>{{ item.title }} <span class="badge {% if item.published %}taken{% endif %}">{% if item.published %}Published{% else %}Draft{% endif %}</span></h3><p>{{ item.body|linebreaksbr }}</p>
-{% if perms.administration.change_announcement and not item.published %}<form method="post" action="{% url 'admin-announcement-publish' item.pk %}" data-confirm="Publish this announcement to user notification centers?">{% csrf_token %}<button class="button outline compact">Publish</button></form>{% endif %}</article>
+{% if perms.administration.change_announcement and not item.published %}<form method="post" action="{% url 'admin-announcement-publish' item.pk %}" data-confirm="Publish this announcement to user notification centers?">{% csrf_token %}<button class="button outline compact">{% include 'components/icon.html' with name='upload' only %} Publish</button></form>{% endif %}</article>
 {% empty %}<p class="muted">No announcements.</p>{% endfor %}
 <nav class="actions admin-pages" aria-label="Announcement pages">{% if announcements.has_previous %}<a href="?announcement_page={{ announcements.previous_page_number }}#announcements">Previous</a>{% endif %}
 <span>Page {{ announcements.number }} of {{ announcements.paginator.num_pages }}</span>

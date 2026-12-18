@@ -182,3 +182,8 @@ form[data-sending] button[type=submit],form[data-sending] button:not([type]){cur
  .sign-in-layout .sign-in-card{padding:1.1rem}
  .public-header .compact .ui-icon{display:none}
 }
+
+/* Align icons across member and admin navigation. */
+.sidebar .nav-group a{display:flex;align-items:center;gap:.75rem;min-height:44px}
+.sidebar .nav-group a > .ui-icon{width:20px;height:20px}
+.sidebar .nav-group a:focus-visible{outline:2px solid #a0d9ff;outline-offset:-2px}
