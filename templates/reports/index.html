@@ -10,7 +10,7 @@
 
 {% if charts %}<section class="card"><h2>Activity overview</h2><p>{% if percent != None %}{{ percent }}% of elapsed reminders marked taken.{% else %}No elapsed medication reminders in this period.{% endif %}</p><div class="three report-charts">{% for id,chart in charts.items %}<div><h3>{{ chart.title }}</h3><div class="chart-box"><canvas id="{{ id }}" role="img" aria-label="{{ chart.title }}"></canvas></div></div>{% endfor %}</div>{{ charts|json_script:"report-data" }}</section>{% endif %}
 
-<section class="card"><h2>Report records</h2><div class="table-scroll"><table><thead><tr>{% for heading in headers %}<th scope="col">{{ heading }}</th>{% endfor %}</tr></thead><tbody>{% for row in rows %}<tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>{% empty %}<tr><td colspan="5">No records match this report.</td></tr>{% endfor %}</tbody></table></div></section>
+<section class="card"><h2>Report records</h2><div class="table-scroll" tabindex="0" role="region" aria-label="Report results"><table><thead><tr>{% for heading in headers %}<th scope="col">{{ heading }}</th>{% endfor %}</tr></thead><tbody>{% for row in rows %}<tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>{% empty %}<tr><td colspan="5">No records match this report.</td></tr>{% endfor %}</tbody></table></div></section>
 
 {% if saved %}<section class="card"><h2>Saved PDF reports</h2>{% for report in saved %}<a class="record-row" href="{% url 'report-download' report.pk %}">{{ report.start }} – {{ report.end }} <span>Download PDF</span></a>{% endfor %}</section>{% endif %}{% endblock %}
 

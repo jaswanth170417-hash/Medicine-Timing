@@ -12,7 +12,7 @@
 {% if perms.accounts.view_user %}{% if not section or section == "accounts" %}
 <section id="accounts" class="card admin-section"><h2>User management</h2>
 <form class="actions" method="get" action="#accounts"><label for="account-search">Search by email or username</label><input type="search" id="account-search" name="q" value="{{ query }}" maxlength="150"><button class="button outline compact">{% include 'components/icon.html' with name='search' only %} Search</button>{% if query %}<a href="{% url 'admin-dashboard' %}#accounts">Clear</a>{% endif %}</form>
-<div class="table-scroll"><table><thead><tr><th scope="col">Account</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Joined</th><th scope="col">Action</th></tr></thead><tbody>
+<div class="table-scroll" tabindex="0" role="region" aria-label="User accounts"><table><thead><tr><th scope="col">Account</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Joined</th><th scope="col">Action</th></tr></thead><tbody>
 {% for account in accounts %}<tr><td>{% if account.role == "child" %}{{ account.username }}{% else %}{{ account.email }}{% endif %}</td><td>{% if account.is_superuser %}Administrator{% elif account.is_staff %}Staff{% else %}Member{% endif %}</td><td>{% if account.is_active %}Active{% else %}Disabled{% endif %}</td><td>{{ account.date_joined|date:"M j, Y" }}</td><td>
 {% if perms.accounts.change_user and not account.is_staff and not account.is_superuser %}
 <form method="post" action="{% url 'admin-account-status' account.pk %}">{% csrf_token %}
@@ -50,10 +50,10 @@
     {% for label, count in reminder_counts %}<article class="card stat"><div><p>{{ label }}</p><strong>{{ count }}</strong></div></article>{% endfor %}
   </div>
 </section>
-<section id="jobs" class="card admin-section"><h2>Background jobs</h2><div class="table-scroll"><table><thead><tr><th scope="col">Job</th><th scope="col">Last success</th><th scope="col">Failures</th><th scope="col">Last error</th></tr></thead>
+<section id="jobs" class="card admin-section"><h2>Background jobs</h2><div class="table-scroll" tabindex="0" role="region" aria-label="Background job history"><table><thead><tr><th scope="col">Job</th><th scope="col">Last success</th><th scope="col">Failures</th><th scope="col">Last error</th></tr></thead>
 <tbody>{% for job in jobs %}<tr><td>{{ job.job }}</td><td>{{ job.last_success|default:"—" }}</td><td>{{ job.failures }}</td><td>{{ job.last_error|default:"—" }}</td></tr>{% empty %}<tr><td colspan="4">No background runs recorded yet.</td></tr>{% endfor %}</tbody></table></div></section>{% endif %}{% endif %}
 {% if perms.administration.view_auditlog %}{% if not section or section == "audit" %}
-<section id="audit" class="card admin-section"><h2>Recent audit activity</h2><div class="table-scroll"><table><thead><tr><th scope="col">Time</th><th scope="col">Actor</th><th scope="col">Action</th></tr></thead>
+<section id="audit" class="card admin-section"><h2>Recent audit activity</h2><div class="table-scroll" tabindex="0" role="region" aria-label="Audit activity"><table><thead><tr><th scope="col">Time</th><th scope="col">Actor</th><th scope="col">Action</th></tr></thead>
 <tbody>{% for entry in audit %}<tr><td>{{ entry.created_at|date:"M j, Y · g:i A" }}</td><td>{{ entry.actor.email|default:"Deleted account" }}</td><td>{{ entry.action }}</td></tr>{% empty %}<tr><td colspan="3">No audit activity.</td></tr>{% endfor %}</tbody></table></div>
 <nav class="actions admin-pages" aria-label="Audit log pages">
   {% if audit.has_previous %}<a href="{% querystring audit_page=audit.previous_page_number %}#audit">Previous</a>{% endif %}

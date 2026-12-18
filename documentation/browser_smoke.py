@@ -18,6 +18,12 @@ from django.contrib.staticfiles.handlers import StaticFilesHandler
 from django.core.management import call_command
 from django.core.wsgi import get_wsgi_application
 from django.db import connection
+from django.urls import reverse
+from django.utils import timezone
+from medicines.models import Medicine
+from reminders.models import Reminder
+from inventory.models import Inventory
+from appointments.models import Appointment, Doctor
 from playwright.sync_api import sync_playwright
 from accounts.models import User
 from notifications.models import Notification
@@ -30,6 +36,18 @@ def check():
     password = secrets.token_urlsafe(24)
     user = User.objects.create_user("browser@example.test", "browser@example.test", password)
     Notification.objects.create(user=user, key="sample", title="Browser check", body="Sample")
+    admin = User.objects.create_superuser("admin-browser@example.test", "admin-browser@example.test", password)
+    now = timezone.now()
+    medicine = Medicine.objects.create(user=user, name="Example prescription", dosage="As prescribed",
+                                       category="Tablet", frequency="Daily", start=now.date())
+    stock = Inventory.objects.create(medicine=medicine, initial=30, remaining=24)
+    reminder = Reminder.objects.create(medicine=medicine, scheduled=now, due=now)
+    doctor = Doctor.objects.create(user=user, name="Example clinician")
+    appointment = Appointment.objects.create(user=user, doctor=doctor, at=now, kind="general")
+    widths = (320, 375, 390, 430, 768, 1024, 1280, 1440, 1920)
+    public = ("/", "/features/", "/about/", "/how-it-works/", "/faq/", "/contact/",
+              "/privacy/", "/terms/", "/login/", "/admin/sign-in/", "/register/",
+              "/password/reset/", "/password/reset/sent/")
     with make_server("127.0.0.1", 0, StaticFilesHandler(get_wsgi_application())) as server, ExitStack() as cleanup, sync_playwright() as pw:
         Thread(target=server.serve_forever, daemon=True).start()
         cleanup.callback(server.shutdown)
@@ -44,10 +62,22 @@ def check():
         def visit(path):
             response = page.goto(base + path)
             assert response.status == 200, (path, response.status)
-            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), (path, page.viewport_size)
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), (
+                path, page.viewport_size,
+                page.evaluate("""Array.from(document.querySelectorAll('body *'))
+                    .filter(e => e.getBoundingClientRect().right > innerWidth + 1 &&
+                        !e.closest('.table-scroll'))
+                    .slice(0, 12).map(e => [e.tagName, e.className, Math.round(e.getBoundingClientRect().right)])"""),
+            )
 
-        for path in ("/","/login/","/admin/sign-in/","/register/"):
-            visit(path)
+        for width in widths:
+            page.set_viewport_size({"width": width, "height": 850})
+            for path in public:
+                visit(path)
+        visit("/features/?tracking=example")
+        assert page.locator("link[rel=canonical]").get_attribute("href") == base + "/features/"
+        assert page.locator("meta[property='og:image']").get_attribute("content") == base + "/static/images/social-preview.png"
+        assert page.request.get(base + "/static/images/social-preview.png").ok
         visit("/login/")
         assert page.locator('a[href="/admin/sign-in/"]').count() == 0
         page.wait_for_function("document.querySelector('.portal-emblem use').getBBox().width > 0")
@@ -61,12 +91,19 @@ def check():
         page.click(".sign-in-submit")
         page.wait_for_url("**/dashboard/")
         page.wait_for_function("document.querySelector('[data-month-summary]').textContent.includes('taken')")
-        for width in (375,768,1366):
+        details = (
+            reverse("medicine-detail", args=[medicine.pk]), reverse("medicine-edit", args=[medicine.pk]),
+            reverse("appointment-detail", args=[appointment.pk]), reverse("appointment-edit", args=[appointment.pk]),
+            reverse("reminder-detail", args=[reminder.pk]), reverse("inventory-edit", args=[stock.pk]),
+        )
+        for width in widths:
             page.set_viewport_size({"width":width,"height":850})
             for path in ("/dashboard/","/medicines/","/medicines/add/","/reminders/","/profile/","/appointments/",
-                         "/calendar/","/inventory/","/reports/","/notifications/"):
+                         "/calendar/","/inventory/","/reports/","/notifications/","/appointments/add/",
+                         "/password/change/", *details):
                 visit(path)
         page.set_viewport_size({"width":375,"height":812})
+        visit("/notifications/")
         page.locator("#menu-toggle").click()
         assert page.locator("#menu-toggle").get_attribute("aria-expanded") == "true"
         page.keyboard.press("Escape")
@@ -83,9 +120,27 @@ def check():
         assert not badge.is_visible()
         visit("/notifications/")
         assert badge.count() == 0
+        assert page.locator("meta[name=robots]").get_attribute("content") == "noindex, nofollow"
+        page.context.clear_cookies()
+        visit("/admin/sign-in/")
+        page.fill("#email", admin.email)
+        page.fill("#password", password)
+        page.click(".sign-in-submit")
+        page.wait_for_url("**/admin-dashboard/")
+        for width in widths:
+            page.set_viewport_size({"width": width, "height": 850})
+            for path in ("/admin-dashboard/", "/admin-dashboard/accounts/", "/admin-dashboard/support/",
+                         "/admin-dashboard/announcements/", "/admin-dashboard/jobs/", "/admin-dashboard/audit/"):
+                visit(path)
+        for width, path in ((1440, "/admin-dashboard/"), (390, "/login/")):
+            if path == "/login/":
+                page.context.clear_cookies()
+            page.set_viewport_size({"width": width, "height": 900})
+            visit(path)
+            page.screenshot(path=f".venv/design-{width}.png", animations="disabled")
         assert not errors, errors
         browser.close()
-    print("Chrome passed for 375, 768 and 1366px, sign-in, monthly summary, rollback and persistence.")
+    print("Chrome passed public, member and admin routes at all nine requested widths.")
 
 
 if __name__ == "__main__":

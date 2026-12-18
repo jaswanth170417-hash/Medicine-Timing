@@ -187,3 +187,84 @@ form[data-sending] button[type=submit],form[data-sending] button:not([type]){cur
 .sidebar .nav-group a{display:flex;align-items:center;gap:.75rem;min-height:44px}
 .sidebar .nav-group a > .ui-icon{width:20px;height:20px}
 .sidebar .nav-group a:focus-visible{outline:2px solid #a0d9ff;outline-offset:-2px}
+
+/* Shared layout, emphasis and motion */
+:root {
+  --layout-gap: clamp(.85rem, 2vw, 1.5rem);
+  --action-gap: .65rem;
+  --surface-shadow: 0 8px 28px #173c6514;
+  --focus-ring: var(--accent);
+}
+[data-theme=dark] { --surface-shadow: 0 8px 28px #05223755; }
+body { min-block-size: 100vh; min-block-size: 100svh; }
+main, .card, .stack, .hero-grid > *, .head-inner > *, .actions > * { min-inline-size: 0; }
+p, dd, .record-row, .notice, td, th, a { overflow-wrap: anywhere; }
+.head-inner { gap: var(--layout-gap); }
+.actions { gap: var(--action-gap); }
+.actions > .button, .actions form > .button { min-block-size: 44px; }
+.actions > form { margin: 0; max-inline-size: 100%; }
+.actions > .button { max-inline-size: 100%; white-space: normal; }
+.section-head { gap: .75rem; }
+.sidebar .nav-group a { line-height: 1.35; }
+.sign-in-card { box-shadow: var(--surface-shadow); }
+.home-hero .hero-grid { gap: clamp(1.4rem, 4vw, 3rem); }
+.home-preview { box-shadow: var(--surface-shadow); }
+.public-section > h1, .public-section .wrap > h1 { margin-block-end: 1rem; }
+.table-scroll {
+  max-inline-size: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+}
+.table-scroll table { min-inline-size: 32rem; }
+:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
+.sidebar :focus-visible { outline-color: #a0d9ff; }
+code, kbd, samp, pre { font-family: ui-monospace, Consolas, monospace; font-variant-numeric: slashed-zero; }
+:not(pre) > code, kbd { background: var(--soft); border-radius: .3em; padding: .1em .35em; }
+pre { max-inline-size: 100%; overflow: auto; padding: 1rem; background: var(--soft); border-radius: .65rem; }
+blockquote { margin: 1.25rem 0; padding-inline: 1.25rem; border-inline-start: 3px solid var(--accent); }
+blockquote > p:first-child { hanging-punctuation: first; }
+@media (prefers-reduced-motion: no-preference) {
+  .home-hero .hero-grid, .sign-in-layout { animation: medtime-enter 200ms ease-out both; }
+  .messages { animation: medtime-fade 160ms ease-out both; }
+}
+@keyframes medtime-enter { from { opacity: .55; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes medtime-fade { from { opacity: .55; } to { opacity: 1; } }
+@media (max-width: 480px) {
+  .wrap { width: calc(100% - 1.5rem); }
+  .public-header .head-inner { column-gap: .45rem; row-gap: .65rem; }
+  .public-header .head-inner > .actions { margin-inline-start: auto; column-gap: .35rem; }
+  .public-header .head-inner > .actions > .compact { min-block-size: 36px; }
+  .public-header nav { justify-content: flex-start; }
+  .home-hero .actions { align-items: stretch; }
+  .home-hero .actions > * { flex: 1 1 9rem; }
+  .section-head h2 { min-inline-size: 0; }
+}
+
+@media print {
+  .table-scroll { overflow: visible; }
+  .table-scroll table { min-inline-size: 0; }
+}
+
+.split > *, .section-head > *, .record-row > * { min-inline-size: 0; }
+@media (max-width: 480px) {
+  .page-heading.split { flex-direction: column; align-items: stretch; }
+  .page-heading.split > .button { align-self: flex-start; }
+  .dashboard-grid, .two, .three { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 480px) {
+  .page-heading.split { flex-wrap: nowrap; }
+  .page-heading.split > * { max-inline-size: 100%; }
+  .dashboard-welcome > div { inline-size: 100%; }
+}
+
+@media (max-width: 480px) {
+  .workspace { overflow-inline: clip; }
+  .dashboard-welcome { overflow: clip; }
+}
+.table-scroll:focus-visible { outline-offset: -3px; }
+.sidebar-account small, .dashboard-shortcuts small { font-size: .8rem; }
+
+.stat:not(:has(.tile-icon)) { flex-direction: row; align-items: flex-start; justify-content: flex-start; }
+.sidebar-account > span:last-child { min-inline-size: 0; }
+.sidebar-account strong { white-space: nowrap; }
