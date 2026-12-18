@@ -6,6 +6,7 @@ from django.core.cache import cache
 from django.db.models import F
 from django.http import HttpResponse
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.crypto import salted_hmac
 
@@ -26,6 +27,9 @@ class MaintenanceMode:
         self.get_response = get_response
 
     def __call__(self, request):
+        if request.path_info == reverse("google-site-verification"):
+            return self.get_response(request)
+
         settings_obj = site_settings(request)
 
         # Enforce automatic idle timeout for authenticated staff sessions

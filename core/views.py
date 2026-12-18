@@ -106,3 +106,12 @@ def sitemap_xml(request):
     xml.endDocument()
     response["Cache-Control"] = "public, max-age=3600"
     return response
+
+
+def google_site_verification(request):
+    from pathlib import Path
+
+    from django.http import FileResponse
+
+    verification_file = Path(__file__).with_name("googlee60c54774c664e44.html")
+    return FileResponse(verification_file.open("rb"), content_type="text/html; charset=utf-8")

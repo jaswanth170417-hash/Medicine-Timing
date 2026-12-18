@@ -34,6 +34,7 @@ urlpatterns = [
     path("privacy/",TemplateView.as_view(template_name="public/privacy.html"),name="privacy"),
     path("terms/",TemplateView.as_view(template_name="public/terms.html"),name="terms"),
     path("robots.txt", core.robots_txt, name="robots-txt"),
+    path("googlee60c54774c664e44.html", core.google_site_verification, name="google-site-verification"),
     path("sitemap.xml", core.sitemap_xml, name="sitemap-xml"),
     path("login/",accounts.sign_in,name="login"),
     path("admin/sign-in/",accounts.sign_in,{"portal": "admin"},name="admin-login"),

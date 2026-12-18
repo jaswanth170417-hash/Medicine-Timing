@@ -105,6 +105,10 @@ class AdvancedAdminTests(TestCase):
         response = self.client.get("/")
         self.assertContains(response, "Down for maintenance", status_code=503)
         self.assertTemplateUsed(response, "public/maintenance.html")
+        verification = self.client.get(reverse("google-site-verification"))
+        self.assertEqual(verification.status_code, 200)
+        self.assertEqual(b"".join(verification.streaming_content).strip(),
+                         b"google-site-verification: googlee60c54774c664e44.html")
         self.assertEqual(response["Retry-After"], "300")
         self.assertEqual(response["Cache-Control"], "no-store")
         self.assertEqual(self.client.get("/api/v1/profile/")["Content-Type"], "text/plain; charset=utf-8")
