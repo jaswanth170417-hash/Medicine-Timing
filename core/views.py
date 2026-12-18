@@ -30,7 +30,7 @@ def home(request, page=None):
         ticket.status = SupportTicket.Status.OPEN
         ticket.save()
         messages.success(request, "Your message was sent to support.")
-        return redirect(reverse("home") + "#contact")
+        return redirect(reverse("contact" if page == "contact" else "home") + "#contact")
     return render(request, "public/home.html", {"form": form, "page": page})
 
 def error(request, code, title):
