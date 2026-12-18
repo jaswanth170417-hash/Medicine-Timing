@@ -348,34 +348,44 @@ th, .badge { white-space: nowrap; }
   .calendar-toolbar > form input[type="date"] { flex: 1 1 8rem; min-inline-size: 0; }
 }
 
-/* Keep the public header compact on phones, with a reachable menu without JavaScript. */
-.public-header .public-menu-toggle:not(#menu-toggle) { display: none; }
+/* Native disclosure keeps the mobile menu available without JavaScript. */
+.public-desktop-nav { display: contents; }
+.public-mobile-nav { display: none; }
 @media (max-width: 960px) {
-  .public-header .public-menu-toggle:not(#menu-toggle):not([hidden]) {
+  .public-header .head-inner {
+    position: relative;
+    display: block;
+    padding-block: .65rem;
+  }
+  .public-header .head-inner > .brand {
     display: inline-flex;
-    min-width: 44px;
-    min-height: 44px;
-    margin-inline-start: auto;
+    min-block-size: 44px;
+    max-inline-size: calc(100% - 52px);
   }
-  .public-header .public-menu-toggle[aria-expanded="false"]:not([hidden]) ~ nav,
-  .public-header .public-menu-toggle[aria-expanded="false"]:not([hidden]) ~ .actions {
-    display: none;
+  .public-desktop-nav { display: none; }
+  .public-mobile-nav { display: block; }
+  .public-mobile-nav > summary {
+    position: absolute;
+    inset-block-start: .65rem;
+    inset-inline-end: 0;
+    display: grid;
+    place-items: center;
+    min-inline-size: 44px;
+    min-block-size: 44px;
+    list-style: none;
+    cursor: pointer;
   }
-  .public-header .public-menu-toggle:not([hidden]) ~ nav {
+  .public-mobile-nav > summary::-webkit-details-marker { display: none; }
+  .public-header .head-inner .public-mobile-nav nav {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    order: 2;
+    margin-block-start: .5rem;
     gap: .25rem .75rem;
   }
-  .public-header .public-menu-toggle:not([hidden]) ~ nav a {
+  .public-mobile-nav nav a {
     display: flex;
     align-items: center;
     min-block-size: 44px;
   }
-  .public-header .public-menu-toggle:not([hidden]) ~ .actions {
-    order: 3;
-    width: 100%;
-    margin-inline-start: 0;
-    padding-block: .4rem;
-  }
+  .public-mobile-nav > .actions { padding-block: .4rem; }
 }

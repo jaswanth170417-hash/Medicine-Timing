@@ -75,7 +75,7 @@ def check():
             for path in public:
                 visit(path)
             visit("/")
-            public_menu = page.get_by_role("button", name="Navigation menu")
+            public_menu = page.locator(".public-mobile-nav > summary")
             nav = page.get_by_role("navigation", name="Main navigation")
             if width <= 960:
                 assert public_menu.is_visible()
@@ -159,6 +159,16 @@ def check():
             page.set_viewport_size({"width": width, "height": 900})
             visit(path)
             page.screenshot(path=f".venv/design-{width}.png", animations="disabled")
+        no_js = browser.new_context(java_script_enabled=False, viewport={"width":375, "height":812})
+        fallback = no_js.new_page()
+        fallback.goto(base + "/")
+        mobile_nav = fallback.locator(".public-mobile-nav")
+        assert not mobile_nav.locator("nav").is_visible()
+        mobile_nav.locator("summary").click()
+        assert mobile_nav.get_by_role("link", name="Contact", exact=True).is_visible()
+        mobile_nav.get_by_role("link", name="Contact", exact=True).click()
+        assert fallback.url == base + "/#contact"
+        no_js.close()
         assert not errors, errors
         browser.close()
     print("Chrome passed public, member and admin routes at all nine requested widths.")
