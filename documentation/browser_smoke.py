@@ -74,6 +74,25 @@ def check():
             page.set_viewport_size({"width": width, "height": 850})
             for path in public:
                 visit(path)
+            visit("/")
+            public_menu = page.get_by_role("button", name="Navigation menu")
+            nav = page.get_by_role("navigation", name="Main navigation")
+            if width <= 960:
+                assert public_menu.is_visible()
+                assert not nav.is_visible()
+                public_menu.click()
+                assert nav.is_visible()
+                page.keyboard.press("Escape")
+                assert not nav.is_visible()
+                assert public_menu.evaluate("(button) => button === document.activeElement")
+                public_menu.click()
+                nav.get_by_role("link", name="Contact", exact=True).click()
+                assert page.url == base + "/#contact"
+                assert not nav.is_visible()
+                assert page.locator("#contact").evaluate("(section) => section === document.activeElement")
+            else:
+                assert not public_menu.is_visible()
+                assert nav.is_visible()
         visit("/features/?tracking=example")
         assert page.locator("link[rel=canonical]").get_attribute("href") == base + "/features/"
         assert page.locator("meta[property='og:image']").get_attribute("content") == base + "/static/images/social-preview.png"

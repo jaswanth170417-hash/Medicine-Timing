@@ -347,3 +347,35 @@ th, .badge { white-space: nowrap; }
   .calendar-toolbar > form { grid-column: 1 / -1; grid-row: 2; }
   .calendar-toolbar > form input[type="date"] { flex: 1 1 8rem; min-inline-size: 0; }
 }
+
+/* Keep the public header compact on phones, with a reachable menu without JavaScript. */
+.public-header .public-menu-toggle:not(#menu-toggle) { display: none; }
+@media (max-width: 960px) {
+  .public-header .public-menu-toggle:not(#menu-toggle):not([hidden]) {
+    display: inline-flex;
+    min-width: 44px;
+    min-height: 44px;
+    margin-inline-start: auto;
+  }
+  .public-header .public-menu-toggle[aria-expanded="false"]:not([hidden]) ~ nav,
+  .public-header .public-menu-toggle[aria-expanded="false"]:not([hidden]) ~ .actions {
+    display: none;
+  }
+  .public-header .public-menu-toggle:not([hidden]) ~ nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    order: 2;
+    gap: .25rem .75rem;
+  }
+  .public-header .public-menu-toggle:not([hidden]) ~ nav a {
+    display: flex;
+    align-items: center;
+    min-block-size: 44px;
+  }
+  .public-header .public-menu-toggle:not([hidden]) ~ .actions {
+    order: 3;
+    width: 100%;
+    margin-inline-start: 0;
+    padding-block: .4rem;
+  }
+}

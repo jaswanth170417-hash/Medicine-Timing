@@ -27,6 +27,38 @@ document.querySelectorAll("[data-nav]").forEach(link => {
     link.setAttribute("aria-current", "page");
   }
 });
+const publicMenu = document.querySelector(".public-menu-toggle");
+if (publicMenu) {
+  const narrowHeader = matchMedia("(max-width:960px)");
+  const publicNav = document.querySelector("#public-nav");
+  const collapse = () => publicMenu.setAttribute("aria-expanded", "false");
+
+  publicMenu.hidden = false;
+  publicMenu.addEventListener("click", () => {
+    const open = publicMenu.getAttribute("aria-expanded") === "true";
+    publicMenu.setAttribute("aria-expanded", String(!open));
+  });
+  narrowHeader.addEventListener("change", collapse);
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && narrowHeader.matches &&
+        publicMenu.getAttribute("aria-expanded") === "true") {
+      collapse();
+      publicMenu.focus();
+    }
+  });
+  publicNav.addEventListener("click", event => {
+    const link = event.target.closest('a[href^="#"]');
+    if (!link || !narrowHeader.matches || event.ctrlKey || event.metaKey ||
+        event.shiftKey || event.altKey) return;
+    collapse();
+    const section = document.getElementById(link.hash.slice(1));
+    if (section) {
+      section.tabIndex = -1;
+      section.focus({preventScroll: true});
+    }
+  });
+}
+
 const themeButton = document.querySelector("[data-theme-toggle]");
 function syncThemeButton() {
   themeButton?.setAttribute("aria-pressed", String(document.documentElement.dataset.theme === "dark"));
