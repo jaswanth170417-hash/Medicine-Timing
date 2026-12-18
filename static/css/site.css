@@ -340,3 +340,10 @@ th, .badge { white-space: nowrap; }
 }
 .maintenance-card .brand { margin-block-end: 1.5rem; }
 .maintenance-card h1 { font-size: clamp(1.8rem, 5vw, 2.5rem); }
+
+.calendar-toolbar form { position: relative; min-inline-size: 0; }
+@media (max-width: 480px) {
+  .calendar-toolbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .calendar-toolbar > form { grid-column: 1 / -1; grid-row: 2; }
+  .calendar-toolbar > form input[type="date"] { flex: 1 1 8rem; min-inline-size: 0; }
+}
