@@ -363,7 +363,7 @@ th, .badge { white-space: nowrap; }
     max-inline-size: calc(100% - 52px);
   }
   .public-desktop-nav { display: none; }
-  .public-mobile-nav { display: block; }
+  .public-mobile-nav { display: block; border-bottom: 0; padding: 0; }
   .public-mobile-nav > summary {
     position: absolute;
     inset-block-start: .65rem;
@@ -390,7 +390,9 @@ th, .badge { white-space: nowrap; }
   .public-mobile-nav > .actions {
     display: grid;
     grid-template-columns: max-content minmax(0, 1fr);
+    align-items: center;
     justify-items: start;
+    gap: .5rem .75rem;
     padding-block: .4rem;
   }
   .public-mobile-nav > .actions > .button { grid-column: 1 / -1; }
@@ -399,4 +401,36 @@ th, .badge { white-space: nowrap; }
     align-items: center;
     min-block-size: 44px;
   }
+}
+
+
+/* Hover contrast and interactive polish across light and dark modes */
+.sidebar .logout button:hover {
+  background: rgba(255, 255, 255, .09);
+  color: #fff;
+}
+.sidebar .sidebar-account { border-radius: 10px; }
+.sidebar .sidebar-account:hover {
+  background: rgba(255, 255, 255, .06);
+  text-decoration: none;
+}
+.quiet:hover, .icon-btn:hover, .field-with-icon button:hover {
+  color: var(--accent);
+}
+details:not(.public-mobile-nav) > summary:hover {
+  color: var(--accent);
+}
+.public-header nav a:hover,
+.public-header .actions > a:not(.button):hover {
+  color: var(--accent);
+}
+a.record-row:hover {
+  background: var(--soft);
+  text-decoration: none;
+  border-radius: 8px;
+}
+.card.feature { transition: border-color .16s, box-shadow .16s; }
+.card.feature:hover {
+  border-color: var(--accent);
+  box-shadow: var(--surface-shadow);
 }
