@@ -5,7 +5,7 @@ from django.contrib.auth import logout
 from django.core.cache import cache
 from django.db.models import F
 from django.http import HttpResponse
-from django.shortcuts import redirect
+from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.utils.crypto import salted_hmac
 
@@ -47,11 +47,16 @@ class MaintenanceMode:
             and not request.user.is_staff
         ):
             if settings_obj and settings_obj.maintenance:
-                response = HttpResponse(
-                    "Medicine-Timing is temporarily unavailable. Please try again later.",
-                    content_type="text/plain; charset=utf-8",
-                    status=503,
-                )
+                if request.path_info.startswith("/api/"):
+                    response = HttpResponse(
+                        "Medicine-Timing is temporarily unavailable. Please try again later.",
+                        content_type="text/plain; charset=utf-8",
+                        status=503,
+                    )
+                else:
+                    response = render(
+                        request, "public/maintenance.html", {"site_name": settings_obj.name}, status=503,
+                    )
                 response["Retry-After"] = "300"
                 response["Cache-Control"] = "no-store"
                 return response

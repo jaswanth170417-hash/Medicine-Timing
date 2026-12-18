@@ -326,3 +326,17 @@ form.actions label { display: inline-flex; align-items: center; gap: .45rem; mar
 th, .badge { white-space: nowrap; }
 .sidebar .nav-group a { padding: .5rem .8rem; min-height: 39px; margin-bottom: 2px; }
 .sidebar-account { padding: .85rem .5rem .35rem; }
+
+.maintenance-page {
+  display: grid;
+  place-items: center;
+  min-block-size: 100svh;
+  padding: clamp(1rem, 5vw, 3rem);
+}
+.maintenance-card {
+  inline-size: min(100%, 34rem);
+  padding: clamp(1.5rem, 6vw, 3rem);
+  box-shadow: var(--surface-shadow);
+}
+.maintenance-card .brand { margin-block-end: 1.5rem; }
+.maintenance-card h1 { font-size: clamp(1.8rem, 5vw, 2.5rem); }

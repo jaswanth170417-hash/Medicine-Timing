@@ -102,7 +102,12 @@ class AdvancedAdminTests(TestCase):
         self.assertContains(self.client.get("/"), "Scheduling | Medicine-Timing")
         settings.maintenance = True
         settings.save(update_fields=["maintenance"])
-        self.assertEqual(self.client.get("/").status_code, 503)
+        response = self.client.get("/")
+        self.assertContains(response, "Down for maintenance", status_code=503)
+        self.assertTemplateUsed(response, "public/maintenance.html")
+        self.assertEqual(response["Retry-After"], "300")
+        self.assertEqual(response["Cache-Control"], "no-store")
+        self.assertEqual(self.client.get("/api/v1/profile/")["Content-Type"], "text/plain; charset=utf-8")
         self.assertEqual(self.client.get(reverse("admin-login")).status_code, 200)
         self.client.force_login(self.owner)
         self.assertEqual(self.client.get(reverse("admin-dashboard")).status_code, 200)
