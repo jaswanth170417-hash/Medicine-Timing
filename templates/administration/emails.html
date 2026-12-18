@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Email management | Medicine-Timing{% endblock %}
+{% block content %}
+<header class="page-heading">
+  <h1>{% include 'components/icon.html' with name='mail' only %} Email management</h1>
+  <p>Inspect SMTP transport status, customize reusable email templates, send test messages, and monitor delivery logs.</p>
+</header>
+
+<div class="stats">
+  <article class="card stat">
+    <span class="tile-icon" aria-hidden="true">{% include 'components/icon.html' with name='mail' only %}</span>
+    <div><p>Total logged emails</p><strong>{{ counts.total }}</strong></div>
+  </article>
+  <article class="card stat">
+    <span class="tile-icon" aria-hidden="true">{% include 'components/icon.html' with name='circle-check' only %}</span>
+    <div><p>Delivered</p><strong>{{ counts.sent }}</strong></div>
+  </article>
+  <article class="card stat">
+    <span class="tile-icon" aria-hidden="true">{% include 'components/icon.html' with name='circle-alert' only %}</span>
+    <div><p>Failed deliveries</p><strong>{{ counts.failed }}</strong></div>
+  </article>
+  <article class="card stat">
+    <span class="tile-icon" aria-hidden="true">{% include 'components/icon.html' with name='settings' only %}</span>
+    <div><p>Email templates</p><strong>{{ templates.count }}</strong></div>
+  </article>
+</div>
+
+<div class="two">
+  <section class="card">
+    <h2>SMTP configuration (read-only)</h2>
+    <p class="muted">Credentials are managed via environment variables and are never exposed here.</p>
+    <dl>
+      <dt>Backend</dt><dd>{{ smtp.backend }}</dd>
+      <dt>SMTP host</dt><dd>{{ smtp.host }}</dd>
+      <dt>Port / Security</dt><dd>{{ smtp.port }} / {{ smtp.security }}</dd>
+      <dt>Default From address</dt><dd>{{ smtp.from_email }}</dd>
+      <dt>Credentials configured</dt><dd><span class="badge {% if smtp.credentials_set %}taken{% else %}pending{% endif %}">{{ smtp.credentials_set|yesno:"Configured in environment,Not set" }}</span></dd>
+    </dl>
+  </section>
+
+  {% if perms.administration.change_emailtemplate %}
+  <section class="card">
+    <h2>Send test email</h2>
+    <form method="post" class="structured-form">
+      {% csrf_token %}
+      {% include "components/form_fields.html" with form=test_form %}
+      <button class="button">{% include 'components/icon.html' with name='mail' only %} Send test email</button>
+    </form>
+  </section>
+  {% endif %}
+</div>
+
+<section class="card">
+  <h2>Email templates</h2>
+  <div class="table-scroll" tabindex="0" role="region" aria-label="Email templates">
+    <table>
+      <thead><tr><th scope="col">Name</th><th scope="col">Key</th><th scope="col">Subject</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead>
+      <tbody>
+        {% for tpl in templates %}
+        <tr>
+          <td><strong>{{ tpl.name }}</strong></td>
+          <td><code>{{ tpl.slug }}</code></td>
+          <td>{{ tpl.subject }}</td>
+          <td><span class="badge {% if tpl.is_active %}taken{% else %}pending{% endif %}">{{ tpl.is_active|yesno:"Active,Disabled" }}</span></td>
+          <td>{% if perms.administration.change_emailtemplate %}<a class="button outline compact" href="{% url 'admin-email-template-edit' tpl.pk %}">Edit</a>{% endif %}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5">No email templates configured.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Email delivery logs</h2>
+  <form method="get" class="actions">
+    <label>Search <input type="search" name="q" value="{{ query }}" maxlength="150"></label>
+    <label>Status <select name="status"><option value="">All</option><option value="sent" {% if selected_status == "sent" %}selected{% endif %}>Sent</option><option value="failed" {% if selected_status == "failed" %}selected{% endif %}>Failed</option></select></label>
+    <button class="button outline compact">{% include 'components/icon.html' with name='list-filter' only %} Filter</button>
+    {% if query or selected_status %}<a href="{% url 'admin-emails' %}">Clear</a>{% endif %}
+  </form>
+  <div class="table-scroll" tabindex="0" role="region" aria-label="Email logs">
+    <table>
+      <thead><tr><th scope="col">Time</th><th scope="col">Recipient</th><th scope="col">Subject</th><th scope="col">Template</th><th scope="col">Status</th><th scope="col">Notes</th></tr></thead>
+      <tbody>
+        {% for log in logs %}
+        <tr>
+          <td>{{ log.created_at|date:"M j, Y · g:i A" }}</td>
+          <td>{{ log.recipient }}</td>
+          <td>{{ log.subject }}</td>
+          <td><code>{{ log.template_slug|default:"—" }}</code></td>
+          <td><span class="badge {% if log.status == 'sent' %}taken{% else %}missed{% endif %}">{{ log.get_status_display }}</span></td>
+          <td>{{ log.error_detail|default:"—" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6"><div class="empty"><span class="tile-icon" aria-hidden="true">{% include 'components/icon.html' with name='mail' only %}</span><p>No email logs recorded yet.</p></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <nav class="actions admin-pages" aria-label="Email log pages">
+    {% if logs.has_previous %}<a href="{% querystring page=logs.previous_page_number %}">Previous</a>{% endif %}
+    <span>Page {{ logs.number }} of {{ logs.paginator.num_pages }}</span>
+    {% if logs.has_next %}<a href="{% querystring page=logs.next_page_number %}">Next</a>{% endif %}
+  </nav>
+</section>
+{% endblock %}

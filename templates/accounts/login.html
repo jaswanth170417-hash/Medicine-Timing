@@ -1,15 +1,38 @@
 {% extends "base.html" %}
 {% load i18n static %}
-{% block title %}{% if portal == "admin" %}Administrator sign-in{% else %}{% translate "Sign in" %}{% endif %} | Medicine-Timing{% endblock %}
-{% block meta_description %}Sign in to your Medicine-Timing {% if portal == "admin" %}administrator{% else %}member{% endif %} account to manage medicine reminders, appointments, and refills.{% endblock %}
+{% block title %}{% if portal == "admin" %}Administrator sign-in{% else %}{% translate "Sign in" %}{% endif %} | {{ website_settings.name|default:"Medicine-Timing" }}{% endblock %}
+{% block meta_description %}Sign in to your {{ website_settings.name|default:"Medicine-Timing" }} {% if portal == "admin" %}administrator{% else %}member{% endif %} account to manage medicine reminders, appointments, and refills.{% endblock %}
+{% block public_header %}
+{% if portal == "admin" %}
+<header class="public-header admin-portal-header">
+  <div class="wrap head-inner">
+    <a class="brand" href="{% url 'home' %}">
+      <img src="{% if website_settings.logo_url %}{{ website_settings.logo_url }}{% else %}{% static 'images/mark.svg' %}{% endif %}" alt="" width="42" height="42">
+      <span>{{ website_settings.name|default:"Medicine-Timing" }}</span>
+      <span class="badge appointment">Admin Portal</span>
+    </a>
+    <div class="actions">
+      <button class="icon-btn" data-theme-toggle aria-label="Toggle theme" aria-pressed="false">{% include 'components/icon.html' with name='moon' only %}{% include 'components/icon.html' with name='sun' only %}</button>
+      <a class="button outline compact" href="{% url 'home' %}">Back to website</a>
+    </div>
+  </div>
+</header>
+{% else %}{{ block.super }}{% endif %}
+{% endblock %}
 {% block content %}
 <div class="sign-in-layout">
   <section class="sign-in-intro{% if portal == 'admin' %} sign-in-intro-admin{% endif %}" aria-labelledby="portal-heading">
     <div class="portal-emblem">{% if portal == "admin" %}{% include 'components/icon.html' with name='shield-check' only %}{% else %}{% include 'components/icon.html' with name='heart-pulse' only %}{% endif %}</div>
     <div>
       {% if portal == "admin" %}
+        <p class="admin-portal-kicker">Restricted Operations Access</p>
         <h1 id="portal-heading">Administrator sign-in</h1>
-        <p>Manage Medicine-Timing accounts, support tickets, and service activity.</p>
+        <p>Manage accounts, support enquiries, website content, analytics, and database health securely.</p>
+        <ul class="admin-security-list">
+          <li>{% include 'components/icon.html' with name='shield-check' only %}<span>Role-based module permissions</span></li>
+          <li>{% include 'components/icon.html' with name='lock-keyhole' only %}<span>Session expires when browser closes</span></li>
+          <li>{% include 'components/icon.html' with name='circle-check' only %}<span>All administrative actions are audited</span></li>
+        </ul>
       {% else %}
         <h1 id="portal-heading">{% translate "Sign in" %}</h1>
         <p>Pick up where you left off with your medicine reminders and upcoming appointments.</p>
@@ -17,6 +40,12 @@
     </div>
   </section>
   <section class="card sign-in-card" aria-label="Sign-in form">
+    {% if portal == "admin" %}
+    <div class="admin-card-head">
+      <h2>Sign in with staff credentials</h2>
+      <p class="muted">Enter your administrator username or email address.</p>
+    </div>
+    {% endif %}
     <form method="post">
       {% csrf_token %}
       {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
@@ -31,10 +60,10 @@
           <button class="quiet" type="button" data-password-toggle aria-controls="password" hidden aria-label="Show password">{% include 'components/icon.html' with name='eye' only %}{% include 'components/icon.html' with name='eye-off' only %}</button>
         </div>
       </div>
-        <div class="sign-in-options">
-          {% if portal != "admin" %}<label><input name="remember" type="checkbox"> {% translate "Remember me" %}</label>{% endif %}
-          <a href="{% url 'password_reset' %}">{% translate "Forgot password?" %}</a>
-        </div>
+      <div class="sign-in-options">
+        {% if portal != "admin" %}<label><input name="remember" type="checkbox"> {% translate "Remember me" %}</label>{% else %}<span class="muted">Authorized staff only</span>{% endif %}
+        <a href="{% url 'password_reset' %}">{% translate "Forgot password?" %}</a>
+      </div>
       <button class="button sign-in-submit" type="submit">{% include 'components/icon.html' with name='log-in' only %}{% if portal == "admin" %}Sign in as administrator{% else %}{% translate "Sign in" %}{% endif %}</button>
     </form>
     {% if portal == "member" %}{% if sms_enabled %}<p><a href="/identity/mobile/">Sign in with a mobile code</a></p>{% endif %}
@@ -42,7 +71,20 @@
 <script nonce="{{ request.csp_nonce }}">function medtimeGoogle(result){const f=document.getElementById("google-login");f.elements.credential.value=result.credential;f.submit()}</script>
 <div id="g_id_onload" data-client_id="{{ google_id }}" data-callback="medtimeGoogle" data-auto_prompt="false"></div>
 <div class="g_id_signin"></div><script async src="https://accounts.google.com/gsi/client"></script>{% endif %}
-<p class="sign-in-register">New to Medicine-Timing? <a href="{% url 'register' %}">{% translate "Create account" %}</a></p>{% endif %}
+<p class="sign-in-register">New to Medicine-Timing? <a href="{% url 'register' %}">{% translate "Create account" %}</a></p>
+    {% else %}
+    <p class="sign-in-register">Looking for personal reminders? <a href="{% url 'login' %}">Member sign-in</a></p>
+    {% endif %}
   </section>
 </div>
+{% endblock %}
+{% block public_footer %}
+{% if portal == "admin" %}
+<footer class="public-footer admin-portal-footer">
+  <div class="wrap head-inner">
+    <span class="muted">{{ website_settings.name|default:"Medicine-Timing" }} Administration · Sign-in attempts are rate-limited and logged.</span>
+    <div class="actions"><a href="{% url 'privacy' %}">Privacy Policy</a><a href="{% url 'terms' %}">Terms and Conditions</a></div>
+  </div>
+</footer>
+{% else %}{{ block.super }}{% endif %}
 {% endblock %}

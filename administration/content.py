@@ -1,4 +1,18 @@
-from administration.models import SiteContent, SiteSettings
+import time
+
+from django.contrib import messages
+from django.contrib.auth import logout
+from django.core.cache import cache
+from django.db.models import F
+from django.http import HttpResponse
+from django.shortcuts import redirect
+from django.utils import timezone
+from django.utils.crypto import salted_hmac
+
+from administration.models import AuditLog, DailyVisit, SiteContent, SiteSettings
+from core.security import client_ip
+
+PUBLIC_TRACKED_ROUTES = {"home", "about", "features", "how-it-works", "faq", "contact", "privacy", "terms"}
 
 
 def site_settings(request):
@@ -12,27 +26,66 @@ class MaintenanceMode:
         self.get_response = get_response
 
     def __call__(self, request):
-        if (not request.path_info.startswith(("/admin", "/django-admin/", "/static/", "/logout/"))
-                and not request.user.is_staff):
-            settings = site_settings(request)
-            if settings and settings.maintenance:
-                from django.http import HttpResponse
-                response = HttpResponse("Medicine-Timing is temporarily unavailable. Please try again later.",
-                                        content_type="text/plain; charset=utf-8", status=503)
+        settings_obj = site_settings(request)
+
+        # Enforce automatic idle timeout for authenticated staff sessions
+        if request.user.is_authenticated and request.user.is_staff:
+            timeout_mins = getattr(settings_obj, "admin_idle_timeout_minutes", 30) or 30
+            now_ts = int(time.time())
+            last_seen = request.session.get("_admin_last_seen")
+            if last_seen is not None and (now_ts - int(last_seen)) > timeout_mins * 60:
+                actor = request.user
+                logout(request)
+                AuditLog.objects.create(actor=actor, action="Admin session expired due to inactivity")
+                messages.info(request, "Your administrator session expired due to inactivity.")
+                return redirect("admin-login")
+            if last_seen is None or (now_ts - int(last_seen)) >= 60:
+                request.session["_admin_last_seen"] = now_ts
+
+        if (
+            not request.path_info.startswith(("/admin", "/django-admin/", "/static/", "/logout/", "/site-media/"))
+            and not request.user.is_staff
+        ):
+            if settings_obj and settings_obj.maintenance:
+                response = HttpResponse(
+                    "Medicine-Timing is temporarily unavailable. Please try again later.",
+                    content_type="text/plain; charset=utf-8",
+                    status=503,
+                )
                 response["Retry-After"] = "300"
                 response["Cache-Control"] = "no-store"
                 return response
-        return self.get_response(request)
+
+        response = self.get_response(request)
+
+        # Lightweight privacy-safe daily visitor/pageview counter on public HTML GETs
+        if (
+            request.method == "GET"
+            and response.status_code == 200
+            and not request.user.is_staff
+            and request.resolver_match
+            and request.resolver_match.url_name in PUBLIC_TRACKED_ROUTES
+        ):
+            today = timezone.localdate()
+            visitor_hash = salted_hmac(f"visit:{today.isoformat()}", client_ip(request)).hexdigest()
+            is_unique = cache.add(f"visit:{today.isoformat()}:{visitor_hash}", 1, timeout=86400)
+            DailyVisit.objects.get_or_create(day=today)
+            updates = {"views": F("views") + 1}
+            if is_unique:
+                updates["unique_visitors"] = F("unique_visitors") + 1
+            DailyVisit.objects.filter(day=today).update(**updates)
+
+        return response
 
 
 def public_content(request):
     route = request.resolver_match.url_name if request.resolver_match else None
-    settings = site_settings(request)
+    settings_obj = site_settings(request)
     if route not in {"home", "about", "features", "how-it-works", "contact", "faq", "privacy", "terms"}:
-        return {"website_settings":settings}
+        return {"website_settings": settings_obj}
     entries = list(SiteContent.objects.filter(published=True).order_by("position", "pk"))
     return {
-        "website_settings": settings,
+        "website_settings": settings_obj,
         "site_banner": next((entry for entry in entries if entry.kind == "banner"), None),
         "site_contact": next((entry for entry in entries if entry.kind == "contact"), None),
         "site_footer": next((entry for entry in entries if entry.kind == "footer"), None),

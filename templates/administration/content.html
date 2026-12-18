@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Website content | Medicine-Timing{% endblock %}
+{% block content %}
+<header class="page-heading">
+  <h1>{% include 'components/icon.html' with name='pencil' only %} Website content</h1>
+  <p>Manage public homepage banners, page sections, FAQs, contact blocks, footer notes, uploaded images, and downloadable files.</p>
+</header>
+
+<section class="card">
+  <h2>Content entries</h2>
+  <form method="get" class="actions">
+    <label>Search <input type="search" name="q" value="{{ query }}" maxlength="150"></label>
+    <label>Type <select name="kind"><option value="">All types</option>{% for value, label in kinds %}<option value="{{ value }}" {% if selected_kind == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <label>Status <select name="published"><option value="">All</option><option value="1" {% if selected_published == "1" %}selected{% endif %}>Published</option><option value="0" {% if selected_published == "0" %}selected{% endif %}>Draft</option></select></label>
+    <button class="button outline compact">{% include 'components/icon.html' with name='list-filter' only %} Filter</button>
+    {% if query or selected_kind or selected_published %}<a href="{% url 'admin-content' %}">Clear</a>{% endif %}
+  </form>
+
+  <div class="table-scroll" tabindex="0" role="region" aria-label="Website content entries">
+    <table>
+      <thead><tr><th scope="col">Title</th><th scope="col">Type</th><th scope="col">Page</th><th scope="col">Order</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+      <tbody>
+      {% for entry in entries %}
+      <tr>
+        <td>
+          <strong>{{ entry.title }}</strong>
+          {% if entry.image_path %}<br><small>Uploaded image</small>{% elif entry.image_url %}<br><small>External image</small>{% endif %}
+          {% if entry.document_path %}<br><small>File: {{ entry.document_name|default:"attachment" }}</small>{% endif %}
+        </td>
+        <td>{{ entry.get_kind_display }}</td>
+        <td>{{ entry.get_page_display|default:"—" }}</td>
+        <td>{{ entry.position }}</td>
+        <td><span class="badge {% if entry.published %}taken{% else %}pending{% endif %}">{% if entry.published %}Published{% else %}Draft{% endif %}</span></td>
+        <td class="actions">
+          {% if perms.administration.change_sitecontent %}
+          <a class="button outline compact" href="{% url 'admin-content-edit' entry.pk %}">{% include 'components/icon.html' with name='pencil' only %} Edit</a>
+          <form method="post" action="{% url 'admin-content-toggle' entry.pk %}">
+            {% csrf_token %}
+            <button class="button outline compact" name="published" value="{{ entry.published|yesno:'0,1' }}">{{ entry.published|yesno:"Unpublish,Publish" }}</button>
+          </form>
+          {% endif %}
+          {% if perms.administration.delete_sitecontent %}
+          <form method="post" action="{% url 'admin-content-delete' entry.pk %}" data-confirm="Permanently delete '{{ entry.title }}'?">
+            {% csrf_token %}
+            <input type="hidden" name="confirm" value="1">
+            <button class="button danger-button compact">{% include 'components/icon.html' with name='trash-2' only %} Delete</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6"><div class="empty"><span class="tile-icon" aria-hidden="true">{% include 'components/icon.html' with name='pencil' only %}</span><p>No website content entries match your filters.</p></div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <nav class="actions admin-pages" aria-label="Content pages">
+    {% if entries.has_previous %}<a href="{% querystring page=entries.previous_page_number %}">Previous</a>{% endif %}
+    <span>Page {{ entries.number }} of {{ entries.paginator.num_pages }}</span>
+    {% if entries.has_next %}<a href="{% querystring page=entries.next_page_number %}">Next</a>{% endif %}
+  </nav>
+</section>
+
+{% if perms.administration.add_sitecontent %}
+<section class="card">
+  <h2>Add website content</h2>
+  <form method="post" enctype="multipart/form-data" class="structured-form">
+    {% csrf_token %}
+    {% include "components/form_fields.html" %}
+    <button class="button">{% include 'components/icon.html' with name='plus' only %} Save content</button>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

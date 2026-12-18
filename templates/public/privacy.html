@@ -2,7 +2,8 @@
 {% block title %}Privacy Policy | Medicine-Timing{% endblock %}
 {% block content %}
 <article class="card narrow legal">
-  <header><h1>Privacy Policy</h1><p class="muted">Last updated <time datetime="2026-12-10">10 December 2026</time></p><p>This policy explains what Medicine-Timing collects, how it uses that information, and how you can manage your records.</p></header>
+  <header><h1>Privacy Policy</h1><p class="muted">Last updated <time datetime="2026-12-10">10 December 2026</time></p></header>
+  {% if website_settings.privacy_text %}{{ website_settings.privacy_text|linebreaks }}{% else %}<p>This policy explains what Medicine-Timing collects, how it uses that information, and how you can manage your records.</p>
   <h2>Information we collect and why</h2>
   <ul>
     <li><strong>Account and preferences.</strong> We store your name, email address, mobile number, password hash, consent date, and settings to manage your account, protect sign-in, and apply your preferences.</li>
@@ -24,7 +25,7 @@
     <li>Use <a href="{% url 'notifications' %}">Notifications</a> to manage browser alerts. You can also revoke notification permission in your browser.</li>
     <li>Use the <a href="{% url 'home' %}#contact">support form</a> for a privacy question or request.</li>
   </ul>
-  <p>Read the <a href="{% url 'terms' %}">Terms and Conditions</a> for the rules on using Medicine-Timing.</p>
+  <p>Read the <a href="{% url 'terms' %}">Terms and Conditions</a> for the rules on using Medicine-Timing.</p>{% endif %}
 </article>
 {% endblock %}
 

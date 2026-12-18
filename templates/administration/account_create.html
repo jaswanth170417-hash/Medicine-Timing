@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Add member account | Medicine-Timing{% endblock %}
+{% block content %}
+<header class="page-heading">
+  <a href="{% url 'admin-accounts' %}">← Back to user management</a>
+  <h1>{% include 'components/icon.html' with name='user-round' only %} Add member account</h1>
+  <p>Create a new registered member account and initialize their profile and notification preferences.</p>
+</header>
+<section class="card narrow">
+  <form method="post" class="structured-form">
+    {% csrf_token %}
+    {% include "components/form_fields.html" %}
+    <div class="actions">
+      <button class="button">{% include 'components/icon.html' with name='plus' only %} Create member account</button>
+      <a class="button outline" href="{% url 'admin-accounts' %}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

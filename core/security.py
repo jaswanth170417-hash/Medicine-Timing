@@ -45,11 +45,17 @@ class BrowserSecurity:
             response["Cache-Control"] = "private, no-store"
         if response.get("Content-Type", "").startswith("text/html"):
             google = " https://accounts.google.com" if settings.GOOGLE_CLIENT_ID and request.path == "/login/" else ""
+            site_cfg = getattr(request, "_medicine_site_settings", None)
+            ga_script = ""
+            ga_connect = ""
+            if site_cfg and getattr(site_cfg, "analytics_id", "") and not getattr(request.user, "is_staff", False):
+                ga_script = " https://www.googletagmanager.com"
+                ga_connect = " https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com"
             response["Content-Security-Policy"] = (
                 "default-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; "
                 "form-action 'self'; img-src 'self' data: https:; "
-                f"script-src 'self' 'nonce-{request.csp_nonce}'{google}; "
-                f"style-src 'self' 'unsafe-inline'{google}; frame-src 'self'{google}; connect-src 'self'{google}"
+                f"script-src 'self' 'nonce-{request.csp_nonce}'{google}{ga_script}; "
+                f"style-src 'self' 'unsafe-inline'{google}; frame-src 'self'{google}; connect-src 'self'{google}{ga_connect}"
             )
             if google:
                 response["Cross-Origin-Opener-Policy"] = "same-origin-allow-popups"

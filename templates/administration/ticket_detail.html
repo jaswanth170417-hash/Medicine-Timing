@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Support ticket | Medicine-Timing{% endblock %}
+{% block content %}
+<header class="page-heading split">
+  <div>
+    <a href="{% url 'admin-support' %}">← Back to support tickets</a>
+    <h1>{{ ticket.subject }}</h1>
+    <p>{{ ticket.email }} · {{ ticket.created_at|date:"M j, Y · g:i A" }}</p>
+  </div>
+  <div class="actions">
+    <span class="badge">{{ ticket.get_category_display }}</span>
+    <span class="badge {% if ticket.resolved %}taken{% else %}pending{% endif %}">{{ ticket.get_status_display }}</span>
+  </div>
+</header>
+
+<div class="two">
+  <div class="stack">
+    <section class="card">
+      <h2>Initial message</h2>
+      <p>{{ ticket.message|linebreaksbr }}</p>
+    </section>
+
+    <section class="card">
+      <h2>Communication thread</h2>
+      {% for reply in replies %}
+      <article class="notice">
+        <p><strong>{{ reply.author.email|default:"Administrator" }}</strong> · <time>{{ reply.created_at|date:"M j, Y · g:i A" }}</time> {% if reply.emailed %}<span class="badge taken">Emailed</span>{% endif %}</p>
+        <p>{{ reply.message|linebreaksbr }}</p>
+      </article>
+      {% empty %}
+      <p class="muted">No administrator replies recorded yet.</p>
+      {% endfor %}
+    </section>
+
+    <section class="card">
+      <h2>Other enquiries from {{ ticket.email }}</h2>
+      {% for prev in user_history %}
+      <a class="record-row" href="{% url 'admin-ticket-detail' prev.pk %}">
+        <span><strong>{{ prev.subject }}</strong><small>{{ prev.created_at|date:"M j, Y" }}</small></span>
+        <span class="badge {% if prev.resolved %}taken{% else %}pending{% endif %}">{{ prev.get_status_display }}</span>
+      </a>
+      {% empty %}
+      <p class="muted">No previous submissions from this email.</p>
+      {% endfor %}
+    </section>
+  </div>
+
+  <div class="stack">
+    {% if can_change %}
+    <section class="card">
+      <h2>Update status &amp; send reply</h2>
+      <form method="post" class="structured-form">
+        {% csrf_token %}
+        {% include "components/form_fields.html" %}
+        <button class="button">{% include 'components/icon.html' with name='save' only %} Save &amp; reply</button>
+      </form>
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

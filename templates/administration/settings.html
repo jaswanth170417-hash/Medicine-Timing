@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Website settings | Medicine-Timing{% endblock %}
+{% block content %}
+<header class="page-heading">
+  <h1>{% include 'components/icon.html' with name='settings' only %} Website settings</h1>
+  <p>Configure brand identity, contact details, SEO metadata, analytics, legal notices, security timeouts, and maintenance mode.</p>
+</header>
+
+{% if settings_obj.maintenance %}
+<div class="messages" role="status"><p>Maintenance mode is currently <strong>active</strong>. Public visitors receive a 503 Maintenance response while staff remain able to sign in.</p></div>
+{% endif %}
+
+<div class="two">
+  <section class="card">
+    <h2>Configuration</h2>
+    <form method="post" class="structured-form">
+      {% csrf_token %}
+      {% include "components/form_fields.html" %}
+      {% if can_edit %}
+      <button class="button">{% include 'components/icon.html' with name='save' only %} Save settings</button>
+      {% endif %}
+    </form>
+  </section>
+  <section class="card">
+    <h2>Brand, SEO &amp; Security preview</h2>
+    <dl>
+      <dt>Active title</dt><dd>{{ settings_obj.home_title|default:"Medication and appointment reminders" }} | {{ settings_obj.name|default:"Medicine-Timing" }}</dd>
+      <dt>Meta description</dt><dd>{{ settings_obj.home_description|default:"Organize your medicines, review your schedule and keep track of upcoming appointments with Medicine-Timing." }}</dd>
+      <dt>Google Analytics ID</dt><dd>{{ settings_obj.analytics_id|default:"Not configured" }}</dd>
+      <dt>Admin idle timeout</dt><dd>{{ settings_obj.admin_idle_timeout_minutes|default:30 }} minutes</dd>
+      <dt>Admin 2FA (email OTP)</dt><dd>{{ settings_obj.require_admin_2fa|yesno:"Required,Optional (off)" }}</dd>
+      <dt>Logo preview</dt><dd>{% if settings_obj.logo_url %}<img class="photo" src="{{ settings_obj.logo_url }}" alt="Website logo preview">{% else %}<span class="muted">Using default Medicine-Timing mark</span>{% endif %}</dd>
+      <dt>Favicon preview</dt><dd>{% if settings_obj.favicon_url %}<img class="photo" src="{{ settings_obj.favicon_url }}" alt="Favicon preview">{% else %}<span class="muted">Using default Medicine-Timing favicon</span>{% endif %}</dd>
+      <dt>Maintenance status</dt><dd><span class="badge {% if settings_obj.maintenance %}missed{% else %}taken{% endif %}">{{ settings_obj.maintenance|yesno:"Maintenance Active,Live" }}</span></dd>
+    </dl>
+  </section>
+</div>
+{% endblock %}

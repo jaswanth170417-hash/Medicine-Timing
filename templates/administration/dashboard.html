@@ -1,78 +1,353 @@
 {% extends "base.html" %}
 {% block title %}{{ page_title|default:"Admin Dashboard" }} | Medicine-Timing{% endblock %}
+{% block head %}{% if overview_chart %}{% include 'components/charts.html' %}{% endif %}{% endblock %}
 {% block content %}
-<header class="page-heading">
-  <h1>{% include 'components/icon.html' with name='shield-check' only %} {{ page_title|default:"Admin Dashboard" }}</h1>
-  <p>Manage accounts, support, announcements, and reminder delivery.</p>
+<header class="page-heading split">
+  <div>
+    <h1>{% include 'components/icon.html' with name='shield-check' only %} {{ page_title|default:"Admin Dashboard" }}</h1>
+    <p>{% if section == "accounts" %}Search, filter, create, enable/block, reset passwords, and manage user accounts.
+    {% elif section == "support" %}Review enquiries, reply to users, update ticket statuses, and export support records.
+    {% elif section == "announcements" %}Draft and publish announcements to active user notification centers.
+    {% elif section == "jobs" %}Monitor reminder status distribution, notification delivery channels, and background jobs.
+    {% elif section == "audit" %}Monitor sign-in posture, active sessions, audit logs, and export security trails.
+    {% else %}Manage accounts, enquiries, website content, reports, and service security.{% endif %}</p>
+  </div>
+  {% if not section and perms.administration.view_jobrun %}
+  <div class="actions">
+    <a class="button outline compact" href="{% url 'admin-analytics' %}?period=daily">Daily report</a>
+    <a class="button outline compact" href="{% url 'admin-analytics' %}?period=weekly">Weekly report</a>
+    <a class="button outline compact" href="{% url 'admin-analytics' %}?period=monthly">Monthly report</a>
+  </div>
+  {% elif section == "accounts" and perms.accounts.add_user %}
+  <div class="actions">
+    <a class="button" href="{% url 'admin-account-create' %}">{% include 'components/icon.html' with name='plus' only %} Add member</a>
+  </div>
+  {% elif section == "audit" %}
+  <div class="actions">
+    <a class="button outline compact" href="{% url 'admin-audit-export' %}{% querystring audit_page=None %}">{% include 'components/icon.html' with name='download' only %} Export audit CSV</a>
+  </div>
+  {% endif %}
 </header>
-{% if totals %}<div class="stats">
-  {% for label, value in totals %}<article class="card stat"><div><p>{{ label }}</p><strong>{{ value }}</strong></div></article>{% endfor %}
-</div>{% endif %}
+
+{% if not section and overview_kpis %}
+<div class="stats">
+  {% for label, value, detail, icon in overview_kpis %}
+  <article class="card stat">
+    <span class="tile-icon" aria-hidden="true">{% include 'components/icon.html' with name=icon only %}</span>
+    <div>
+      <p>{{ label }}</p>
+      <strong>{{ value }}</strong>
+      <small class="stat-sub">{{ detail }}</small>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if not section %}
+<div class="dashboard-grid">
+  <div class="stack">
+    {% if overview_chart %}
+    <section class="card">
+      <div class="section-head">
+        <h2>Weekly service activity</h2>
+        <a href="{% url 'admin-analytics' %}">Full reports &amp; exports →</a>
+      </div>
+      <div class="chart-box"><canvas id="admin-overview-chart" role="img" aria-label="7-day registrations, enquiries and notifications"></canvas></div>
+      {{ overview_chart|json_script:"admin-overview-data" }}
+    </section>
+    {% endif %}
+  </div>
+  <div class="stack">
+    <section class="card">
+      <div class="section-head"><h2>Operational notifications</h2></div>
+      {% if admin_notifications %}
+      <div class="admin-alert-list">
+        {% for alert in admin_notifications %}
+        <a class="record-row" href="{{ alert.url }}"><span>{{ alert.text }}</span><span class="badge {{ alert.level }}">Action</span></a>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="muted">No pending alerts right now.</p>
+      {% endif %}
+    </section>
+  </div>
+</div>
+
+<div class="two admin-jump">
+  {% if recent_registrations %}
+  <section class="card">
+    <div class="section-head">
+      <h2>Recent registrations</h2>
+      <a href="{% url 'admin-accounts' %}">All accounts →</a>
+    </div>
+    {% for acct in recent_registrations %}
+    <a class="record-row" href="{% url 'admin-account-detail' acct.pk %}">
+      <span><strong>{{ acct.profile.full_name|default:acct.username }}</strong><small>{{ acct.email }} · Joined {{ acct.date_joined|date:"M j, Y" }}</small></span>
+      <span class="badge {% if acct.is_active %}taken{% else %}missed{% endif %}">{% if acct.is_active %}Active{% else %}Blocked{% endif %}</span>
+    </a>
+    {% endfor %}
+  </section>
+  {% endif %}
+  {% if perms.administration.view_auditlog %}
+  <section class="card">
+    <div class="section-head">
+      <h2>Recent activities</h2>
+      <a href="{% url 'admin-audit' %}">Full audit log →</a>
+    </div>
+    {% for entry in audit|slice:":6" %}
+    <div class="record-row">
+      <span><strong>{{ entry.action }}</strong><small>{{ entry.actor.email|default:"System or deleted account" }}</small></span>
+      <small>{{ entry.created_at|date:"M j · g:i A" }}</small>
+    </div>
+    {% empty %}
+    <p class="muted">No recent audit activity.</p>
+    {% endfor %}
+  </section>
+  {% endif %}
+</div>
+{% endif %}
 
 {% if perms.accounts.view_user %}{% if not section or section == "accounts" %}
-<section id="accounts" class="card admin-section"><h2>User management</h2>
-<form class="actions" method="get" action="#accounts"><label for="account-search">Search by email or username</label><input type="search" id="account-search" name="q" value="{{ query }}" maxlength="150">
-<label>Status <select name="status"><option value="">All</option><option value="active" {% if request.GET.status == "active" %}selected{% endif %}>Active</option><option value="disabled" {% if request.GET.status == "disabled" %}selected{% endif %}>Disabled</option></select></label>
-<label>Sort <select name="sort"><option value="newest">Newest</option><option value="oldest" {% if request.GET.sort == "oldest" %}selected{% endif %}>Oldest</option><option value="email" {% if request.GET.sort == "email" %}selected{% endif %}>Email</option><option value="last-login" {% if request.GET.sort == "last-login" %}selected{% endif %}>Last sign-in</option></select></label><button class="button outline compact">{% include 'components/icon.html' with name='search' only %} Search</button>{% if query %}<a href="{% url 'admin-dashboard' %}#accounts">Clear</a>{% endif %}</form>
-<div class="table-scroll" tabindex="0" role="region" aria-label="User accounts"><table><thead><tr><th scope="col">Account</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Joined</th><th scope="col">Last sign-in</th><th scope="col">Action</th></tr></thead><tbody>
-{% for account in accounts %}<tr><td><a href="{% url 'admin-account-detail' account.pk %}">{% if account.role == "child" %}{{ account.username }}{% else %}{{ account.email }}{% endif %}</a></td><td>{% if account.is_superuser %}Administrator{% elif account.is_staff %}Staff{% else %}Member{% endif %}</td><td>{% if account.is_active %}Active{% else %}Disabled{% endif %}</td><td>{{ account.date_joined|date:"M j, Y" }}</td><td>{{ account.last_login|default:"Never" }}</td><td>
-{% if perms.accounts.change_user and not account.is_staff and not account.is_superuser %}
-<form method="post" action="{% url 'admin-account-status' account.pk %}">{% csrf_token %}
-{% if account.is_active %}<button class="button danger-button compact" name="active" value="0">{% include 'components/icon.html' with name='lock-keyhole' only %} Disable</button>{% else %}<button class="button outline compact" name="active" value="1">{% include 'components/icon.html' with name='circle-check' only %} Enable</button>{% endif %}
-</form>{% endif %}</td></tr>
-{% empty %}<tr><td colspan="6">No matching accounts.</td></tr>{% endfor %}
-</tbody></table></div>
-<nav class="actions admin-pages" aria-label="Account pages">{% if accounts.has_previous %}<a href="{% querystring account_page=accounts.previous_page_number %}#accounts">Previous</a>{% endif %}
-<span>Page {{ accounts.number }} of {{ accounts.paginator.num_pages }}</span>
-{% if accounts.has_next %}<a href="{% querystring account_page=accounts.next_page_number %}#accounts">Next</a>{% endif %}</nav>
-</section>{% endif %}{% endif %}
+<section id="accounts" class="card admin-section">
+  <div class="section-head">
+    <h2>User management</h2>
+    {% if not section and perms.accounts.add_user %}<a class="button outline compact" href="{% url 'admin-account-create' %}">{% include 'components/icon.html' with name='plus' only %} Add member</a>{% endif %}
+  </div>
+  <form class="actions" method="get" action="#accounts">
+    <label for="account-search">Search <input type="search" id="account-search" name="q" value="{{ query }}" maxlength="150" placeholder="Email, username, name"></label>
+    <label>Status <select name="status"><option value="">All</option><option value="active" {% if request.GET.status == "active" %}selected{% endif %}>Active</option><option value="disabled" {% if request.GET.status == "disabled" %}selected{% endif %}>Disabled / Blocked</option></select></label>
+    <label>Role <select name="role"><option value="">All</option><option value="member" {% if request.GET.role == "member" %}selected{% endif %}>Members</option><option value="staff" {% if request.GET.role == "staff" %}selected{% endif %}>Staff</option></select></label>
+    <label>Sort <select name="sort"><option value="newest">Newest</option><option value="oldest" {% if request.GET.sort == "oldest" %}selected{% endif %}>Oldest</option><option value="email" {% if request.GET.sort == "email" %}selected{% endif %}>Email</option><option value="last-login" {% if request.GET.sort == "last-login" %}selected{% endif %}>Last sign-in</option></select></label>
+    <button class="button outline compact">{% include 'components/icon.html' with name='search' only %} Search</button>
+    {% if query or request.GET.status or request.GET.role %}<a href="{% if section %}{% url 'admin-accounts' %}{% else %}{% url 'admin-dashboard' %}#accounts{% endif %}">Clear</a>{% endif %}
+  </form>
+  <div class="table-scroll" tabindex="0" role="region" aria-label="User accounts">
+    <table>
+      <thead><tr><th scope="col">Account</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Joined</th><th scope="col">Last sign-in</th><th scope="col">Action</th></tr></thead>
+      <tbody>
+      {% for account in accounts %}
+      <tr>
+        <td><a href="{% url 'admin-account-detail' account.pk %}">{% if account.role == "child" %}{{ account.username }}{% else %}{{ account.email }}{% endif %}</a>{% if account.profile.full_name %}<br><small>{{ account.profile.full_name }}</small>{% endif %}</td>
+        <td>{% if account.is_superuser %}Super Admin{% elif account.is_staff %}Staff{% else %}Member{% endif %}</td>
+        <td><span class="badge {% if account.is_active %}taken{% else %}missed{% endif %}">{% if account.is_active %}Active{% else %}Blocked{% endif %}</span></td>
+        <td>{{ account.date_joined|date:"M j, Y" }}</td>
+        <td>{{ account.last_login|default:"Never" }}</td>
+        <td class="actions">
+        <a class="button outline compact" href="{% url 'admin-account-detail' account.pk %}">View</a>
+        {% if perms.accounts.change_user and not account.is_staff and not account.is_superuser %}
+        <form method="post" action="{% url 'admin-account-status' account.pk %}">{% csrf_token %}
+          {% if section %}<input type="hidden" name="return" value="section">{% endif %}
+          {% if account.is_active %}<button class="button danger-button compact" name="active" value="0">{% include 'components/icon.html' with name='lock-keyhole' only %} Block</button>
+          {% else %}<button class="button outline compact" name="active" value="1">{% include 'components/icon.html' with name='circle-check' only %} Unblock</button>{% endif %}
+        </form>
+        {% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6"><div class="empty"><span class="tile-icon" aria-hidden="true">{% include 'components/icon.html' with name='user-round' only %}</span><p>No matching accounts.</p></div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <nav class="actions admin-pages" aria-label="Account pages">
+    {% if accounts.has_previous %}<a href="{% querystring account_page=accounts.previous_page_number %}#accounts">Previous</a>{% endif %}
+    <span>Page {{ accounts.number }} of {{ accounts.paginator.num_pages }}</span>
+    {% if accounts.has_next %}<a href="{% querystring account_page=accounts.next_page_number %}#accounts">Next</a>{% endif %}
+  </nav>
+</section>
+{% endif %}{% endif %}
+
 {% if perms.administration.view_supportticket %}{% if not section or section == "support" %}
-<section id="support" class="card admin-section"><h2>Support tickets</h2>
-<form method="get" class="actions"><label>Search enquiries <input type="search" name="ticket_q" value="{{ request.GET.ticket_q }}" maxlength="150"></label>
-<label>Status <select name="ticket_state"><option value="">All</option><option value="open" {% if request.GET.ticket_state == "open" %}selected{% endif %}>Open</option><option value="resolved" {% if request.GET.ticket_state == "resolved" %}selected{% endif %}>Resolved</option><option value="unread" {% if request.GET.ticket_state == "unread" %}selected{% endif %}>Unread</option><option value="read" {% if request.GET.ticket_state == "read" %}selected{% endif %}>Read</option></select></label>
-<button class="button outline compact">Filter</button>
-{% if perms.administration.export_supportticket %}<a class="button outline compact" href="{% url 'admin-ticket-export' %}{% querystring ticket_page=None %}">Export enquiries</a>{% endif %}
-</form>
-{% for ticket in tickets %}<article class="notice"><h3>{{ ticket.subject }} {% if not ticket.is_read %}<span class="badge pending">Unread</span>{% endif %} <span class="badge {% if ticket.resolved %}taken{% else %}pending{% endif %}">{% if ticket.resolved %}Resolved{% else %}Open{% endif %}</span></h3><p>{{ ticket.email }} · <time>{{ ticket.created_at|date:"M j, Y · g:i A" }}</time></p><p>{{ ticket.message|linebreaksbr }}</p>
-{% if perms.administration.change_supportticket %}<form method="post" action="{% url 'admin-ticket-status' ticket.pk %}">{% csrf_token %}{% if ticket.resolved %}<button class="button outline compact" name="resolved" value="0">{% include 'components/icon.html' with name='arrow-right' only %} Reopen</button>{% else %}<button class="button outline compact" name="resolved" value="1">{% include 'components/icon.html' with name='circle-check' only %} Mark resolved</button>{% endif %}</form>
-<form method="post" action="{% url 'admin-ticket-action' ticket.pk %}">{% csrf_token %}
-<button class="button outline compact" name="action" value="{{ ticket.is_read|yesno:'unread,read' }}">Mark {{ ticket.is_read|yesno:"unread,read" }}</button></form>{% endif %}
-{% if perms.administration.delete_supportticket %}<details><summary>Delete as spam</summary>
-<form method="post" action="{% url 'admin-ticket-action' ticket.pk %}">{% csrf_token %}
-<label><input type="checkbox" name="confirm" value="1" required> Confirm permanent deletion</label>
-<button class="button danger-button compact" name="action" value="delete">Delete enquiry</button></form></details>{% endif %}</article>
-{% empty %}<p class="muted">No support tickets.</p>{% endfor %}
-<nav class="actions admin-pages" aria-label="Ticket pages">{% if tickets.has_previous %}<a href="{% querystring ticket_page=tickets.previous_page_number %}#support">Previous</a>{% endif %}
-<span>Page {{ tickets.number }} of {{ tickets.paginator.num_pages }}</span>
-{% if tickets.has_next %}<a href="{% querystring ticket_page=tickets.next_page_number %}#support">Next</a>{% endif %}</nav>
-</section>{% endif %}{% endif %}
+<section id="support" class="card admin-section">
+  <h2>Support tickets &amp; enquiries</h2>
+  <form method="get" class="actions" action="#support">
+    <label>Search <input type="search" name="ticket_q" value="{{ request.GET.ticket_q }}" maxlength="150" placeholder="Subject, email, text"></label>
+    <label>Category <select name="ticket_category"><option value="">All</option><option value="support" {% if request.GET.ticket_category == "support" %}selected{% endif %}>Support</option><option value="contact" {% if request.GET.ticket_category == "contact" %}selected{% endif %}>Contact</option><option value="complaint" {% if request.GET.ticket_category == "complaint" %}selected{% endif %}>Complaint</option><option value="feedback" {% if request.GET.ticket_category == "feedback" %}selected{% endif %}>Feedback</option></select></label>
+    <label>Status <select name="ticket_state"><option value="">All</option><option value="open" {% if request.GET.ticket_state == "open" %}selected{% endif %}>Open</option><option value="pending" {% if request.GET.ticket_state == "pending" %}selected{% endif %}>Pending</option><option value="resolved" {% if request.GET.ticket_state == "resolved" %}selected{% endif %}>Resolved</option><option value="closed" {% if request.GET.ticket_state == "closed" %}selected{% endif %}>Closed</option><option value="unread" {% if request.GET.ticket_state == "unread" %}selected{% endif %}>Unread</option><option value="read" {% if request.GET.ticket_state == "read" %}selected{% endif %}>Read</option></select></label>
+    <button class="button outline compact">{% include 'components/icon.html' with name='list-filter' only %} Filter</button>
+    {% if perms.administration.export_supportticket %}
+    <a class="button outline compact" href="{% url 'admin-ticket-export' %}{% querystring ticket_page=None %}">{% include 'components/icon.html' with name='download' only %} CSV</a>
+    <a class="button outline compact" href="{% url 'admin-ticket-export' %}{% querystring ticket_page=None format='xlsx' %}">Excel</a>
+    <a class="button outline compact" href="{% url 'admin-ticket-export' %}{% querystring ticket_page=None format='pdf' %}">PDF</a>
+    {% endif %}
+  </form>
+  {% for ticket in tickets %}
+  <article class="notice">
+    <h3>
+      <a href="{% url 'admin-ticket-detail' ticket.pk %}">{{ ticket.subject }}</a>
+      <span class="badge">{{ ticket.get_category_display }}</span>
+      {% if not ticket.is_read %}<span class="badge pending">Unread</span>{% endif %}
+      <span class="badge {% if ticket.resolved %}taken{% else %}pending{% endif %}">{{ ticket.get_status_display }}</span>
+    </h3>
+    <p>{{ ticket.email }} · <time>{{ ticket.created_at|date:"M j, Y · g:i A" }}</time></p>
+    <p>{{ ticket.message|linebreaksbr }}</p>
+    <div class="actions">
+      <a class="button outline compact" href="{% url 'admin-ticket-detail' ticket.pk %}">View &amp; reply</a>
+      {% if perms.administration.change_supportticket %}
+      <form method="post" action="{% url 'admin-ticket-status' ticket.pk %}">{% csrf_token %}{% if section %}<input type="hidden" name="return" value="section">{% endif %}{% if ticket.resolved %}<button class="button outline compact" name="resolved" value="0">{% include 'components/icon.html' with name='arrow-right' only %} Reopen</button>{% else %}<button class="button outline compact" name="resolved" value="1">{% include 'components/icon.html' with name='circle-check' only %} Mark resolved</button>{% endif %}</form>
+      <form method="post" action="{% url 'admin-ticket-action' ticket.pk %}">{% csrf_token %}<button class="button outline compact" name="action" value="{{ ticket.is_read|yesno:'unread,read' }}">Mark {{ ticket.is_read|yesno:"unread,read" }}</button></form>
+      {% endif %}
+      {% if perms.administration.delete_supportticket %}
+      <details>
+        <summary>Delete as spam</summary>
+        <form method="post" action="{% url 'admin-ticket-action' ticket.pk %}" data-confirm="Permanently delete this support enquiry?">
+          {% csrf_token %}
+          <label><input type="checkbox" name="confirm" value="1" required> Confirm permanent deletion</label>
+          <button class="button danger-button compact" name="action" value="delete">{% include 'components/icon.html' with name='trash-2' only %} Delete enquiry</button>
+        </form>
+      </details>
+      {% endif %}
+    </div>
+  </article>
+  {% empty %}
+  <div class="empty"><span class="tile-icon" aria-hidden="true">{% include 'components/icon.html' with name='mail' only %}</span><p>No support tickets.</p></div>
+  {% endfor %}
+  <nav class="actions admin-pages" aria-label="Ticket pages">
+    {% if tickets.has_previous %}<a href="{% querystring ticket_page=tickets.previous_page_number %}#support">Previous</a>{% endif %}
+    <span>Page {{ tickets.number }} of {{ tickets.paginator.num_pages }}</span>
+    {% if tickets.has_next %}<a href="{% querystring ticket_page=tickets.next_page_number %}#support">Next</a>{% endif %}
+  </nav>
+</section>
+{% endif %}{% endif %}
+
 {% if perms.administration.view_announcement %}{% if not section or section == "announcements" %}
-<section id="announcements" class="card admin-section"><h2>Announcements</h2>
-{% if perms.administration.add_announcement %}<form method="post" action="{% url 'admin-announcement-create' %}">{% csrf_token %}{{ announcement_form.as_p }}<button class="button">{% include 'components/icon.html' with name='save' only %} Save draft</button></form>{% endif %}
-{% for item in announcements %}<article class="notice"><h3>{{ item.title }} <span class="badge {% if item.published %}taken{% endif %}">{% if item.published %}Published{% else %}Draft{% endif %}</span></h3><p>{{ item.body|linebreaksbr }}</p>
-{% if perms.administration.change_announcement and not item.published %}<form method="post" action="{% url 'admin-announcement-publish' item.pk %}" data-confirm="Publish this announcement to user notification centers?">{% csrf_token %}<button class="button outline compact">{% include 'components/icon.html' with name='upload' only %} Publish</button></form>{% endif %}</article>
-{% empty %}<p class="muted">No announcements.</p>{% endfor %}
-<nav class="actions admin-pages" aria-label="Announcement pages">{% if announcements.has_previous %}<a href="?announcement_page={{ announcements.previous_page_number }}#announcements">Previous</a>{% endif %}
-<span>Page {{ announcements.number }} of {{ announcements.paginator.num_pages }}</span>
-{% if announcements.has_next %}<a href="?announcement_page={{ announcements.next_page_number }}#announcements">Next</a>{% endif %}</nav>
-</section>{% endif %}{% endif %}
+<section id="announcements" class="card admin-section">
+  <h2>Announcements</h2>
+  {% if perms.administration.add_announcement %}
+  <form method="post" class="structured-form" action="{% url 'admin-announcement-create' %}">
+    {% csrf_token %}
+    {% if section %}<input type="hidden" name="return" value="section">{% endif %}
+    {% include "components/form_fields.html" with form=announcement_form %}
+    <button class="button">{% include 'components/icon.html' with name='save' only %} Save draft</button>
+  </form>
+  {% endif %}
+  {% for item in announcements %}
+  <article class="notice">
+    <h3>{{ item.title }} <span class="badge {% if item.published %}taken{% endif %}">{% if item.published %}Published{% else %}Draft{% endif %}</span></h3>
+    <p>{{ item.body|linebreaksbr }}</p>
+    {% if perms.administration.change_announcement and not item.published %}
+    <form method="post" action="{% url 'admin-announcement-publish' item.pk %}" data-confirm="Publish this announcement to user notification centers?">{% csrf_token %}{% if section %}<input type="hidden" name="return" value="section">{% endif %}<button class="button outline compact">{% include 'components/icon.html' with name='upload' only %} Publish</button></form>
+    {% endif %}
+  </article>
+  {% empty %}
+  <div class="empty"><span class="tile-icon" aria-hidden="true">{% include 'components/icon.html' with name='bell' only %}</span><p>No announcements.</p></div>
+  {% endfor %}
+  <nav class="actions admin-pages" aria-label="Announcement pages">
+    {% if announcements.has_previous %}<a href="{% querystring announcement_page=announcements.previous_page_number %}#announcements">Previous</a>{% endif %}
+    <span>Page {{ announcements.number }} of {{ announcements.paginator.num_pages }}</span>
+    {% if announcements.has_next %}<a href="{% querystring announcement_page=announcements.next_page_number %}#announcements">Next</a>{% endif %}
+  </nav>
+</section>
+{% endif %}{% endif %}
+
 {% if perms.administration.view_jobrun %}{% if not section or section == "jobs" %}
 <section id="reminder-activity" class="card admin-section">
   <h2>Reminder activity</h2>
+  <div class="stats stats-3">
+    {% for label, count in reminder_counts %}
+    <article class="card stat">
+      <span class="tile-icon" aria-hidden="true">{% cycle 'clock-3' 'circle-check' 'skip-forward' 'circle-alert' 'clock-3' 'lock-keyhole' as rem_icon silent %}{% include 'components/icon.html' with name=rem_icon only %}</span>
+      <div><p>{{ label }}</p><strong>{{ count }}</strong></div>
+    </article>
+    {% endfor %}
+  </div>
+  {% if delivery_kpis %}
+  <h2 class="section-subtitle">Notification delivery channels</h2>
   <div class="stats">
-    {% for label, count in reminder_counts %}<article class="card stat"><div><p>{{ label }}</p><strong>{{ count }}</strong></div></article>{% endfor %}
+    {% for label, count, icon in delivery_kpis %}
+    <article class="card stat">
+      <span class="tile-icon" aria-hidden="true">{% include 'components/icon.html' with name=icon only %}</span>
+      <div><p>{{ label }}</p><strong>{{ count }}</strong></div>
+    </article>
+    {% endfor %}
+  </div>
+  {% endif %}
+</section>
+<section id="jobs" class="card admin-section">
+  <h2>Background jobs</h2>
+  <div class="table-scroll" tabindex="0" role="region" aria-label="Background job history">
+    <table>
+      <thead><tr><th scope="col">Job</th><th scope="col">Last success</th><th scope="col">Failures</th><th scope="col">Last error</th></tr></thead>
+      <tbody>{% for job in jobs %}<tr><td>{{ job.job }}</td><td>{{ job.last_success|default:"—" }}</td><td>{{ job.failures }}</td><td>{{ job.last_error|default:"—" }}</td></tr>{% empty %}<tr><td colspan="4">No background runs recorded yet.</td></tr>{% endfor %}</tbody>
+    </table>
   </div>
 </section>
-<section id="jobs" class="card admin-section"><h2>Background jobs</h2><div class="table-scroll" tabindex="0" role="region" aria-label="Background job history"><table><thead><tr><th scope="col">Job</th><th scope="col">Last success</th><th scope="col">Failures</th><th scope="col">Last error</th></tr></thead>
-<tbody>{% for job in jobs %}<tr><td>{{ job.job }}</td><td>{{ job.last_success|default:"—" }}</td><td>{{ job.failures }}</td><td>{{ job.last_error|default:"—" }}</td></tr>{% empty %}<tr><td colspan="4">No background runs recorded yet.</td></tr>{% endfor %}</tbody></table></div></section>{% endif %}{% endif %}
-{% if perms.administration.view_auditlog %}{% if not section or section == "audit" %}
-<section id="audit" class="card admin-section"><h2>Recent audit activity</h2><div class="table-scroll" tabindex="0" role="region" aria-label="Audit activity"><table><thead><tr><th scope="col">Time</th><th scope="col">Actor</th><th scope="col">Last sign-in</th><th scope="col">Action</th></tr></thead>
-<tbody>{% for entry in audit %}<tr><td>{{ entry.created_at|date:"M j, Y · g:i A" }}</td><td>{{ entry.actor.email|default:"System or deleted account" }}</td><td>{{ entry.action }}</td></tr>{% empty %}<tr><td colspan="3">No audit activity.</td></tr>{% endfor %}</tbody></table></div>
-<nav class="actions admin-pages" aria-label="Audit log pages">
-  {% if audit.has_previous %}<a href="{% querystring audit_page=audit.previous_page_number %}#audit">Previous</a>{% endif %}
-  <span>Page {{ audit.number }} of {{ audit.paginator.num_pages }}</span>
-  {% if audit.has_next %}<a href="{% querystring audit_page=audit.next_page_number %}#audit">Next</a>{% endif %}
-</nav>
-</section>{% endif %}{% endif %}
-{% endblock %}
+{% endif %}{% endif %}
 
+{% if perms.administration.view_auditlog %}{% if not section or section == "audit" %}
+{% if security_summary %}
+<div class="stats">
+  <article class="card stat">
+    <span class="tile-icon" aria-hidden="true">{% include 'components/icon.html' with name='circle-alert' only %}</span>
+    <div><p>Failed admin sign-ins (7d)</p><strong>{{ security_summary.failed_logins_7d }}</strong></div>
+  </article>
+  <article class="card stat">
+    <span class="tile-icon" aria-hidden="true">{% include 'components/icon.html' with name='lock-keyhole' only %}</span>
+    <div><p>Failed admin sign-ins (total)</p><strong>{{ security_summary.failed_logins_total }}</strong></div>
+  </article>
+  <article class="card stat">
+    <span class="tile-icon" aria-hidden="true">{% include 'components/icon.html' with name='shield-check' only %}</span>
+    <div><p>Active staff / Super Admins</p><strong>{{ security_summary.staff_count }} / {{ security_summary.superuser_count }}</strong></div>
+  </article>
+  <article class="card stat">
+    <span class="tile-icon" aria-hidden="true">{% include 'components/icon.html' with name='settings' only %}</span>
+    <div><p>Maintenance mode</p><strong>{{ security_summary.maintenance_on|yesno:"Enabled,Off" }}</strong></div>
+  </article>
+</div>
+{% endif %}
+
+{% if active_sessions %}
+<section class="card admin-section">
+  <h2>Active sessions</h2>
+  <div class="table-scroll" tabindex="0" role="region" aria-label="Active sessions">
+    <table>
+      <thead><tr><th scope="col">Account</th><th scope="col">Role</th><th scope="col">Session</th><th scope="col">Expires</th><th scope="col">Action</th></tr></thead>
+      <tbody>
+        {% for sess in active_sessions %}
+        <tr>
+          <td>{{ sess.user.email }}</td>
+          <td>{% if sess.user.is_superuser %}Super Admin{% elif sess.user.is_staff %}Staff{% else %}Member{% endif %}</td>
+          <td><code>{{ sess.key_prefix }}…</code> {% if sess.is_current %}<span class="badge taken">Current</span>{% endif %}</td>
+          <td>{{ sess.expire_date|date:"M j, Y · g:i A" }}</td>
+          <td>
+            {% if not sess.is_current %}
+            <form method="post" action="{% url 'admin-session-revoke' %}" data-confirm="Terminate this active session?">
+              {% csrf_token %}
+              <input type="hidden" name="session_key" value="{{ sess.session_pk }}">
+              <button class="button danger-button compact">Revoke</button>
+            </form>
+            {% else %}
+            <span class="muted">Active here</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
+<section id="audit" class="card admin-section">
+  <h2>Recent audit activity</h2>
+  <form method="get" class="actions" action="#audit">
+    <label>Search logs <input type="search" name="audit_q" value="{{ request.GET.audit_q }}" maxlength="150"></label>
+    <label>Category <select name="audit_kind"><option value="">All events</option><option value="failed" {% if request.GET.audit_kind == "failed" %}selected{% endif %}>Failed admin sign-ins</option><option value="auth" {% if request.GET.audit_kind == "auth" %}selected{% endif %}>Authentication events</option><option value="accounts" {% if request.GET.audit_kind == "accounts" %}selected{% endif %}>Account &amp; role changes</option><option value="content" {% if request.GET.audit_kind == "content" %}selected{% endif %}>Content &amp; settings</option></select></label>
+    <button class="button outline compact">{% include 'components/icon.html' with name='list-filter' only %} Filter</button>
+    {% if request.GET.audit_q or request.GET.audit_kind %}<a href="?#audit">Clear</a>{% endif %}
+  </form>
+  <div class="table-scroll" tabindex="0" role="region" aria-label="Audit activity">
+    <table>
+      <thead><tr><th scope="col">Time</th><th scope="col">Actor</th><th scope="col">Action</th></tr></thead>
+      <tbody>{% for entry in audit %}<tr><td>{{ entry.created_at|date:"M j, Y · g:i A" }}</td><td>{{ entry.actor.email|default:"System or deleted account" }}</td><td>{{ entry.action }}</td></tr>{% empty %}<tr><td colspan="3">No audit activity.</td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+  <nav class="actions admin-pages" aria-label="Audit log pages">
+    {% if audit.has_previous %}<a href="{% querystring audit_page=audit.previous_page_number %}#audit">Previous</a>{% endif %}
+    <span>Page {{ audit.number }} of {{ audit.paginator.num_pages }}</span>
+    {% if audit.has_next %}<a href="{% querystring audit_page=audit.next_page_number %}#audit">Next</a>{% endif %}
+  </nav>
+</section>
+{% endif %}{% endif %}
+{% endblock %}

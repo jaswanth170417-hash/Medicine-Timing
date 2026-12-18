@@ -1,30 +1,116 @@
 {% extends "base.html" %}
 {% block title %}Account details | Medicine-Timing{% endblock %}
 {% block content %}
-<header class="page-heading"><a href="{% url 'admin-accounts' %}">Back to user management</a><h1>Account details</h1></header>
-<div class="two">
-<section class="card">
-  <h2>{{ account.profile.full_name|default:account.username }}</h2>
-  <dl>
-    <dt>Email</dt><dd>{{ account.email }}</dd>
-    <dt>Username</dt><dd>{{ account.username }}</dd>
-    <dt>Status</dt><dd>{{ account.is_active|yesno:"Active,Disabled" }}</dd>
-    <dt>Joined</dt><dd>{{ account.date_joined }}</dd>
-    <dt>Last sign-in</dt><dd>{{ account.last_login|default:"No sign-in recorded" }}</dd>
-  </dl>
-</section>
-{% if can_edit %}<section class="card">
-  <h2>Edit display name</h2>
-  <form method="post">{% csrf_token %}{{ form.as_p }}<button class="button">Save details</button></form>
-</section>{% endif %}
-{% if can_delete %}<section class="card">
-  <h2>Delete member account</h2>
-  <p>This permanently removes the account and its private records. Type <strong>{{ account.username }}</strong> to confirm.</p>
-  <form action="{% url 'admin-account-delete' account.pk %}" method="post">
+<header class="page-heading split">
+  <div>
+    <a href="{% url 'admin-accounts' %}">← Back to user management</a>
+    <h1>Account details</h1>
+  </div>
+  {% if can_edit %}
+  <form method="post" action="{% url 'admin-account-status' account.pk %}">
     {% csrf_token %}
-    <label for="delete-confirmation">Username</label><input id="delete-confirmation" name="confirmation" required autocomplete="off">
-    <button class="button danger-button">Delete account</button>
+    <input type="hidden" name="return" value="detail">
+    {% if account.is_active %}
+    <button class="button danger-button compact" name="active" value="0">{% include 'components/icon.html' with name='lock-keyhole' only %} Block / Disable</button>
+    {% else %}
+    <button class="button outline compact" name="active" value="1">{% include 'components/icon.html' with name='circle-check' only %} Unblock / Enable</button>
+    {% endif %}
   </form>
-</section>{% endif %}
+  {% endif %}
+</header>
+
+<div class="stats">
+  <article class="card stat">
+    <span class="tile-icon" aria-hidden="true">{% include 'components/icon.html' with name='pill' only %}</span>
+    <div><p>Medicines / Schedules</p><strong>{{ user_activity.medicines }} / {{ user_activity.schedules }}</strong></div>
+  </article>
+  <article class="card stat">
+    <span class="tile-icon" aria-hidden="true">{% include 'components/icon.html' with name='circle-check' only %}</span>
+    <div><p>Doses (Taken / Skipped / Missed)</p><strong>{{ user_activity.taken }} / {{ user_activity.skipped }} / {{ user_activity.missed }}</strong></div>
+  </article>
+  <article class="card stat">
+    <span class="tile-icon" aria-hidden="true">{% include 'components/icon.html' with name='calendar-days' only %}</span>
+    <div><p>Appointments / Reports</p><strong>{{ user_activity.appointments }} / {{ user_activity.reports }}</strong></div>
+  </article>
+  <article class="card stat">
+    <span class="tile-icon" aria-hidden="true">{% include 'components/icon.html' with name='bell' only %}</span>
+    <div><p>Notifications</p><strong>{{ user_activity.notifications }}</strong></div>
+  </article>
+</div>
+
+<div class="two">
+  <div class="stack">
+    <section class="card">
+      <h2>{{ account.profile.full_name|default:account.username }}</h2>
+      <dl>
+        <dt>Email</dt><dd>{{ account.email }}</dd>
+        <dt>Username</dt><dd>{{ account.username }}</dd>
+        <dt>Role</dt><dd>{% if account.is_superuser %}Super Admin{% elif account.is_staff %}Staff{% else %}{{ account.get_role_display }}{% endif %}</dd>
+        <dt>Status</dt><dd><span class="badge {% if account.is_active %}taken{% else %}missed{% endif %}">{{ account.is_active|yesno:"Active,Blocked / Disabled" }}</span></dd>
+        <dt>Mobile</dt><dd>{{ account.profile.mobile|default:"Not provided" }}</dd>
+        <dt>Time zone</dt><dd>{{ account.profile.timezone|default:"Default" }}</dd>
+        <dt>Language</dt><dd>{{ account.profile.get_language_display|default:"English" }}</dd>
+        <dt>Joined</dt><dd>{{ account.date_joined }}</dd>
+        <dt>Last sign-in</dt><dd>{{ account.last_login|default:"No sign-in recorded" }}</dd>
+      </dl>
+    </section>
+
+    <section class="card">
+      <h2>Recent account activity</h2>
+      {% for log in account_logs %}
+      <div class="record-row">
+        <span><strong>{{ log.action }}</strong><small>{{ log.actor.email|default:"System" }}</small></span>
+        <small>{{ log.created_at|date:"M j, Y · g:i A" }}</small>
+      </div>
+      {% empty %}
+      <p class="muted">No audit events recorded for this account.</p>
+      {% endfor %}
+    </section>
+  </div>
+
+  <div class="stack">
+    {% if can_edit %}
+    <section class="card">
+      <h2>Edit user details</h2>
+      <form method="post" class="structured-form">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="profile">
+        {% include "components/form_fields.html" %}
+        <button class="button">{% include 'components/icon.html' with name='save' only %} Save details</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>Password reset</h2>
+      <form method="post" class="structured-form">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="set_password">
+        {% include "components/form_fields.html" with form=password_form %}
+        <button class="button outline">{% include 'components/icon.html' with name='lock-keyhole' only %} Set new password</button>
+      </form>
+      <hr>
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="send_reset_email">
+        <button class="button outline compact">{% include 'components/icon.html' with name='mail' only %} Send password reset email</button>
+      </form>
+    </section>
+    {% endif %}
+
+    {% if can_delete %}
+    <section class="card">
+      <h2>Delete member account</h2>
+      <p>This permanently removes the account and its private records. Type <strong>{{ account.username }}</strong> to confirm.</p>
+      <form action="{% url 'admin-account-delete' account.pk %}" method="post" class="structured-form" data-confirm="Permanently delete this member account?">
+        {% csrf_token %}
+        <div class="form-field">
+          <label for="delete-confirmation">Username</label>
+          <input id="delete-confirmation" name="confirmation" required autocomplete="off">
+        </div>
+        <button class="button danger-button">{% include 'components/icon.html' with name='trash-2' only %} Delete account</button>
+      </form>
+    </section>
+    {% endif %}
+  </div>
 </div>
 {% endblock %}

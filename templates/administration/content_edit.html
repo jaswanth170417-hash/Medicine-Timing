@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Edit website content | Medicine-Timing{% endblock %}
+{% block content %}
+<header class="page-heading">
+  <a href="{% url 'admin-content' %}">← Back to website content</a>
+  <h1>Edit content: {{ entry.title }}</h1>
+</header>
+<section class="card narrow">
+  {% include "administration/content_image.html" with entry=entry only %}
+  <form method="post" enctype="multipart/form-data" class="structured-form">
+    {% csrf_token %}
+    {% include "components/form_fields.html" %}
+    <div class="actions">
+      <button class="button">{% include 'components/icon.html' with name='save' only %} Save changes</button>
+      <a class="button outline" href="{% url 'admin-content' %}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

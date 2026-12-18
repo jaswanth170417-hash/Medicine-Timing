@@ -34,6 +34,18 @@ if (activity && window.Chart) {
   });
 }
 
+const adminOverview = document.querySelector("#admin-overview-data");
+if (adminOverview && window.Chart) {
+  new Chart(document.querySelector("#admin-overview-chart"), {
+    type: "line",
+    data: JSON.parse(adminOverview.textContent),
+    options: {
+      maintainAspectRatio: false,
+      scales: {y: {beginAtZero: true, ticks: {precision: 0}}},
+    },
+  });
+}
+
 function updateChartTheme() {
   if (!window.Chart) return;
   const dark = document.documentElement.dataset.theme === "dark";

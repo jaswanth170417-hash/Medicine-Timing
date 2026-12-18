@@ -9,7 +9,8 @@ from administration.models import SupportTicket
 class ContactForm(forms.ModelForm):
     class Meta:
         model = SupportTicket
-        fields = ["email","subject","message"]
+        fields = ["email", "subject", "message"]
+
 
 def home(request, page=None):
     form = ContactForm(request.POST or None)
@@ -17,11 +18,14 @@ def home(request, page=None):
         key = "support:" + client_ip(request)
         cache.add(key, 0, 900)
         if cache.incr(key) > 5:
-            return error(request,429,"Too many requests. Try again shortly.")
-        form.save()
-        messages.success(request,"Your message was sent to support.")
+            return error(request, 429, "Too many requests. Try again shortly.")
+        ticket = form.save(commit=False)
+        ticket.category = SupportTicket.Category.CONTACT
+        ticket.status = SupportTicket.Status.OPEN
+        ticket.save()
+        messages.success(request, "Your message was sent to support.")
         return redirect(reverse("home") + "#contact")
-    return render(request,"public/home.html",{"form":form,"page":page})
+    return render(request, "public/home.html", {"form": form, "page": page})
 
 def error(request, code, title):
     return render(request,"public/error.html",{"code":code,"title":title},status=code)

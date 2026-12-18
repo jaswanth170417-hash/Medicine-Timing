@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Staff and roles | Medicine-Timing{% endblock %}
+{% block content %}
+<header class="page-heading">
+  <h1>{% include 'components/icon.html' with name='shield-check' only %} Staff &amp; role management</h1>
+  <p>Manage administrator accounts and role-based module permissions.</p>
+</header>
+
+<section class="card">
+  <h2>Staff &amp; administrator accounts</h2>
+  <div class="table-scroll" tabindex="0" role="region" aria-label="Staff accounts">
+    <table>
+      <thead><tr><th scope="col">Account</th><th scope="col">Email</th><th scope="col">Assigned roles</th><th scope="col">Status</th><th scope="col">Last sign-in</th><th scope="col">Action</th></tr></thead>
+      <tbody>
+        {% for member in staff_users %}
+        <tr>
+          <td><strong>{{ member.username }}</strong>{% if member.profile.full_name %}<br><small>{{ member.profile.full_name }}</small>{% endif %}</td>
+          <td>{{ member.email }}</td>
+          <td>
+            {% if member.is_superuser %}<span class="badge appointment">Super Admin</span> {% endif %}
+            {% for grp in member.groups.all %}<span class="badge pending">{{ grp.name }}</span> {% empty %}{% if not member.is_superuser %}<span class="muted">No role assigned</span>{% endif %}{% endfor %}
+          </td>
+          <td><span class="badge {% if member.is_active %}taken{% else %}missed{% endif %}">{% if member.is_active %}Active{% else %}Disabled{% endif %}</span></td>
+          <td>{{ member.last_login|default:"Never" }}</td>
+          <td><a class="button outline compact" href="{% url 'admin-staff-edit' member.pk %}">{% include 'components/icon.html' with name='pencil' only %} Manage</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6">No staff accounts found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<div class="two">
+  <section class="card">
+    <h2>Roles &amp; module permissions</h2>
+    <p class="muted">Super Admin accounts always have full access to all modules, settings, staff management, and database controls.</p>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Staff roles">
+      <table>
+        <thead><tr><th scope="col">Role</th><th scope="col">Staff</th><th scope="col">Permissions</th><th scope="col">Action</th></tr></thead>
+        <tbody>
+          {% for grp in groups %}
+          <tr>
+            <td><strong>{{ grp.name }}</strong></td>
+            <td>{{ grp.member_count }}</td>
+            <td>{{ grp.perm_count }}</td>
+            <td><a class="button outline compact" href="{% url 'admin-role-edit' grp.pk %}">Edit permissions</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Create staff account</h2>
+    <form method="post" class="structured-form">
+      {% csrf_token %}
+      {% include "components/form_fields.html" %}
+      <button class="button">{% include 'components/icon.html' with name='plus' only %} Create staff account</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

@@ -19,7 +19,10 @@ document.addEventListener("keydown", event => {
   }
 });
 document.querySelectorAll("[data-nav]").forEach(link => {
-  if (link.pathname === "/admin-dashboard/" ? location.pathname === link.pathname : location.pathname.startsWith(link.pathname)) {
+  const active = link.pathname === "/admin-dashboard/"
+    ? location.pathname === link.pathname
+    : location.pathname.startsWith(link.pathname) || (link.pathname === "/admin-dashboard/staff/" && location.pathname.startsWith("/admin-dashboard/roles/"));
+  if (active) {
     link.classList.add("active");
     link.setAttribute("aria-current", "page");
   }
@@ -39,7 +42,45 @@ themeButton?.addEventListener("click", () => {
 document.querySelector("[data-print]")?.addEventListener("click", () => window.print());
 document.querySelectorAll("[data-confirm]").forEach(form => {
   form.addEventListener("submit", event => {
-    if (!window.confirm(form.dataset.confirm)) event.preventDefault();
+    if (form.dataset.confirmed === "true") {
+      delete form.dataset.confirmed;
+      return;
+    }
+    const message = form.dataset.confirm;
+    if (typeof HTMLDialogElement !== "function") {
+      if (!window.confirm(message)) event.preventDefault();
+      return;
+    }
+    event.preventDefault();
+    const submitter = event.submitter || null;
+    const dialog = document.createElement("dialog");
+    dialog.className = "admin-modal";
+    const heading = document.createElement("h2");
+    heading.textContent = "Confirm action";
+    const copy = document.createElement("p");
+    copy.textContent = message;
+    const actions = document.createElement("div");
+    actions.className = "actions";
+    const cancelBtn = document.createElement("button");
+    cancelBtn.type = "button";
+    cancelBtn.className = "button outline compact";
+    cancelBtn.textContent = "Cancel";
+    const confirmBtn = document.createElement("button");
+    confirmBtn.type = "button";
+    confirmBtn.className = "button danger-button compact";
+    confirmBtn.textContent = "Confirm";
+    actions.append(cancelBtn, confirmBtn);
+    dialog.append(heading, copy, actions);
+    document.body.append(dialog);
+    cancelBtn.addEventListener("click", () => dialog.close());
+    confirmBtn.addEventListener("click", () => {
+      dialog.close();
+      form.dataset.confirmed = "true";
+      if (typeof form.requestSubmit === "function") form.requestSubmit(submitter);
+      else form.submit();
+    });
+    dialog.addEventListener("close", () => dialog.remove());
+    dialog.showModal();
   });
 });
 const pushForm = document.querySelector("#push-controls");

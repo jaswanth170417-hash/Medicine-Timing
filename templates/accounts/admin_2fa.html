@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Verify administrator sign-in | {{ website_settings.name|default:"Medicine-Timing" }}{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>{% include 'components/icon.html' with name='shield-check' only %} Two-factor verification</h1>
+  <p class="muted">Enter the 6-digit verification code sent to your administrator email address.</p>
+  <form method="post" class="structured-form">
+    {% csrf_token %}
+    <div class="form-field">
+      <label for="id_code">6-digit verification code</label>
+      <input type="text" id="id_code" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required>
+    </div>
+    <div class="actions">
+      <button class="button">{% include 'components/icon.html' with name='log-in' only %} Verify and sign in</button>
+      <a class="button outline" href="{% url 'admin-login' %}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

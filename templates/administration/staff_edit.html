@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Manage staff account | Medicine-Timing{% endblock %}
+{% block content %}
+<header class="page-heading">
+  <a href="{% url 'admin-staff' %}">← Back to staff &amp; roles</a>
+  <h1>Manage staff: {{ staff_member.username }}</h1>
+</header>
+<section class="card narrow">
+  <dl>
+    <dt>Email</dt><dd>{{ staff_member.email }}</dd>
+    <dt>Joined</dt><dd>{{ staff_member.date_joined }}</dd>
+    <dt>Last sign-in</dt><dd>{{ staff_member.last_login|default:"Never" }}</dd>
+  </dl>
+  {% if is_self %}
+  <p class="muted">You cannot deactivate or demote your own Super Admin account.</p>
+  {% endif %}
+  <form method="post" class="structured-form">
+    {% csrf_token %}
+    {% include "components/form_fields.html" %}
+    <div class="actions">
+      <button class="button">{% include 'components/icon.html' with name='save' only %} Save role assignment</button>
+      <a class="button outline" href="{% url 'admin-staff' %}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

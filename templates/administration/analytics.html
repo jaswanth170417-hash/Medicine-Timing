@@ -2,21 +2,44 @@
 {% block title %}Activity reports | Medicine-Timing{% endblock %}
 {% block head %}{% include 'components/charts.html' %}{% endblock %}
 {% block content %}
-<header class="page-heading"><h1>Activity reports</h1><p>Aggregate activity for the selected period.</p></header>
+<header class="page-heading"><h1>Analytics &amp; reports</h1><p>Real-time user, enquiry, visitor, content, and system activity statistics with CSV, Excel, and PDF exports.</p></header>
+
+<div class="stats">
+  <article class="card stat"><div><p>Total users (Active / Disabled)</p><strong>{{ user_counts.total }}</strong><small>{{ user_counts.active }} active · {{ user_counts.disabled }} disabled</small></div></article>
+  <article class="card stat"><div><p>Support enquiries (Open / Unread)</p><strong>{{ enquiry_counts.total }}</strong><small>{{ enquiry_counts.open }} open · {{ enquiry_counts.unread }} unread</small></div></article>
+  <article class="card stat"><div><p>Website page views (period)</p><strong>{{ visit_counts.views }}</strong><small>{{ visit_counts.unique }} unique daily visitors</small></div></article>
+  <article class="card stat"><div><p>Published content / announcements</p><strong>{{ content_counts.published_content }} / {{ content_counts.published_announcements }}</strong><small>{{ content_counts.draft_content }} content drafts</small></div></article>
+</div>
+
 <form method="get" class="actions card">
-  <label>Period <select name="period"><option value="daily" {% if period == "daily" %}selected{% endif %}>Today</option><option value="weekly" {% if period == "weekly" %}selected{% endif %}>Last 7 days</option><option value="monthly" {% if period == "monthly" %}selected{% endif %}>Last 30 days</option></select></label>
+  <label>Period <select name="period"><option value="daily" {% if period == "daily" %}selected{% endif %}>Today</option><option value="weekly" {% if period == "weekly" %}selected{% endif %}>Last 7 days</option><option value="monthly" {% if period == "monthly" %}selected{% endif %}>Last 30 days</option><option value="yearly" {% if period == "yearly" %}selected{% endif %}>Last 12 months</option></select></label>
+  <label>From <input type="date" name="start" value="{{ request.GET.start }}"></label>
+  <label>To <input type="date" name="end" value="{{ request.GET.end }}"></label>
   <button class="button">Apply</button>
-  <a class="button outline" href="?period={{ period }}&amp;format=csv">Export CSV</a>
-  <a class="button outline" href="?period={{ period }}&amp;format=xlsx">Export Excel</a>
-  <a class="button outline" href="?period={{ period }}&amp;format=pdf">Export PDF</a>
+  <a class="button outline" href="?period={{ period }}{% if request.GET.start %}&amp;start={{ request.GET.start }}&amp;end={{ request.GET.end }}{% endif %}&amp;format=csv">{% include 'components/icon.html' with name='download' only %} Export CSV</a>
+  <a class="button outline" href="?period={{ period }}{% if request.GET.start %}&amp;start={{ request.GET.start }}&amp;end={{ request.GET.end }}{% endif %}&amp;format=xlsx">{% include 'components/icon.html' with name='download' only %} Export Excel</a>
+  <a class="button outline" href="?period={{ period }}{% if request.GET.start %}&amp;start={{ request.GET.start }}&amp;end={{ request.GET.end }}{% endif %}&amp;format=pdf">{% include 'components/icon.html' with name='download' only %} Export PDF</a>
 </form>
+
 <section class="card">
-  <h2>Registrations, enquiries and notifications</h2>
-  <div class="chart-box"><canvas id="admin-activity-chart" role="img" aria-label="Daily registrations, enquiries and notifications. Data is available in the table below."></canvas></div>
+  <h2>Registrations, enquiries, notifications and page views</h2>
+  <div class="chart-box"><canvas id="admin-activity-chart" role="img" aria-label="Daily registrations, enquiries, notifications and page views. Data is available in the table below."></canvas></div>
   {{ chart|json_script:"admin-activity-data" }}
   <div class="table-scroll" tabindex="0" role="region" aria-label="Daily activity counts">
     <table><thead><tr>{% for label in headers %}<th scope="col">{{ label }}</th>{% endfor %}</tr></thead>
     <tbody>{% for row in rows %}<tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>{% endfor %}</tbody></table>
   </div>
 </section>
+
+<div class="two report-charts">
+  <section class="card">
+    <h2>Account distribution</h2>
+    <div class="chart-box"><canvas id="admin-user-breakdown" role="img" aria-label="Distribution of active members, disabled users, and staff accounts"></canvas></div>
+  </section>
+  <section class="card">
+    <h2>Enquiry status distribution</h2>
+    <div class="chart-box"><canvas id="admin-enquiry-breakdown" role="img" aria-label="Distribution of open, resolved, and unread enquiries"></canvas></div>
+  </section>
+</div>
+{{ breakdown_charts|json_script:"report-data" }}
 {% endblock %}

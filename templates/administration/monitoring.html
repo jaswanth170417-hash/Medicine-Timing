@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}System monitoring | Medicine-Timing{% endblock %}
+{% block content %}
+<header class="page-heading">
+  <h1>{% include 'components/icon.html' with name='heart-pulse' only %} System monitoring</h1>
+  <p>Inspect application health, database and cache latency, storage usage, API status, and recent error logs.</p>
+</header>
+
+<div class="stats">
+  <article class="card stat">
+    <span class="tile-icon" aria-hidden="true">{% include 'components/icon.html' with name='shield-check' only %}</span>
+    <div><p>Application mode</p><strong>{{ app_status.mode }}</strong><small class="stat-sub">Django {{ app_status.django_version }} · Python {{ app_status.python_version }}</small></div>
+  </article>
+  <article class="card stat">
+    <span class="tile-icon" aria-hidden="true">{% include 'components/icon.html' with name='package' only %}</span>
+    <div><p>Database ({{ db.vendor }})</p><strong>{{ db.available|yesno:"Healthy,Unavailable" }}</strong><small class="stat-sub">{% if db.latency_ms is not None %}{{ db.latency_ms }} ms probe{% endif %}</small></div>
+  </article>
+  <article class="card stat">
+    <span class="tile-icon" aria-hidden="true">{% include 'components/icon.html' with name='circle-check' only %}</span>
+    <div><p>Cache ({{ cache.backend }})</p><strong>{{ cache.available|yesno:"Healthy,Unavailable" }}</strong><small class="stat-sub">{% if cache.latency_ms is not None %}{{ cache.latency_ms }} ms probe{% endif %}</small></div>
+  </article>
+  <article class="card stat">
+    <span class="tile-icon" aria-hidden="true">{% include 'components/icon.html' with name='chart-column' only %}</span>
+    <div><p>API throttle &amp; disk free</p><strong>{{ storage.free_gb }} GB</strong><small class="stat-sub">API rate: {{ app_status.api_throttle }}</small></div>
+  </article>
+</div>
+
+<div class="two">
+  <section class="card">
+    <h2>Storage &amp; media metrics</h2>
+    <dl>
+      <dt>Disk capacity</dt><dd>{{ storage.used_gb }} GB used of {{ storage.total_gb }} GB ({{ storage.free_gb }} GB free)</dd>
+      <dt>Private media files</dt><dd>{{ storage.media_files }} file(s) · {{ storage.media_bytes|filesizeformat }}</dd>
+      <dt>Saved JSON backups</dt><dd>{{ storage.backup_files }} snapshot(s)</dd>
+      <dt>Debug mode</dt><dd>{{ app_status.debug|yesno:"Enabled (dev),Disabled (prod)" }}</dd>
+    </dl>
+  </section>
+
+  <section class="card">
+    <h2>Background job errors</h2>
+    {% for job in failed_jobs %}
+    <div class="record-row">
+      <span><strong>{{ job.job }}</strong><small>{{ job.last_error|default:"Failure recorded" }}</small></span>
+      <span class="badge missed">{{ job.failures }} failures</span>
+    </div>
+    {% empty %}
+    <p class="muted">No background job failures recorded.</p>
+    {% endfor %}
+  </section>
+</div>
+
+<div class="two">
+  <section class="card">
+    <h2>Failed email deliveries</h2>
+    {% for item in failed_emails %}
+    <div class="record-row">
+      <span><strong>{{ item.recipient }}</strong><small>{{ item.subject }} · {{ item.error_detail }}</small></span>
+      <small>{{ item.created_at|date:"M j · g:i A" }}</small>
+    </div>
+    {% empty %}
+    <p class="muted">No failed email deliveries.</p>
+    {% endfor %}
+  </section>
+
+  <section class="card">
+    <h2>Recent failed admin sign-ins</h2>
+    {% for entry in recent_failed_logins %}
+    <div class="record-row">
+      <span><strong>{{ entry.action }}</strong></span>
+      <small>{{ entry.created_at|date:"M j · g:i A" }}</small>
+    </div>
+    {% empty %}
+    <p class="muted">No recent failed administrator sign-in attempts.</p>
+    {% endfor %}
+  </section>
+</div>
+{% endblock %}

@@ -266,5 +266,63 @@ blockquote > p:first-child { hanging-punctuation: first; }
 .sidebar-account small, .dashboard-shortcuts small { font-size: .8rem; }
 
 .stat:not(:has(.tile-icon)) { flex-direction: row; align-items: flex-start; justify-content: flex-start; }
+.stat small { display: block; margin-top: .25rem; }
 .sidebar-account > span:last-child { min-inline-size: 0; }
 .sidebar-account strong { white-space: nowrap; }
+.admin-modal { border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--ink); padding: 1.5rem; max-width: 420px; width: calc(100% - 2rem); box-shadow: var(--surface-shadow); }
+.admin-modal::backdrop { background: rgba(15, 23, 42, .55); }
+.admin-modal .actions { justify-content: flex-end; margin-top: 1.25rem; }
+.structured-form ul { list-style: none; padding: 0; margin: .35rem 0 0; display: grid; gap: .4rem; }
+.structured-form ul li label { display: flex; align-items: center; gap: .55rem; font-weight: 500; }
+.structured-form ul li input[type=checkbox] { width: 17px; height: 17px; flex-shrink: 0; }
+fieldset.card { border: 1px solid var(--line); margin: 0; }
+fieldset.card legend { padding: 0 .4rem; }
+.admin-alert-list .record-row:first-child { padding-top: 0; }
+.stat-sub { display: block; margin-top: .2rem; font-size: .74rem; color: var(--muted); }
+.section-subtitle { margin-top: 1.5rem; }
+.admin-portal-header .brand .badge { font-size: .68rem; text-transform: uppercase; letter-spacing: .04em; }
+.admin-portal-kicker { font-size: .72rem; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; color: #93c5fd; margin-bottom: .45rem; }
+.admin-security-list { list-style: none; padding: 0; margin: 1.25rem 0 0; display: grid; gap: .6rem; font-size: .86rem; color: #dbeafe; }
+.admin-security-list li { display: flex; align-items: center; gap: .55rem; }
+.admin-security-list .ui-icon { width: 1rem; height: 1rem; color: #7dd3fc; }
+.admin-card-head { margin-bottom: 1.25rem; }
+.admin-card-head h2 { margin-bottom: .25rem; font-size: 1.3rem; }
+.admin-card-head p { margin: 0; font-size: .86rem; }
+.admin-portal-footer .head-inner { min-height: 60px; font-size: .82rem; }
+
+/* Global overlay, focus-ring, form spacing, and responsive fixes */
+form p > label, .form-field > label { margin-bottom: .45rem; }
+.structured-form p { margin: 0; display: grid; gap: .35rem; }
+.structured-form p > label { margin-bottom: .1rem; }
+.structured-form p:has(> input[type=checkbox]) { display: flex; align-items: center; gap: .6rem; }
+.structured-form p:has(> input[type=checkbox]) > label { margin-bottom: 0; order: 2; font-weight: 550; }
+.structured-form p:has(> input[type=checkbox]) > input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; order: 1; }
+input:not([type=checkbox]):not([type=radio]):focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 0;
+  box-shadow: 0 0 0 3px rgba(23, 105, 170, .2);
+}
+[data-theme=dark] input:not([type=checkbox]):not([type=radio]):focus-visible,
+[data-theme=dark] select:focus-visible,
+[data-theme=dark] textarea:focus-visible {
+  box-shadow: 0 0 0 3px rgba(110, 231, 183, .22);
+}
+form.actions label { display: inline-flex; align-items: center; gap: .45rem; margin-bottom: 0; }
+.stats.stats-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.content { overflow-x: clip; }
+.workspace .topbar { height: 76px; }
+@media (max-width: 1160px) {
+  .stats.stats-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .workspace .sidebar { top: 76px; bottom: 0; height: calc(100vh - 76px); z-index: 20; }
+  .workspace .topbar { z-index: 21; }
+}
+@media (max-width: 620px) {
+  .stats, .stats.stats-3 { grid-template-columns: 1fr; }
+  form.actions label { width: 100%; justify-content: space-between; }
+  form.actions input, form.actions select { min-width: 0; flex: 1 1 auto; }
+}
+th, .badge { white-space: nowrap; }
+.sidebar .nav-group a { padding: .5rem .8rem; min-height: 39px; margin-bottom: 2px; }
+.sidebar-account { padding: .85rem .5rem .35rem; }

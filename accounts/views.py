@@ -1,5 +1,6 @@
 import hashlib
 import json
+import secrets
 from urllib.parse import urlsplit
 
 from django.contrib import messages
@@ -52,10 +53,41 @@ def sign_in(request, *, portal=User.Role.MEMBER):
         allowed = user and (user.is_staff if portal == "admin" else not user.is_staff)
         if allowed:
             cache.delete(keys[0])
-            login(request, user)
             if portal == "admin":
-                from administration.models import AuditLog
+                from administration.models import AuditLog, SiteSettings
+
+                site_cfg = SiteSettings.objects.filter(pk=1).first()
+                if site_cfg and site_cfg.require_admin_2fa and user.email:
+                    from administration.services import send_logged_email
+
+                    code = f"{secrets.randbelow(1_000_000):06d}"
+                    token = secrets.token_urlsafe(24)
+                    code_hash = hashlib.sha256(code.encode()).hexdigest()
+                    cache.set(
+                        f"admin2fa:{token}",
+                        {
+                            "user_id": str(user.pk),
+                            "backend": getattr(user, "backend", "accounts.backends.CareBackend"),
+                            "destination": destination,
+                            "code_hash": code_hash,
+                            "attempts": 0,
+                        },
+                        timeout=300,
+                    )
+                    request.session["_pending_admin_2fa"] = token
+                    send_logged_email(
+                        user.email,
+                        "Medicine-Timing administrator verification code",
+                        f"Your 6-digit administrator sign-in verification code is: {code}\n\nThis code expires in 5 minutes.",
+                        template_slug="admin_2fa",
+                        sent_by=user,
+                        fail_silently=True,
+                    )
+                    return redirect("admin-verify-2fa")
+                login(request, user)
                 AuditLog.objects.create(actor=user, action="Signed in to Medicine-Timing administration")
+            else:
+                login(request, user)
             remember = portal == User.Role.MEMBER and request.POST.get("remember")
             request.session.set_expiry(60 * 60 * 24 * 30 if remember else 0)
             return sign_in_destination(user, destination)
@@ -74,6 +106,38 @@ def sign_in_destination(user, destination):
     if user.is_staff:
         return redirect("admin-dashboard")
     return redirect("dashboard")
+
+
+@require_http_methods(["GET", "POST"])
+def admin_verify_2fa(request):
+    token = request.session.get("_pending_admin_2fa")
+    payload = cache.get(f"admin2fa:{token}") if token else None
+    if not payload:
+        messages.error(request, "Verification session expired. Sign in again.")
+        return redirect("admin-login")
+    if request.method == "POST":
+        code = request.POST.get("code", "").strip()
+        payload["attempts"] = payload.get("attempts", 0) + 1
+        if payload["attempts"] > 5:
+            cache.delete(f"admin2fa:{token}")
+            request.session.pop("_pending_admin_2fa", None)
+            messages.error(request, "Too many verification attempts. Sign in again.")
+            return redirect("admin-login")
+        if hashlib.sha256(code.encode()).hexdigest() == payload["code_hash"]:
+            cache.delete(f"admin2fa:{token}")
+            request.session.pop("_pending_admin_2fa", None)
+            user = User.objects.filter(pk=payload["user_id"], is_active=True, is_staff=True).first()
+            if not user:
+                return redirect("admin-login")
+            login(request, user, backend=payload["backend"])
+            request.session.set_expiry(0)
+            from administration.models import AuditLog
+
+            AuditLog.objects.create(actor=user, action="Signed in to Medicine-Timing administration (2FA verified)")
+            return sign_in_destination(user, payload.get("destination", ""))
+        cache.set(f"admin2fa:{token}", payload, timeout=300)
+        messages.error(request, "Invalid verification code.")
+    return render(request, "accounts/admin_2fa.html")
 
 
 def register(request):

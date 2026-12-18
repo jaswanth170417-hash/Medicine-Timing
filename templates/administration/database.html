@@ -1,10 +1,130 @@
 {% extends "base.html" %}
-{% block title %}Database status | Medicine-Timing{% endblock %}
+{% block title %}Database &amp; backups | Medicine-Timing{% endblock %}
 {% block content %}
-<header class="page-heading"><h1>Database status</h1></header>
+<header class="page-heading split">
+  <div>
+    <h1>{% include 'components/icon.html' with name='package' only %} Database &amp; backups</h1>
+    <p>Inspect application records, export CSV/Excel/JSON data, create verified backups, and validate restores safely.</p>
+  </div>
+  <div class="actions">
+    <form method="post" action="{% url 'admin-database-backup' %}">{% csrf_token %}<button class="button">{% include 'components/icon.html' with name='save' only %} Create backup</button></form>
+    <a class="button outline" href="{% url 'admin-database-export' %}">{% include 'components/icon.html' with name='download' only %} Export JSON</a>
+  </div>
+</header>
+
+<div class="two">
+  <section class="card">
+    <h2>Connection status</h2>
+    <dl>
+      <dt>Connection</dt><dd><span class="badge {% if available %}taken{% else %}missed{% endif %}">{{ available|yesno:"Available,Unavailable" }}</span></dd>
+      <dt>Database engine</dt><dd>{{ vendor }}</dd>
+      <dt>PostgreSQL operator CLI</dt><dd><code>python manage.py backup_database --directory /path/outside/app</code></dd>
+    </dl>
+  </section>
+  <section class="card">
+    <h2>Table record counts</h2>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Database record counts">
+      <table>
+        <thead><tr><th scope="col">Model</th><th scope="col">Records</th></tr></thead>
+        <tbody>{% for label, total in table_counts %}<tr><td>{{ label }}</td><td>{{ total }}</td></tr>{% endfor %}</tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
 <section class="card">
-  <dl><dt>Connection</dt><dd>{{ available|yesno:"Available,Unavailable" }}</dd><dt>Database engine</dt><dd>{{ vendor }}</dd></dl>
-  <h2>Backup and recovery</h2>
-  <p>Use the database provider’s backup and restore controls. Restore to an isolated database first, then verify the recovery before switching production traffic.</p>
+  <h2>Application record explorer</h2>
+  <form method="get" class="actions">
+    <label>Dataset <select name="model">{% for key, label in explorer_models %}<option value="{{ key }}" {% if selected_model == key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <label>Search <input type="search" name="rec_q" value="{{ rec_q }}" maxlength="120"></label>
+    <button class="button outline compact">{% include 'components/icon.html' with name='search' only %} View</button>
+    <a class="button outline compact" href="{% url 'admin-database-records-export' %}?model={{ selected_model }}&amp;rec_q={{ rec_q|urlencode }}&amp;format=csv">{% include 'components/icon.html' with name='download' only %} CSV</a>
+    <a class="button outline compact" href="{% url 'admin-database-records-export' %}?model={{ selected_model }}&amp;rec_q={{ rec_q|urlencode }}&amp;format=xlsx">Excel</a>
+  </form>
+  <div class="table-scroll" tabindex="0" role="region" aria-label="Application records">
+    <table>
+      <thead><tr>{% for col in explorer_headers %}<th scope="col">{{ col }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for row in explorer_rows %}
+        <tr>{% for val in row %}<td>{{ val|default:"—" }}</td>{% endfor %}</tr>
+        {% empty %}
+        <tr><td colspan="{{ explorer_headers|length }}">No matching records in {{ selected_label }}.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <nav class="actions admin-pages" aria-label="Explorer pages">
+    {% if explorer_rows.has_previous %}<a href="{% querystring rec_page=explorer_rows.previous_page_number %}">Previous</a>{% endif %}
+    <span>Page {{ explorer_rows.number }} of {{ explorer_rows.paginator.num_pages }}</span>
+    {% if explorer_rows.has_next %}<a href="{% querystring rec_page=explorer_rows.next_page_number %}">Next</a>{% endif %}
+  </nav>
+</section>
+
+<section class="card">
+  <h2>Backup history</h2>
+  <div class="table-scroll" tabindex="0" role="region" aria-label="Backup history">
+    <table>
+      <thead><tr><th scope="col">File</th><th scope="col">Created</th><th scope="col">Actor</th><th scope="col">Engine</th><th scope="col">Records</th><th scope="col">Size</th><th scope="col">SHA-256</th><th scope="col">Actions</th></tr></thead>
+      <tbody>
+        {% for b in backups %}
+        <tr>
+          <td>{{ b.filename }}</td>
+          <td>{{ b.created_at|date:"M j, Y · g:i A" }}</td>
+          <td>{{ b.created_by.email|default:"System" }}</td>
+          <td>{{ b.engine }}</td>
+          <td>{{ b.record_count }}</td>
+          <td>{{ b.size_bytes|filesizeformat }}</td>
+          <td><code>{{ b.checksum|slice:":12" }}</code></td>
+          <td class="actions">
+            <a class="button outline compact" href="{% url 'admin-database-backup-download' b.pk %}">{% include 'components/icon.html' with name='download' only %} Download</a>
+            <form method="post" action="{% url 'admin-database-restore' %}">
+              {% csrf_token %}
+              <input type="hidden" name="backup_id" value="{{ b.pk }}">
+              <input type="hidden" name="mode" value="verify">
+              <button class="button outline compact">Preflight</button>
+            </form>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8"><div class="empty"><span class="tile-icon" aria-hidden="true">{% include 'components/icon.html' with name='package' only %}</span><p>No backups recorded yet. Click "Create backup" to generate a snapshot.</p></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Restore workflow with safeguards</h2>
+  <p class="muted">Step 1 validates the JSON backup structure and SHA-256 checksum without altering database records. Step 2 requires your Super Admin password and the exact confirmation phrase <code>RESTORE BACKUP</code>. Always test restores in an isolated environment before touching production.</p>
+  {% if preflight %}
+  <div class="notice">
+    <h3>Preflight check passed: {{ preflight.source }}</h3>
+    <p>Total records: <strong>{{ preflight.total_records }}</strong> · SHA-256: <code>{{ preflight.checksum|slice:":16" }}…</code></p>
+    <p class="muted">{% for model, count in preflight.models %}{{ model }} ({{ count }}){% if not forloop.last %} · {% endif %}{% endfor %}</p>
+  </div>
+  {% endif %}
+  <form method="post" action="{% url 'admin-database-restore' %}" enctype="multipart/form-data" class="structured-form">
+    {% csrf_token %}
+    {% if preflight.backup_id %}<input type="hidden" name="backup_id" value="{{ preflight.backup_id }}">{% endif %}
+    <div class="form-field">
+      <label for="id_backup_file">Backup JSON file</label>
+      <input type="file" name="backup_file" id="id_backup_file" accept=".json,application/json">
+    </div>
+    <div class="actions">
+      <button class="button outline" type="submit" name="mode" value="verify">{% include 'components/icon.html' with name='shield-check' only %} Validate backup (dry run)</button>
+    </div>
+    <hr>
+    <div class="form-field">
+      <label for="id_confirmation">Type <code>RESTORE BACKUP</code> to confirm</label>
+      <input type="text" name="confirmation" id="id_confirmation" autocomplete="off">
+    </div>
+    <div class="form-field">
+      <label for="id_restore_password">Super Admin password</label>
+      <input type="password" name="password" id="id_restore_password" autocomplete="current-password">
+    </div>
+    <div class="actions">
+      <button class="button danger-button" type="submit" name="mode" value="restore">{% include 'components/icon.html' with name='upload' only %} Execute guarded restore</button>
+    </div>
+  </form>
 </section>
 {% endblock %}
