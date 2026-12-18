@@ -387,5 +387,15 @@ th, .badge { white-space: nowrap; }
     align-items: center;
     min-block-size: 44px;
   }
-  .public-mobile-nav > .actions { padding-block: .4rem; }
+  .public-mobile-nav > .actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+    padding-block: .4rem;
+  }
+  .public-mobile-nav > .actions > a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 44px;
+  }
 }
