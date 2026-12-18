@@ -210,11 +210,19 @@ def analytics(request):
             resolved=Count("pk", filter=Q(resolved=True)),
             unread=Count("pk", filter=Q(is_read=False)),
         )
+        site_content_counts = SiteContent.objects.aggregate(
+            published_count=Count("pk", filter=Q(published=True)),
+            draft_count=Count("pk", filter=Q(published=False)),
+        )
+        announcement_counts = Announcement.objects.aggregate(
+            published_count=Count("pk", filter=Q(published=True)),
+            draft_count=Count("pk", filter=Q(published=False)),
+        )
         content_counts = {
-            "published_content": SiteContent.objects.filter(published=True).count(),
-            "draft_content": SiteContent.objects.filter(published=False).count(),
-            "published_announcements": Announcement.objects.filter(published=True).count(),
-            "draft_announcements": Announcement.objects.filter(published=False).count(),
+            "published_content": site_content_counts["published_count"],
+            "draft_content": site_content_counts["draft_count"],
+            "published_announcements": announcement_counts["published_count"],
+            "draft_announcements": announcement_counts["draft_count"],
         }
         visit_counts = DailyVisit.objects.filter(day__gte=start_day, day__lte=end_day).aggregate(
             views=Sum("views"), unique=Sum("unique_visitors")

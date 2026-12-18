@@ -250,9 +250,9 @@ class Summary(APIView):
 class Settings(APIView):
     def get(self,request):
         user = request.user
-        profile = get_object_or_404(Profile,user=user)
-        prefs,_ = Preferences.objects.get_or_create(user=user)
-        channels,_ = ChannelPreference.objects.get_or_create(user=user)
+        profile = getattr(user, "profile", None) or get_object_or_404(Profile, user=user)
+        prefs = getattr(user, "preferences", None) or Preferences.objects.get_or_create(user=user)[0]
+        channels = getattr(user, "channels", None) or ChannelPreference.objects.get_or_create(user=user)[0]
         return Response(dict(model_to_dict(profile,fields=["full_name","mobile","timezone","language"]),
                              email=user.email,theme=prefs.theme,private_alerts=prefs.private_alerts,email_alerts=channels.email))
 

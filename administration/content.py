@@ -3,6 +3,7 @@ import time
 from django.contrib import messages
 from django.contrib.auth import logout
 from django.core.cache import cache
+from django.db import connection
 from django.db.models import F
 from django.http import HttpResponse
 from django.shortcuts import redirect, render
@@ -14,11 +15,25 @@ from administration.models import AuditLog, DailyVisit, SiteContent, SiteSetting
 from core.security import client_ip
 
 PUBLIC_TRACKED_ROUTES = {"home", "about", "features", "how-it-works", "faq", "contact", "privacy", "terms"}
+SITE_SETTINGS_CACHE_KEY = "site_settings:v1"
+SITE_CONTENT_CACHE_KEY = "site_content:published:v1"
+_NO_SETTINGS = "__none__"
 
 
 def site_settings(request):
     if not hasattr(request, "_medicine_site_settings"):
-        request._medicine_site_settings = SiteSettings.objects.filter(pk=1).first()
+        if not connection.in_atomic_block:
+            cached = cache.get(SITE_SETTINGS_CACHE_KEY)
+            if cached == _NO_SETTINGS:
+                request._medicine_site_settings = None
+                return None
+            if cached is not None:
+                request._medicine_site_settings = cached
+                return cached
+        obj = SiteSettings.objects.filter(pk=1).first()
+        if not connection.in_atomic_block:
+            cache.set(SITE_SETTINGS_CACHE_KEY, obj if obj is not None else _NO_SETTINGS, timeout=300)
+        request._medicine_site_settings = obj
     return request._medicine_site_settings
 
 
@@ -78,11 +93,17 @@ class MaintenanceMode:
             today = timezone.localdate()
             visitor_hash = salted_hmac(f"visit:{today.isoformat()}", client_ip(request)).hexdigest()
             is_unique = cache.add(f"visit:{today.isoformat()}:{visitor_hash}", 1, timeout=86400)
-            DailyVisit.objects.get_or_create(day=today)
+            visit_day_key = f"visit-day:{today.isoformat()}"
+            if connection.in_atomic_block or not cache.get(visit_day_key):
+                DailyVisit.objects.get_or_create(day=today)
+                if not connection.in_atomic_block:
+                    cache.set(visit_day_key, 1, timeout=86400)
             updates = {"views": F("views") + 1}
             if is_unique:
                 updates["unique_visitors"] = F("unique_visitors") + 1
-            DailyVisit.objects.filter(day=today).update(**updates)
+            if not DailyVisit.objects.filter(day=today).update(**updates):
+                DailyVisit.objects.get_or_create(day=today)
+                DailyVisit.objects.filter(day=today).update(**updates)
 
         return response
 
@@ -92,7 +113,11 @@ def public_content(request):
     settings_obj = site_settings(request)
     if route not in {"home", "about", "features", "how-it-works", "contact", "faq", "privacy", "terms"}:
         return {"website_settings": settings_obj}
-    entries = list(SiteContent.objects.filter(published=True).order_by("position", "pk"))
+    entries = None if connection.in_atomic_block else cache.get(SITE_CONTENT_CACHE_KEY)
+    if entries is None:
+        entries = list(SiteContent.objects.filter(published=True).order_by("position", "pk"))
+        if not connection.in_atomic_block:
+            cache.set(SITE_CONTENT_CACHE_KEY, entries, timeout=300)
     return {
         "website_settings": settings_obj,
         "site_banner": next((entry for entry in entries if entry.kind == "banner"), None),

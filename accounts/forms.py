@@ -8,6 +8,7 @@ from accounts.models import Profile, User
 from core.forms import PhotoField
 
 phone = RegexValidator(r"^\+?[0-9 ()-]{7,24}$", "Enter a valid mobile number.")
+TIMEZONE_CHOICES = tuple((z, z) for z in sorted(available_timezones()))
 
 class Registration(UserCreationForm):
     full_name = forms.CharField(max_length=150)
@@ -43,7 +44,7 @@ class ProfileForm(forms.ModelForm):
 
     email = forms.EmailField(max_length=150)
     upload = PhotoField(required=False, label="Profile photograph")
-    timezone = forms.ChoiceField(choices=[(z,z) for z in sorted(available_timezones())])
+    timezone = forms.ChoiceField(choices=TIMEZONE_CHOICES)
     mobile = forms.CharField(max_length=24, validators=[phone])
     theme = forms.ChoiceField(choices=[("light","Light"),("dark","Dark")])
     private_alerts = forms.BooleanField(required=False, label="Hide details in email and browser alerts")

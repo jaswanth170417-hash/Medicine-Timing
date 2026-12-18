@@ -91,6 +91,15 @@ def reconcile_reminder(pk, now):
                f"{medicine.name} · {reminder.dosage}", url)
     reminder.save(update_fields=["status", "updated_at"])
 
+
+def reconcile_user_reminders(user, now=None):
+    now = now or timezone.now()
+    pks = list(
+        Reminder.objects.filter(medicine__user=user, status__in=ACTIVE, due__lte=now).values_list("pk", flat=True)
+    )
+    for pk in pks:
+        reconcile_reminder(pk, now)
+
 @transaction.atomic
 def respond(user, pk, action, units=1, minutes=10):
     from django.shortcuts import get_object_or_404

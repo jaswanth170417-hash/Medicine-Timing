@@ -7,7 +7,7 @@
 <header class="public-header admin-portal-header">
   <div class="wrap head-inner">
     <a class="brand" href="{% url 'home' %}">
-      <img src="{% if website_settings.logo_url %}{{ website_settings.logo_url }}{% else %}{% static 'images/mark.svg' %}{% endif %}" alt="" width="42" height="42">
+      <img src="{% if website_settings.logo_url %}{{ website_settings.logo_url }}{% else %}{% static 'images/logo.png' %}{% endif %}" alt="" width="42" height="42">
       <span>{{ website_settings.name|default:"Medicine-Timing" }}</span>
       <span class="badge appointment">Admin Portal</span>
     </a>

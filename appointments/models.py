@@ -36,7 +36,11 @@ class Appointment(Record):
 
     class Meta:
         db_table = "doctor_appointments"
-        indexes = [models.Index(fields=["user","at"]), models.Index(fields=["status","at"])]
+        indexes = [
+            models.Index(fields=["user", "at"]),
+            models.Index(fields=["status", "at"]),
+            models.Index(fields=["user", "status", "at"], name="appt_user_status_at_idx"),
+        ]
 
 class AppointmentReminder(Record):
     appointment = models.ForeignKey(Appointment, on_delete=models.CASCADE, related_name="alerts")

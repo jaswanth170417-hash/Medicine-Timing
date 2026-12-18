@@ -72,7 +72,11 @@ def service_totals():
     ]
 
 
-def overview_kpis():
+def overview_kpis(today_views=None):
+    return _overview_summary(today_views=today_views)[0]
+
+
+def _overview_summary(today_views=None):
     users = User.objects.aggregate(
         total=Count("pk"),
         active=Count("pk", filter=Q(is_active=True)),
@@ -84,15 +88,21 @@ def overview_kpis():
         unread=Count("pk", filter=Q(is_read=False)),
     )
     visits = DailyVisit.objects.aggregate(total_views=Sum("views"), total_unique=Sum("unique_visitors"))
-    today_visit = DailyVisit.objects.filter(day=timezone.localdate()).first()
-    today_views = today_visit.views if today_visit else 0
-    published_content = SiteContent.objects.filter(published=True).count()
-    return [
+    if today_views is None:
+        today_views = (
+            DailyVisit.objects.filter(day=timezone.localdate()).values_list("views", flat=True).first() or 0
+        )
+    content = SiteContent.objects.aggregate(
+        published_count=Count("pk", filter=Q(published=True)),
+        draft_count=Count("pk", filter=Q(published=False)),
+    )
+    kpis = [
         ("Registered accounts", users["total"], f"{users['active']} active · {disabled} disabled", "user-round"),
         ("Support enquiries", tickets["total"], f"{tickets['open']} open · {tickets['unread']} unread", "mail"),
         ("Website page views", visits["total_views"] or 0, f"{today_views} today · {visits['total_unique'] or 0} unique", "chart-column"),
-        ("Public pages", len(PUBLIC_PAGES), f"{published_content} published content items", "layout-dashboard"),
+        ("Public pages", len(PUBLIC_PAGES), f"{content['published_count']} published content items", "layout-dashboard"),
     ]
+    return kpis, {"tickets": tickets, "content": content}
 
 
 def delivery_kpis():
@@ -218,19 +228,23 @@ def dashboard_context(request, section=None):
         context["announcements"] = Paginator(announcements, 10).get_page(request.GET.get("announcement_page"))
         context["announcement_form"] = AnnouncementForm()
 
+    jobs_list = None
+    overview_stats = None
     if user.has_perm("administration.view_jobrun") and section in (None, "jobs"):
         counts = dict(
             Reminder.objects.order_by().values("status").annotate(total=Count("pk")).values_list("status", "total")
         )
         context["reminder_counts"] = [(label, counts.get(status, 0)) for status, label in Reminder.Status.choices]
-        context["jobs"] = JobRun.objects.order_by("job")
+        jobs_list = list(JobRun.objects.order_by("job"))
+        context["jobs"] = jobs_list
         if section == "jobs":
             context["delivery_kpis"] = delivery_kpis()
         if not section:
-            context["overview_kpis"] = overview_kpis()
             from administration.reports import HEADERS, activity_rows
 
             rows = activity_rows("weekly")
+            today_views = rows[-1][6] if rows else 0
+            context["overview_kpis"], overview_stats = _overview_summary(today_views=today_views)
             context["overview_chart"] = {
                 "labels": [row[0] for row in rows],
                 "datasets": [
@@ -243,17 +257,26 @@ def dashboard_context(request, section=None):
         audit = audit_query(request)
         context["audit"] = Paginator(audit, 25).get_page(request.GET.get("audit_page"))
         if section == "audit":
+            from administration.content import site_settings
+
             week_ago = timezone.now() - timedelta(days=7)
-            settings_obj = SiteSettings.objects.filter(pk=1).first()
+            settings_obj = site_settings(request)
+            audit_summary = AuditLog.objects.aggregate(
+                failed_total=Count("pk", filter=Q(action__icontains="Failed administrator sign-in")),
+                failed_7d=Count(
+                    "pk",
+                    filter=Q(action__icontains="Failed administrator sign-in", created_at__gte=week_ago),
+                ),
+            )
+            staff_summary = User.objects.filter(is_active=True).aggregate(
+                staff_count=Count("pk", filter=Q(is_staff=True)),
+                superuser_count=Count("pk", filter=Q(is_superuser=True)),
+            )
             context["security_summary"] = {
-                "failed_logins_7d": AuditLog.objects.filter(
-                    action__icontains="Failed administrator sign-in", created_at__gte=week_ago
-                ).count(),
-                "failed_logins_total": AuditLog.objects.filter(
-                    action__icontains="Failed administrator sign-in"
-                ).count(),
-                "staff_count": User.objects.filter(is_staff=True, is_active=True).count(),
-                "superuser_count": User.objects.filter(is_superuser=True, is_active=True).count(),
+                "failed_logins_7d": audit_summary["failed_7d"],
+                "failed_logins_total": audit_summary["failed_total"],
+                "staff_count": staff_summary["staff_count"],
+                "superuser_count": staff_summary["superuser_count"],
                 "maintenance_on": bool(settings_obj and settings_obj.maintenance),
             }
             if user.is_superuser:
@@ -262,8 +285,12 @@ def dashboard_context(request, section=None):
     if not section:
         alerts = []
         if user.has_perm("administration.view_supportticket"):
-            unread = SupportTicket.objects.filter(is_read=False).count()
-            open_tickets = SupportTicket.objects.filter(resolved=False).count()
+            ticket_stats = overview_stats["tickets"] if overview_stats else SupportTicket.objects.aggregate(
+                unread=Count("pk", filter=Q(is_read=False)),
+                open=Count("pk", filter=Q(resolved=False)),
+            )
+            unread = ticket_stats["unread"]
+            open_tickets = ticket_stats["open"]
             if unread:
                 alerts.append({
                     "level": "pending",
@@ -277,7 +304,7 @@ def dashboard_context(request, section=None):
                     "url": reverse("admin-support") + "?ticket_state=open",
                 })
         if user.has_perm("administration.view_jobrun"):
-            failed_jobs = JobRun.objects.filter(failures__gt=0).count()
+            failed_jobs = sum(1 for job in jobs_list if job.failures > 0) if jobs_list is not None else JobRun.objects.filter(failures__gt=0).count()
             if failed_jobs:
                 alerts.append({
                     "level": "missed",
@@ -293,7 +320,11 @@ def dashboard_context(request, section=None):
                     "url": reverse("admin-announcements"),
                 })
         if user.has_perm("administration.view_sitecontent"):
-            draft_content = SiteContent.objects.filter(published=False).count()
+            draft_content = (
+                overview_stats["content"]["draft_count"]
+                if overview_stats
+                else SiteContent.objects.filter(published=False).count()
+            )
             if draft_content:
                 alerts.append({
                     "level": "pending",

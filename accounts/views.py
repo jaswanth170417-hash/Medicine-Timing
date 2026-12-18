@@ -165,30 +165,41 @@ def register(request):
     return render(request, "components/form.html", {"form": form, "title": title, "registration": True})
 
 @login_required
-@transaction.atomic
 def profile(request):
     user = request.user
     if request.method == "POST":
-        user = get_object_or_404(User.objects.select_for_update(), pk=user.pk, is_active=True)
-    profile, _ = Profile.objects.get_or_create(user=user, defaults={"full_name": user.get_full_name() or user.username,
-                                                                    "consent_at": timezone.now()})
-    prefs, _ = Preferences.objects.get_or_create(user=user)
-    channels, _ = ChannelPreference.objects.get_or_create(user=user)
+        with transaction.atomic():
+            user = get_object_or_404(User.objects.select_for_update(), pk=user.pk, is_active=True)
+            profile = getattr(user, "profile", None) or Profile.objects.get_or_create(
+                user=user, defaults={"full_name": user.get_full_name() or user.username, "consent_at": timezone.now()}
+            )[0]
+            prefs = getattr(user, "preferences", None) or Preferences.objects.get_or_create(user=user)[0]
+            channels = getattr(user, "channels", None) or ChannelPreference.objects.get_or_create(user=user)[0]
+            initial = {"email": user.email, "theme": prefs.theme, "private_alerts": prefs.private_alerts, "email_alerts": channels.email}
+            form = ProfileForm(request.POST, request.FILES, instance=profile, initial=initial)
+            if user.role == User.Role.CHILD:
+                for field in ("email", "mobile", "email_alerts"):
+                    del form.fields[field]
+            if form.is_valid():
+                try:
+                    save_profile(user, form, prefs, channels)
+                except IntegrityError:
+                    form.add_error(None, "The contact details could not be saved.")
+                else:
+                    messages.success(request, "Settings saved.")
+                    return redirect("profile")
+        return render(request, "accounts/profile.html", {"form": form, "profile": profile})
+
+    profile = getattr(user, "profile", None) or Profile.objects.get_or_create(
+        user=user, defaults={"full_name": user.get_full_name() or user.username, "consent_at": timezone.now()}
+    )[0]
+    prefs = getattr(user, "preferences", None) or Preferences.objects.get_or_create(user=user)[0]
+    channels = getattr(user, "channels", None) or ChannelPreference.objects.get_or_create(user=user)[0]
     initial = {"email": user.email, "theme": prefs.theme, "private_alerts": prefs.private_alerts, "email_alerts": channels.email}
-    form = ProfileForm(request.POST or None, request.FILES or None, instance=profile, initial=initial)
-    child = user.role == User.Role.CHILD
-    if child:
+    form = ProfileForm(None, instance=profile, initial=initial)
+    if user.role == User.Role.CHILD:
         for field in ("email", "mobile", "email_alerts"):
             del form.fields[field]
-    if request.method == "POST" and form.is_valid():
-        try:
-            with transaction.atomic():
-                save_profile(user, form, prefs, channels)
-        except IntegrityError:
-            form.add_error(None, "The contact details could not be saved.")
-        else:
-            messages.success(request, "Settings saved.")
-            return redirect("profile")
     return render(request, "accounts/profile.html", {"form": form, "profile": profile})
 
 @login_required

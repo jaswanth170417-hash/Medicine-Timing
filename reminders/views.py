@@ -5,7 +5,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
 from reminders.models import Reminder
-from reminders.services import ACTIVE, respond
+from reminders.services import ACTIVE, reconcile_user_reminders, respond
 
 class ResponseForm(forms.Form):
     action = forms.ChoiceField(choices=[("taken","Taken"),("skipped","Skipped"),("snooze","Snooze")])
@@ -15,6 +15,8 @@ class ResponseForm(forms.Form):
 
 @login_required
 def listing(request):
+    now = timezone.now()
+    reconcile_user_reminders(request.user, now)
     items = Reminder.objects.filter(medicine__user=request.user).select_related("medicine")
     from django.core.paginator import Paginator
     items = items.select_related("log").filter(medicine__name__icontains=request.GET.get("q", "")[:150])
@@ -28,7 +30,7 @@ def listing(request):
     status = request.GET.get("status")
     if status in Reminder.Status.values:
         items = items.filter(status=status)
-    return render(request, "reminders/list.html", {"items":Paginator(items.order_by("-scheduled","id"),50).get_page(request.GET.get("page")), "statuses":Reminder.Status.choices})
+    return render(request, "reminders/list.html", {"items":Paginator(items.order_by("-scheduled","id"),50).get_page(request.GET.get("page")), "statuses":Reminder.Status.choices, "now":now})
 
 @login_required
 def detail(request, pk):
@@ -42,5 +44,7 @@ def detail(request, pk):
             messages.success(request, "Reminder updated.")
         else:
             messages.error(request, "This reminder can no longer be updated.")
+        if request.POST.get("next") == "list":
+            return redirect("reminders")
         return redirect("reminder-detail", pk=pk)
     return render(request, "reminders/detail.html", {"item":item,"form":form,"can_respond":can_respond})

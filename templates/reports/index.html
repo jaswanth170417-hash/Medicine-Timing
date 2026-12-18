@@ -1,4 +1,4 @@
-{% extends 'base.html' %}{% load i18n %}{% block head %}{% include 'components/charts.html' %}{% endblock %}{% block content %}<header class="page-heading"><h1>{% translate "Reports and Analytics" %}</h1><p>Medication responses are user-reported. Missed reminders may be classified automatically.</p></header>
+{% extends 'base.html' %}{% load i18n %}{% block head %}{% if charts %}{% include 'components/charts.html' %}{% endif %}{% endblock %}{% block content %}<header class="page-heading"><h1>{% translate "Reports and Analytics" %}</h1><p>Medication responses are user-reported. Missed reminders may be classified automatically.</p></header>
 
 <section class="card upload-panel"><div><p class="eyebrow">YOUR DOCUMENTS</p><h2>Keep your reports together</h2><p class="muted">Upload lab results, prescriptions, or visit reports. Only your account can access these files.</p></div><form method="post" enctype="multipart/form-data">{% csrf_token %}<input type="hidden" name="action" value="upload">{{ upload_form.as_p }}<button class="button">{% include 'components/icon.html' with name='upload' only %} Upload report</button></form></section>
 

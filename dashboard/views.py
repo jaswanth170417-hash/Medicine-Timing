@@ -1,7 +1,7 @@
 from datetime import timedelta
 
 from django.contrib.auth.decorators import login_required
-from django.db.models import F, Count, Q
+from django.db.models import F
 from django.shortcuts import render
 from django.utils import timezone
 
@@ -16,8 +16,10 @@ def index(request):
     today = timezone.localdate()
     now = timezone.now()
     events = Reminder.objects.filter(medicine__user=request.user).exclude(status="cancelled").select_related("medicine","log")
-    today_items = events.filter(scheduled__date=today)
-    totals = today_items.aggregate(total=Count("id"), taken=Count("id",filter=Q(status="taken")), missed=Count("id",filter=Q(status="missed")), skipped=Count("id",filter=Q(status="skipped")))
+    today_items = list(events.filter(scheduled__date=today))
+    taken = sum(1 for item in today_items if item.status == "taken")
+    missed = sum(1 for item in today_items if item.status == "missed")
+    skipped = sum(1 for item in today_items if item.status == "skipped")
     week = list(events.filter(scheduled__date__gte=today-timedelta(days=6), scheduled__lte=now).select_related(None).only("scheduled", "status"))
     labels = [today-timedelta(days=i) for i in range(6,-1,-1)]
     chart = {"labels":[day.strftime("%a") for day in labels], "datasets":[
@@ -27,9 +29,9 @@ def index(request):
     ]}
     return render(request, "dashboard/index.html", {
         "now":now,"today_items":today_items,"chart":chart,
-        "counts":[("Scheduled today",totals["total"]),("Taken",totals["taken"]),
-                  ("Missed",totals["missed"]),("Skipped",totals["skipped"])],
-        "upcoming":events.filter(status__in=["upcoming","pending"],due__gt=now).order_by("due")[:5],
+        "counts":[("Scheduled today",len(today_items)),("Taken",taken),
+                  ("Missed",missed),("Skipped",skipped)],
+        "upcoming":Reminder.objects.filter(medicine__user=request.user,status__in=["upcoming","pending"],due__gt=now).select_related("medicine").order_by("due")[:5],
         "history":events.filter(scheduled__date__gte=today.replace(day=1),status__in=["taken","missed","skipped"]).order_by("-scheduled")[:8],
         "appointments":Appointment.objects.filter(user=request.user,at__gte=now,status__in=ACTIVE).select_related("doctor").order_by("at")[:5],
         "refills":Inventory.objects.filter(medicine__user=request.user,medicine__archived=False,

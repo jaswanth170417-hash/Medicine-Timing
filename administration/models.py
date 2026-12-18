@@ -38,7 +38,11 @@ class SupportTicket(Record):
     class Meta:
         db_table = "support_tickets"
         permissions = [("export_supportticket", "Can export support enquiries")]
-        indexes = [models.Index(fields=["status", "-created_at"], name="ticket_status_idx")]
+        indexes = [
+            models.Index(fields=["status", "-created_at"], name="ticket_status_idx"),
+            models.Index(fields=["resolved", "-created_at"], name="ticket_resolved_idx"),
+            models.Index(fields=["is_read", "-created_at"], name="ticket_read_idx"),
+        ]
 
 
 class TicketReply(Record):
@@ -65,6 +69,9 @@ class Announcement(Record):
     title = models.CharField(max_length=160)
     body = models.TextField(max_length=1500)
     published = models.BooleanField(default=False)
+
+    class Meta:
+        indexes = [models.Index(fields=["published", "-created_at"], name="announce_pub_idx")]
 
 
 class JobRun(Record):
@@ -111,6 +118,7 @@ class SiteContent(Record):
             raise ValidationError({"image_alt": "Describe the image for screen readers."})
 
     class Meta:
+        indexes = [models.Index(fields=["published", "kind", "position"], name="sitecontent_pub_idx")]
         constraints = [
             models.UniqueConstraint(
                 fields=["kind"],
