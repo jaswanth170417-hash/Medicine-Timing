@@ -1,5 +1,6 @@
 import logging
 import secrets
+import unicodedata
 
 from django.conf import settings
 from django.core.cache import cache
@@ -67,6 +68,12 @@ class BrowserSecurity:
         if path in ("/profile/", "/api/v1/profile/") and request.user.is_authenticated:
             if over_limit("profile", request.user.pk, 15):
                 return JsonResponse({"detail":"Please wait before saving settings again."}, status=429)
+        if path == "/password/reset/":
+            email = unicodedata.normalize("NFKC", request.POST.get("email", "").strip()).casefold()
+            if email and over_limit("reset-email", email, 5, 900):
+                response = JsonResponse({"detail":"Too many attempts. Please try again later."}, status=429)
+                response["Retry-After"] = "900"
+                return response
         if path in groups:
             scope, limit = groups[path]
             if over_limit(scope, client_ip(request), limit):

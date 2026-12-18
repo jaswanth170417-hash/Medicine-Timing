@@ -99,3 +99,17 @@ class Hardening(TestCase):
         send(notice.pk)
         self.assertEqual(len(mail.outbox), 1)
         self.assertNotIn("Private text", mail.outbox[0].body)
+
+    def test_reset_rate_limit_applies_across_source_ips(self):
+        self.client.logout()
+        for attempt in range(5):
+            response = self.client.post(
+                "/password/reset/", {"email": "unknown@example.test"},
+                REMOTE_ADDR=f"192.0.2.{attempt + 1}",
+            )
+            self.assertEqual(response.status_code, 302)
+        response = self.client.post(
+            "/password/reset/", {"email": "Unknown@Example.Test"},
+            REMOTE_ADDR="192.0.2.20",
+        )
+        self.assertEqual(response.status_code, 429)

@@ -258,7 +258,9 @@ class Settings(APIView):
 
     @transaction.atomic
     def patch(self,request):
-        user = request.user
+        # Reload after obtaining the same lock as the web profile form.
+        user = get_object_or_404(User.objects.select_for_update(), pk=request.user.pk, is_active=True)
+        request.user = user
         data = self.get(request).data
         writable = set(ProfileForm.base_fields)
         if user.role == User.Role.CHILD:

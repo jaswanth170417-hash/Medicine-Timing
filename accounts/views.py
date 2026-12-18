@@ -8,7 +8,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.cache import cache
 from django.db import IntegrityError, transaction
 from django.http import Http404, HttpResponse
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -91,8 +91,11 @@ def register(request):
     return render(request, "components/form.html", {"form": form, "title": title, "registration": True})
 
 @login_required
+@transaction.atomic
 def profile(request):
     user = request.user
+    if request.method == "POST":
+        user = get_object_or_404(User.objects.select_for_update(), pk=user.pk, is_active=True)
     profile, _ = Profile.objects.get_or_create(user=user, defaults={"full_name": user.get_full_name() or user.username,
                                                                     "consent_at": timezone.now()})
     prefs, _ = Preferences.objects.get_or_create(user=user)
