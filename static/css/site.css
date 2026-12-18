@@ -389,10 +389,11 @@ th, .badge { white-space: nowrap; }
   }
   .public-mobile-nav > .actions {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: max-content minmax(0, 1fr);
     justify-items: start;
     padding-block: .4rem;
   }
+  .public-mobile-nav > .actions > .button { grid-column: 1 / -1; }
   .public-mobile-nav > .actions > a {
     display: inline-flex;
     align-items: center;
