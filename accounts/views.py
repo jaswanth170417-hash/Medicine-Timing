@@ -59,6 +59,9 @@ def sign_in(request, *, portal=User.Role.MEMBER):
             remember = portal == User.Role.MEMBER and request.POST.get("remember")
             request.session.set_expiry(60 * 60 * 24 * 30 if remember else 0)
             return sign_in_destination(user, destination)
+        if portal == "admin":
+            from administration.models import AuditLog
+            AuditLog.objects.create(action="Failed administrator sign-in")
         messages.error(request, "Check your username and password." if portal == "admin"
                        else "Check your email address and password.")
 
@@ -162,6 +165,13 @@ def delete(request):
     if user.children.exists():
         messages.error(request, "This account has a legacy link. Contact support before deleting it.")
         return redirect("profile")
+    logout(request)
+    delete_account_records(user)
+    return redirect("home")
+
+
+def delete_account_records(user):
+    """Delete an account and remove private storage objects after its transaction commits."""
     from medicines.models import Medicine
     from reports.models import GeneratedReport
     paths = {
@@ -172,9 +182,7 @@ def delete(request):
     for bucket, names in paths.items():
         for name in names:
             transaction.on_commit(lambda b=bucket, n=name: remove(b, n), robust=True)
-    logout(request)
     user.delete()
-    return redirect("home")
 
 
 def create_account(form):

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Database status | Medicine-Timing{% endblock %}
+{% block content %}
+<header class="page-heading"><h1>Database status</h1></header>
+<section class="card">
+  <dl><dt>Connection</dt><dd>{{ available|yesno:"Available,Unavailable" }}</dd><dt>Database engine</dt><dd>{{ vendor }}</dd></dl>
+  <h2>Backup and recovery</h2>
+  <p>Use the database provider’s backup and restore controls. Restore to an isolated database first, then verify the recovery before switching production traffic.</p>
+</section>
+{% endblock %}

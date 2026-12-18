@@ -130,7 +130,9 @@ def check():
         for width in widths:
             page.set_viewport_size({"width": width, "height": 850})
             for path in ("/admin-dashboard/", "/admin-dashboard/accounts/", "/admin-dashboard/support/",
-                         "/admin-dashboard/announcements/", "/admin-dashboard/jobs/", "/admin-dashboard/audit/"):
+                         "/admin-dashboard/announcements/", "/admin-dashboard/jobs/", "/admin-dashboard/audit/",
+                         "/admin-dashboard/analytics/", "/admin-dashboard/database/",
+                         reverse("admin-account-detail", args=[user.pk])):
                 visit(path)
         for width, path in ((1440, "/admin-dashboard/"), (390, "/login/")):
             if path == "/login/":

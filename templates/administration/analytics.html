@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Activity reports | Medicine-Timing{% endblock %}
+{% block head %}{% include 'components/charts.html' %}{% endblock %}
+{% block content %}
+<header class="page-heading"><h1>Activity reports</h1><p>Aggregate activity for the selected period.</p></header>
+<form method="get" class="actions card">
+  <label>Period <select name="period"><option value="daily" {% if period == "daily" %}selected{% endif %}>Today</option><option value="weekly" {% if period == "weekly" %}selected{% endif %}>Last 7 days</option><option value="monthly" {% if period == "monthly" %}selected{% endif %}>Last 30 days</option></select></label>
+  <button class="button">Apply</button>
+  <a class="button outline" href="?period={{ period }}&amp;format=csv">Export CSV</a>
+  <a class="button outline" href="?period={{ period }}&amp;format=xlsx">Export Excel</a>
+  <a class="button outline" href="?period={{ period }}&amp;format=pdf">Export PDF</a>
+</form>
+<section class="card">
+  <h2>Registrations, enquiries and notifications</h2>
+  <div class="chart-box"><canvas id="admin-activity-chart" role="img" aria-label="Daily registrations, enquiries and notifications. Data is available in the table below."></canvas></div>
+  {{ chart|json_script:"admin-activity-data" }}
+  <div class="table-scroll" tabindex="0" role="region" aria-label="Daily activity counts">
+    <table><thead><tr>{% for label in headers %}<th scope="col">{{ label }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for row in rows %}<tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>{% endfor %}</tbody></table>
+  </div>
+</section>
+{% endblock %}

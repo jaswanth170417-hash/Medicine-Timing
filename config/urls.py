@@ -7,6 +7,7 @@ from appointments import views as appointments
 from calendar_module.views import index as calendar
 from core import views as core
 from administration import views as administration
+from administration import management_views, reports as admin_reports
 from django.views.generic import RedirectView, TemplateView
 from dashboard.views import index as dashboard
 from inventory import views as inventory
@@ -74,6 +75,12 @@ urlpatterns = [
     path("admin-dashboard/",administration.dashboard,name="admin-dashboard"),
     *[path(f"admin-dashboard/{section}/", administration.dashboard, {"section": section},
            name=f"admin-{section}") for section in administration.SECTION_PAGES],
+    path("admin-dashboard/accounts/<uuid:pk>/details/", management_views.account_detail, name="admin-account-detail"),
+    path("admin-dashboard/accounts/<uuid:pk>/delete/", management_views.account_delete, name="admin-account-delete"),
+    path("admin-dashboard/support/export/", management_views.ticket_export, name="admin-ticket-export"),
+    path("admin-dashboard/support/<uuid:pk>/action/", management_views.ticket_action, name="admin-ticket-action"),
+    path("admin-dashboard/analytics/", admin_reports.analytics, name="admin-analytics"),
+    path("admin-dashboard/database/", admin_reports.database_status, name="admin-database"),
     path("admin-dashboard/accounts/<uuid:pk>/",administration.account_status,name="admin-account-status"),
     path("admin-dashboard/tickets/<uuid:pk>/",administration.ticket_status,name="admin-ticket-status"),
     path("admin-dashboard/announcements/add/",administration.announcement_create,name="admin-announcement-create"),

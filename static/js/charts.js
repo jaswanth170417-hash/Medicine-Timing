@@ -22,6 +22,18 @@ if (reports && window.Chart) {
   }
 }
 
+const activity = document.querySelector("#admin-activity-data");
+if (activity && window.Chart) {
+  new Chart(document.querySelector("#admin-activity-chart"), {
+    type: "line",
+    data: JSON.parse(activity.textContent),
+    options: {
+      maintainAspectRatio: false,
+      scales: {y: {beginAtZero: true, ticks: {precision: 0}}},
+    },
+  });
+}
+
 function updateChartTheme() {
   if (!window.Chart) return;
   const dark = document.documentElement.dataset.theme === "dark";

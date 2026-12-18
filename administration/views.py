@@ -7,6 +7,7 @@ from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Count, Q
+from core.metadata import PUBLIC_PAGES
 from django.http import HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -27,9 +28,15 @@ def operations(request):
 
 
 def service_totals():
+    users = User.objects.aggregate(total=Count("pk"), active=Count("pk", filter=Q(is_active=True)))
+    tickets = SupportTicket.objects.aggregate(total=Count("pk"), open=Count("pk", filter=Q(resolved=False)))
     return [
-        ("Registered accounts",User.objects.count()),
-        ("Unresolved support tickets",SupportTicket.objects.filter(resolved=False).count()),
+        ("Registered accounts", users["total"]),
+        ("Active accounts", users["active"]),
+        ("Disabled accounts", users["total"] - users["active"]),
+        ("Total enquiries", tickets["total"]),
+        ("Open enquiries", tickets["open"]),
+        ("Public pages", len(PUBLIC_PAGES)),
         ("In-app notifications created",Notification.objects.count()),
         ("Email notifications sent",Notification.objects.filter(email_sent=True).count()),
         ("Browser notifications accepted by provider",Notification.objects.filter(push_sent=True).count()),
@@ -57,12 +64,12 @@ def dashboard_context(request):
     query = request.GET.get("q", "").strip()[:150]
     context = {"query": query}
     if user.has_perm("accounts.view_user"):
-        accounts = User.objects.order_by("-date_joined", "pk")
-        if query:
-            accounts = accounts.filter(Q(email__icontains=query) | Q(username__icontains=query))
+        from administration.management_views import account_query
+        accounts = account_query(request)
         context["accounts"] = Paginator(accounts, 20).get_page(request.GET.get("account_page"))
     if user.has_perm("administration.view_supportticket"):
-        tickets = SupportTicket.objects.order_by("resolved", "-created_at", "pk")
+        from administration.management_views import ticket_query
+        tickets = ticket_query(request)
         context["tickets"] = Paginator(tickets, 10).get_page(request.GET.get("ticket_page"))
     if user.has_perm("administration.view_announcement"):
         announcements = Announcement.objects.order_by("published", "-created_at", "pk")

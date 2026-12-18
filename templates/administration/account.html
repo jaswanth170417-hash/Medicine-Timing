@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Account details | Medicine-Timing{% endblock %}
+{% block content %}
+<header class="page-heading"><a href="{% url 'admin-accounts' %}">Back to user management</a><h1>Account details</h1></header>
+<div class="two">
+<section class="card">
+  <h2>{{ account.profile.full_name|default:account.username }}</h2>
+  <dl>
+    <dt>Email</dt><dd>{{ account.email }}</dd>
+    <dt>Username</dt><dd>{{ account.username }}</dd>
+    <dt>Status</dt><dd>{{ account.is_active|yesno:"Active,Disabled" }}</dd>
+    <dt>Joined</dt><dd>{{ account.date_joined }}</dd>
+    <dt>Last sign-in</dt><dd>{{ account.last_login|default:"No sign-in recorded" }}</dd>
+  </dl>
+</section>
+{% if can_edit %}<section class="card">
+  <h2>Edit display name</h2>
+  <form method="post">{% csrf_token %}{{ form.as_p }}<button class="button">Save details</button></form>
+</section>{% endif %}
+{% if can_delete %}<section class="card">
+  <h2>Delete member account</h2>
+  <p>This permanently removes the account and its private records. Type <strong>{{ account.username }}</strong> to confirm.</p>
+  <form action="{% url 'admin-account-delete' account.pk %}" method="post">
+    {% csrf_token %}
+    <label for="delete-confirmation">Username</label><input id="delete-confirmation" name="confirmation" required autocomplete="off">
+    <button class="button danger-button">Delete account</button>
+  </form>
+</section>{% endif %}
+</div>
+{% endblock %}

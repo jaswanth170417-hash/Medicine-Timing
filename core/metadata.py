@@ -1,6 +1,8 @@
 from django.templatetags.static import static
 from django.urls import reverse
 
+from administration.content import site_settings
+
 PAGES = {
     'home': ('Medication and appointment reminders', 'Organize your medicines, review your schedule and keep track of upcoming appointments with Medicine-Timing.'),
     'features': ('Features', 'Explore medicine reminders, appointment scheduling, refill tracking and reports.'),
@@ -28,7 +30,12 @@ PUBLIC_PAGES = ('home', 'features', 'about', 'how-it-works', 'faq', 'contact', '
 def page_metadata(request):
     route = request.resolver_match.url_name if request.resolver_match else None
     title, description = PAGES.get(route, ("", ""))
-    title = f"{title} | Medicine-Timing" if title else "Medicine-Timing"
+    settings = site_settings(request)
+    brand = settings.name if settings else "Medicine-Timing"
+    if route == "home" and settings:
+        title = settings.home_title or title
+        description = settings.home_description or description
+    title = f"{title} | {brand}" if title else brand
     metadata = {"title": title, "description": description}
     if route in PUBLIC_PAGES and not request.user.is_authenticated:
         metadata.update(

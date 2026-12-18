@@ -47,14 +47,14 @@ MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware", "whitenoise.middleware.WhiteNoiseMiddleware", "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.locale.LocaleMiddleware", "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware", "django.contrib.auth.middleware.AuthenticationMiddleware",
-    "core.security.BrowserSecurity", "core.middleware.preferences", "django.contrib.messages.middleware.MessageMiddleware",
+    "core.security.BrowserSecurity", "administration.content.MaintenanceMode", "core.middleware.preferences", "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 TEMPLATES = [{
     "BACKEND": "django.template.backends.django.DjangoTemplates", "DIRS": [BASE_DIR / "templates"],
     "APP_DIRS": True, "OPTIONS": {"context_processors": [
         "accounts.identity.options", "django.template.context_processors.request", "django.contrib.auth.context_processors.auth",
-        "django.contrib.messages.context_processors.messages", "core.metadata.page_metadata",
+        "django.contrib.messages.context_processors.messages", "core.metadata.page_metadata", "administration.content.public_content",
     ]},
 }]
 ROOT_URLCONF = "config.urls"

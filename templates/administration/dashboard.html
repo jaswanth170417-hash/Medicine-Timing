@@ -11,27 +11,40 @@
 
 {% if perms.accounts.view_user %}{% if not section or section == "accounts" %}
 <section id="accounts" class="card admin-section"><h2>User management</h2>
-<form class="actions" method="get" action="#accounts"><label for="account-search">Search by email or username</label><input type="search" id="account-search" name="q" value="{{ query }}" maxlength="150"><button class="button outline compact">{% include 'components/icon.html' with name='search' only %} Search</button>{% if query %}<a href="{% url 'admin-dashboard' %}#accounts">Clear</a>{% endif %}</form>
-<div class="table-scroll" tabindex="0" role="region" aria-label="User accounts"><table><thead><tr><th scope="col">Account</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Joined</th><th scope="col">Action</th></tr></thead><tbody>
-{% for account in accounts %}<tr><td>{% if account.role == "child" %}{{ account.username }}{% else %}{{ account.email }}{% endif %}</td><td>{% if account.is_superuser %}Administrator{% elif account.is_staff %}Staff{% else %}Member{% endif %}</td><td>{% if account.is_active %}Active{% else %}Disabled{% endif %}</td><td>{{ account.date_joined|date:"M j, Y" }}</td><td>
+<form class="actions" method="get" action="#accounts"><label for="account-search">Search by email or username</label><input type="search" id="account-search" name="q" value="{{ query }}" maxlength="150">
+<label>Status <select name="status"><option value="">All</option><option value="active" {% if request.GET.status == "active" %}selected{% endif %}>Active</option><option value="disabled" {% if request.GET.status == "disabled" %}selected{% endif %}>Disabled</option></select></label>
+<label>Sort <select name="sort"><option value="newest">Newest</option><option value="oldest" {% if request.GET.sort == "oldest" %}selected{% endif %}>Oldest</option><option value="email" {% if request.GET.sort == "email" %}selected{% endif %}>Email</option><option value="last-login" {% if request.GET.sort == "last-login" %}selected{% endif %}>Last sign-in</option></select></label><button class="button outline compact">{% include 'components/icon.html' with name='search' only %} Search</button>{% if query %}<a href="{% url 'admin-dashboard' %}#accounts">Clear</a>{% endif %}</form>
+<div class="table-scroll" tabindex="0" role="region" aria-label="User accounts"><table><thead><tr><th scope="col">Account</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Joined</th><th scope="col">Last sign-in</th><th scope="col">Action</th></tr></thead><tbody>
+{% for account in accounts %}<tr><td><a href="{% url 'admin-account-detail' account.pk %}">{% if account.role == "child" %}{{ account.username }}{% else %}{{ account.email }}{% endif %}</a></td><td>{% if account.is_superuser %}Administrator{% elif account.is_staff %}Staff{% else %}Member{% endif %}</td><td>{% if account.is_active %}Active{% else %}Disabled{% endif %}</td><td>{{ account.date_joined|date:"M j, Y" }}</td><td>{{ account.last_login|default:"Never" }}</td><td>
 {% if perms.accounts.change_user and not account.is_staff and not account.is_superuser %}
 <form method="post" action="{% url 'admin-account-status' account.pk %}">{% csrf_token %}
 {% if account.is_active %}<button class="button danger-button compact" name="active" value="0">{% include 'components/icon.html' with name='lock-keyhole' only %} Disable</button>{% else %}<button class="button outline compact" name="active" value="1">{% include 'components/icon.html' with name='circle-check' only %} Enable</button>{% endif %}
 </form>{% endif %}</td></tr>
-{% empty %}<tr><td colspan="5">No matching accounts.</td></tr>{% endfor %}
+{% empty %}<tr><td colspan="6">No matching accounts.</td></tr>{% endfor %}
 </tbody></table></div>
-<nav class="actions admin-pages" aria-label="Account pages">{% if accounts.has_previous %}<a href="?q={{ query|urlencode }}&amp;account_page={{ accounts.previous_page_number }}#accounts">Previous</a>{% endif %}
+<nav class="actions admin-pages" aria-label="Account pages">{% if accounts.has_previous %}<a href="{% querystring account_page=accounts.previous_page_number %}#accounts">Previous</a>{% endif %}
 <span>Page {{ accounts.number }} of {{ accounts.paginator.num_pages }}</span>
-{% if accounts.has_next %}<a href="?q={{ query|urlencode }}&amp;account_page={{ accounts.next_page_number }}#accounts">Next</a>{% endif %}</nav>
+{% if accounts.has_next %}<a href="{% querystring account_page=accounts.next_page_number %}#accounts">Next</a>{% endif %}</nav>
 </section>{% endif %}{% endif %}
 {% if perms.administration.view_supportticket %}{% if not section or section == "support" %}
 <section id="support" class="card admin-section"><h2>Support tickets</h2>
-{% for ticket in tickets %}<article class="notice"><h3>{{ ticket.subject }} <span class="badge {% if ticket.resolved %}taken{% else %}pending{% endif %}">{% if ticket.resolved %}Resolved{% else %}Open{% endif %}</span></h3><p>{{ ticket.email }} · <time>{{ ticket.created_at|date:"M j, Y · g:i A" }}</time></p><p>{{ ticket.message|linebreaksbr }}</p>
-{% if perms.administration.change_supportticket %}<form method="post" action="{% url 'admin-ticket-status' ticket.pk %}">{% csrf_token %}{% if ticket.resolved %}<button class="button outline compact" name="resolved" value="0">{% include 'components/icon.html' with name='arrow-right' only %} Reopen</button>{% else %}<button class="button outline compact" name="resolved" value="1">{% include 'components/icon.html' with name='circle-check' only %} Mark resolved</button>{% endif %}</form>{% endif %}</article>
+<form method="get" class="actions"><label>Search enquiries <input type="search" name="ticket_q" value="{{ request.GET.ticket_q }}" maxlength="150"></label>
+<label>Status <select name="ticket_state"><option value="">All</option><option value="open" {% if request.GET.ticket_state == "open" %}selected{% endif %}>Open</option><option value="resolved" {% if request.GET.ticket_state == "resolved" %}selected{% endif %}>Resolved</option><option value="unread" {% if request.GET.ticket_state == "unread" %}selected{% endif %}>Unread</option><option value="read" {% if request.GET.ticket_state == "read" %}selected{% endif %}>Read</option></select></label>
+<button class="button outline compact">Filter</button>
+{% if perms.administration.export_supportticket %}<a class="button outline compact" href="{% url 'admin-ticket-export' %}{% querystring ticket_page=None %}">Export enquiries</a>{% endif %}
+</form>
+{% for ticket in tickets %}<article class="notice"><h3>{{ ticket.subject }} {% if not ticket.is_read %}<span class="badge pending">Unread</span>{% endif %} <span class="badge {% if ticket.resolved %}taken{% else %}pending{% endif %}">{% if ticket.resolved %}Resolved{% else %}Open{% endif %}</span></h3><p>{{ ticket.email }} · <time>{{ ticket.created_at|date:"M j, Y · g:i A" }}</time></p><p>{{ ticket.message|linebreaksbr }}</p>
+{% if perms.administration.change_supportticket %}<form method="post" action="{% url 'admin-ticket-status' ticket.pk %}">{% csrf_token %}{% if ticket.resolved %}<button class="button outline compact" name="resolved" value="0">{% include 'components/icon.html' with name='arrow-right' only %} Reopen</button>{% else %}<button class="button outline compact" name="resolved" value="1">{% include 'components/icon.html' with name='circle-check' only %} Mark resolved</button>{% endif %}</form>
+<form method="post" action="{% url 'admin-ticket-action' ticket.pk %}">{% csrf_token %}
+<button class="button outline compact" name="action" value="{{ ticket.is_read|yesno:'unread,read' }}">Mark {{ ticket.is_read|yesno:"unread,read" }}</button></form>{% endif %}
+{% if perms.administration.delete_supportticket %}<details><summary>Delete as spam</summary>
+<form method="post" action="{% url 'admin-ticket-action' ticket.pk %}">{% csrf_token %}
+<label><input type="checkbox" name="confirm" value="1" required> Confirm permanent deletion</label>
+<button class="button danger-button compact" name="action" value="delete">Delete enquiry</button></form></details>{% endif %}</article>
 {% empty %}<p class="muted">No support tickets.</p>{% endfor %}
-<nav class="actions admin-pages" aria-label="Ticket pages">{% if tickets.has_previous %}<a href="?ticket_page={{ tickets.previous_page_number }}#support">Previous</a>{% endif %}
+<nav class="actions admin-pages" aria-label="Ticket pages">{% if tickets.has_previous %}<a href="{% querystring ticket_page=tickets.previous_page_number %}#support">Previous</a>{% endif %}
 <span>Page {{ tickets.number }} of {{ tickets.paginator.num_pages }}</span>
-{% if tickets.has_next %}<a href="?ticket_page={{ tickets.next_page_number }}#support">Next</a>{% endif %}</nav>
+{% if tickets.has_next %}<a href="{% querystring ticket_page=tickets.next_page_number %}#support">Next</a>{% endif %}</nav>
 </section>{% endif %}{% endif %}
 {% if perms.administration.view_announcement %}{% if not section or section == "announcements" %}
 <section id="announcements" class="card admin-section"><h2>Announcements</h2>
@@ -53,8 +66,8 @@
 <section id="jobs" class="card admin-section"><h2>Background jobs</h2><div class="table-scroll" tabindex="0" role="region" aria-label="Background job history"><table><thead><tr><th scope="col">Job</th><th scope="col">Last success</th><th scope="col">Failures</th><th scope="col">Last error</th></tr></thead>
 <tbody>{% for job in jobs %}<tr><td>{{ job.job }}</td><td>{{ job.last_success|default:"—" }}</td><td>{{ job.failures }}</td><td>{{ job.last_error|default:"—" }}</td></tr>{% empty %}<tr><td colspan="4">No background runs recorded yet.</td></tr>{% endfor %}</tbody></table></div></section>{% endif %}{% endif %}
 {% if perms.administration.view_auditlog %}{% if not section or section == "audit" %}
-<section id="audit" class="card admin-section"><h2>Recent audit activity</h2><div class="table-scroll" tabindex="0" role="region" aria-label="Audit activity"><table><thead><tr><th scope="col">Time</th><th scope="col">Actor</th><th scope="col">Action</th></tr></thead>
-<tbody>{% for entry in audit %}<tr><td>{{ entry.created_at|date:"M j, Y · g:i A" }}</td><td>{{ entry.actor.email|default:"Deleted account" }}</td><td>{{ entry.action }}</td></tr>{% empty %}<tr><td colspan="3">No audit activity.</td></tr>{% endfor %}</tbody></table></div>
+<section id="audit" class="card admin-section"><h2>Recent audit activity</h2><div class="table-scroll" tabindex="0" role="region" aria-label="Audit activity"><table><thead><tr><th scope="col">Time</th><th scope="col">Actor</th><th scope="col">Last sign-in</th><th scope="col">Action</th></tr></thead>
+<tbody>{% for entry in audit %}<tr><td>{{ entry.created_at|date:"M j, Y · g:i A" }}</td><td>{{ entry.actor.email|default:"System or deleted account" }}</td><td>{{ entry.action }}</td></tr>{% empty %}<tr><td colspan="3">No audit activity.</td></tr>{% endfor %}</tbody></table></div>
 <nav class="actions admin-pages" aria-label="Audit log pages">
   {% if audit.has_previous %}<a href="{% querystring audit_page=audit.previous_page_number %}#audit">Previous</a>{% endif %}
   <span>Page {{ audit.number }} of {{ audit.paginator.num_pages }}</span>
