@@ -378,7 +378,7 @@ th, .badge { white-space: nowrap; }
   .public-mobile-nav > summary::-webkit-details-marker { display: none; }
   .public-header .head-inner .public-mobile-nav nav {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
     margin-block-start: .5rem;
     gap: .25rem .75rem;
   }
