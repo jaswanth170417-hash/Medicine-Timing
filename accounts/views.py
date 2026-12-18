@@ -17,6 +17,8 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from accounts.forms import ProfileForm, Registration
 from accounts.models import Preferences, Profile, User
+import unicodedata
+
 from core.security import client_ip
 from core.forms import store_photo
 from core.storage import remove, serve
@@ -39,12 +41,17 @@ def sign_in(request, *, portal=User.Role.MEMBER):
 
     identifier = ""
     if request.method == "POST":
-        identifier = request.POST.get("email", "").strip().lower()[:150]
+        identifier = unicodedata.normalize("NFKC", request.POST.get("email", "")).strip().lower()[:150]
         parts = [identifier, client_ip(request)]
         keys = ["attempt:" + hashlib.sha256(part.encode()).hexdigest() for part in parts]
         for key, limit in zip(keys, (8, 40)):
             cache.add(key, 0, timeout=300)
-            if cache.incr(key) > limit:
+            try:
+                attempts = cache.incr(key)
+            except ValueError:
+                cache.set(key, 1, timeout=300)
+                attempts = 1
+            if attempts > limit:
                 return render(request, "public/error.html", {"code": 429, "title": "Too many login attempts. Try again shortly."}, status=429)
 
         user = authenticate(request, username=identifier, password=request.POST.get("password", ""))
@@ -213,7 +220,11 @@ def export(request):
         "reports.GeneratedReport":"user",
     }
     for model, owner in relations.items():
-        data[model] = list(apps.get_model(model).objects.filter(**{owner:user}).values())
+        qs = apps.get_model(model).objects.filter(**{owner:user})
+        if model == "reports.GeneratedReport":
+            data[model] = list(qs.values("id", "created_at", "updated_at", "path", "start", "end"))
+        else:
+            data[model] = list(qs.values())
     response = HttpResponse(json.dumps(data, cls=DjangoJSONEncoder, ensure_ascii=False), content_type="application/json")
     response["Content-Disposition"] = 'attachment; filename="medtime-data.json"'
     return response

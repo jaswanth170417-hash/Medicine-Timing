@@ -19,6 +19,7 @@ from reminders.models import Reminder
 def service_worker(request):
     response = FileResponse((settings.BASE_DIR / "static/js/service-worker.js").open("rb"), content_type="text/javascript")
     response["Cache-Control"] = "no-cache"
+    response["X-Content-Type-Options"] = "nosniff"
     return response
 
 @login_required

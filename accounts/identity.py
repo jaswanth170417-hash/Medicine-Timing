@@ -17,7 +17,7 @@ from google.auth.exceptions import GoogleAuthError
 from google.auth.transport.requests import Request
 from google.oauth2.id_token import verify_oauth2_token
 
-from core.security import client_ip
+from core.security import client_ip, over_limit
 from accounts.models import User, VerifiedContact
 
 
@@ -27,12 +27,9 @@ def options(request):
 
 
 def limited(request, key, limit):
-    for value in (key, client_ip(request)):
-        name = "verify:" + salted_hmac("limit",value).hexdigest()
-        cache.add(name,0,600)
-        if cache.incr(name) > limit:
-            return True
-    return False
+    id_hit = over_limit("verify-id", key, limit, 600)
+    ip_hit = over_limit("verify-ip", client_ip(request), limit, 600)
+    return id_hit or ip_hit
 
 
 def sms(number, code=None):
@@ -119,6 +116,11 @@ def verify(request,kind):
                     VerifiedContact.objects.update_or_create(user=request.user,defaults={kind:value})
                     messages.success(request,"Contact verified.")
                     return redirect(back)
+            elif key and expected and over_limit("otp-attempt", key, 4, 600):
+                cache.delete(key)
+                request.session.pop("challenge", None)
+                messages.error(request, "Too many incorrect codes. Request a new code.")
+                return redirect(back)
             messages.error(request,"Invalid or expired code.")
         except (OSError,smtplib.SMTPException,ValueError,IntegrityError,requests.RequestException):
             messages.error(request,"Verification unavailable. Check your details or try again later.")

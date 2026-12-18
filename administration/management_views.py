@@ -457,6 +457,8 @@ def ticket_export(request):
         response = HttpResponse(buffer.getvalue(), content_type="application/pdf")
 
     response["Content-Disposition"] = f'attachment; filename="enquiries.{output}"'
+    response["X-Content-Type-Options"] = "nosniff"
+    response["Cache-Control"] = "private, no-store"
     AuditLog.objects.create(actor=request.user, action=f"Exported support enquiries ({output})")
     return response
 
@@ -651,7 +653,7 @@ def site_media_document(request, pk):
     entry = get_object_or_404(SiteContent, pk=pk)
     if not entry.document_path or (not entry.published and not request.user.is_staff):
         raise Http404
-    return serve("site-documents", entry.document_path, download=True)
+    return serve("site-documents", entry.document_path, download=True, download_name=entry.document_name)
 
 
 @staff_required

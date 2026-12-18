@@ -17,7 +17,7 @@ class ResponseForm(forms.Form):
 def listing(request):
     items = Reminder.objects.filter(medicine__user=request.user).select_related("medicine")
     from django.core.paginator import Paginator
-    items = items.select_related("log").filter(medicine__name__icontains=request.GET.get("q",""))
+    items = items.select_related("log").filter(medicine__name__icontains=request.GET.get("q", "")[:150])
     for key,lookup in [("start","scheduled__date__gte"),("end","scheduled__date__lte")]:
         if request.GET.get(key):
             try:

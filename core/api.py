@@ -138,7 +138,7 @@ class Medications(APIView):
         items = Medicine.objects.filter(user=request.user).select_related("inventory").prefetch_related("schedules")
         if pk:
             return Response(MedicationData(get_object_or_404(items,pk=pk)).data)
-        rows = items.filter(name__icontains=request.GET.get("q","")).order_by("name","id")
+        rows = items.filter(name__icontains=request.GET.get("q", "")[:150]).order_by("name", "id")
         pager = PageNumberPagination()
         pager.page_size = 30
         return pager.get_paginated_response(MedicationData(pager.paginate_queryset(rows,request),many=True).data)

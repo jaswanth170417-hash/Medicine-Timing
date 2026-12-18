@@ -1,6 +1,7 @@
 import csv
 import hashlib
 import json
+import os
 import tempfile
 from datetime import date, datetime, time, timedelta
 from io import BytesIO, StringIO
@@ -293,6 +294,8 @@ def analytics(request):
             content_type = "application/pdf"
         response = HttpResponse(buffer.getvalue(), content_type=content_type)
     response["Content-Disposition"] = f'attachment; filename="{filename}"'
+    response["X-Content-Type-Options"] = "nosniff"
+    response["Cache-Control"] = "private, no-store"
     AuditLog.objects.create(actor=request.user, action=f"Exported {period} activity as {output}")
     return response
 
@@ -304,6 +307,10 @@ def _backup_directory():
     else:
         root = (Path(tempfile.gettempdir()) / "medicine-timing-backups").resolve()
     root.mkdir(parents=True, exist_ok=True)
+    try:
+        os.chmod(root, 0o700)
+    except OSError:
+        pass
     return root
 
 
@@ -453,6 +460,8 @@ def database_records_export(request):
             content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         )
     response["Content-Disposition"] = f'attachment; filename="{model_key}-records.{fmt}"'
+    response["X-Content-Type-Options"] = "nosniff"
+    response["Cache-Control"] = "private, no-store"
     AuditLog.objects.create(actor=request.user, action=f"Exported {model_key} records as {fmt}")
     return response
 
@@ -506,6 +515,8 @@ def database_backup_download(request, pk):
     payload = target.read_bytes()
     response = HttpResponse(payload, content_type="application/json; charset=utf-8")
     response["Content-Disposition"] = f'attachment; filename="{backup.filename}"'
+    response["X-Content-Type-Options"] = "nosniff"
+    response["Cache-Control"] = "private, no-store"
     AuditLog.objects.create(actor=request.user, action=f"Downloaded database backup {backup.filename}")
     return response
 
@@ -520,6 +531,8 @@ def database_export(request):
     filename = f"medicine-timing-export-{stamp}.json"
     response = HttpResponse(payload, content_type="application/json; charset=utf-8")
     response["Content-Disposition"] = f'attachment; filename="{filename}"'
+    response["X-Content-Type-Options"] = "nosniff"
+    response["Cache-Control"] = "private, no-store"
     AuditLog.objects.create(actor=request.user, action=f"Exported application data JSON ({record_count} records)")
     return response
 
@@ -612,7 +625,8 @@ def database_restore(request):
             status=400,
         )
 
-    with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as staged:
+    backup_dir = _backup_directory()
+    with tempfile.NamedTemporaryFile(dir=backup_dir, prefix=".restore-", suffix=".json", delete=False) as staged:
         staged.write(raw_bytes)
         staged_path = Path(staged.name)
     try:

@@ -10,6 +10,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from openpyxl import load_workbook
+from reportlab.pdfgen import canvas
 
 from accounts.models import User
 from administration.models import (
@@ -340,10 +341,15 @@ class AdminPanelIntegrationTests(TestCase):
         img_buf = BytesIO()
         Image.new("RGB", (24, 24), color=(23, 105, 170)).save(img_buf, format="PNG")
         img_file = SimpleUploadedFile("banner.png", img_buf.getvalue(), content_type="image/png")
-        doc_file = SimpleUploadedFile("guide.pdf", b"%PDF-1.4 sample content", content_type="application/pdf")
+        doc_buf = BytesIO()
+        pdf = canvas.Canvas(doc_buf)
+        pdf.drawString(72, 720, "Medicine-Timing Care Guide")
+        pdf.save()
+        doc_bytes = doc_buf.getvalue()
+        doc_file = SimpleUploadedFile("guide.pdf", doc_bytes, content_type="application/pdf")
 
         with tempfile.TemporaryDirectory() as media_dir:
-            with override_settings(MEDIA_ROOT=media_dir, PRIVATE_MEDIA_ROOT=media_dir):
+            with override_settings(MEDIA_ROOT=media_dir, PRIVATE_MEDIA_ROOT=media_dir, SUPABASE_URL=""):
                 resp = self.client.post(reverse("admin-content"), {
                     "kind": "page",
                     "page": "about",
@@ -363,11 +369,13 @@ class AdminPanelIntegrationTests(TestCase):
                 self.client.logout()
                 img_resp = self.client.get(reverse("site-media-image", args=[entry.pk]))
                 self.assertEqual(img_resp.status_code, 200)
+                self.assertEqual(img_resp.headers.get("X-Content-Type-Options"), "nosniff")
                 b"".join(img_resp.streaming_content)
                 img_resp.close()
                 doc_resp = self.client.get(reverse("site-media-document", args=[entry.pk]))
                 self.assertEqual(doc_resp.status_code, 200)
-                self.assertEqual(b"".join(doc_resp.streaming_content), b"%PDF-1.4 sample content")
+                self.assertEqual(doc_resp.headers.get("X-Content-Type-Options"), "nosniff")
+                self.assertEqual(b"".join(doc_resp.streaming_content), doc_bytes)
                 doc_resp.close()
 
     def test_email_management_support_replies_monitoring_and_records_explorer(self):

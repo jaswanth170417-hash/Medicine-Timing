@@ -266,6 +266,12 @@ class EmailTemplateForm(forms.ModelForm):
         fields = ["name", "subject", "body", "is_active"]
         widgets = {"body": forms.Textarea(attrs={"rows": 6})}
 
+    def clean_subject(self):
+        subject = self.cleaned_data["subject"]
+        if any(ch in subject for ch in ("\r", "\n")):
+            raise forms.ValidationError("Subject cannot contain line breaks.")
+        return subject
+
 
 class TestEmailForm(forms.Form):
     recipient = forms.EmailField(max_length=150, label="Recipient email")
@@ -275,3 +281,9 @@ class TestEmailForm(forms.Form):
         widget=forms.Textarea(attrs={"rows": 3}),
         initial="This test message confirms Medicine-Timing email delivery is configured.",
     )
+
+    def clean_subject(self):
+        subject = self.cleaned_data["subject"]
+        if any(ch in subject for ch in ("\r", "\n")):
+            raise forms.ValidationError("Subject cannot contain line breaks.")
+        return subject

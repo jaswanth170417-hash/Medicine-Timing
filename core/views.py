@@ -8,22 +8,29 @@ from django.utils import timezone
 from django.utils.xmlutils import SimplerXMLGenerator
 from django.views.decorators.http import require_GET
 
+from django.core.exceptions import ValidationError
+
 from administration.models import SiteContent, SupportTicket
 from core.metadata import INDEXABLE_PAGES
-from core.security import client_ip
+from core.security import client_ip, over_limit
+
 
 class ContactForm(forms.ModelForm):
     class Meta:
         model = SupportTicket
         fields = ["email", "subject", "message"]
 
+    def clean_subject(self):
+        subject = self.cleaned_data.get("subject", "")
+        if "\r" in subject or "\n" in subject:
+            raise ValidationError("Subject must be a single line.")
+        return subject
+
 
 def home(request, page=None):
     form = ContactForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
-        key = "support:" + client_ip(request)
-        cache.add(key, 0, 900)
-        if cache.incr(key) > 5:
+        if over_limit("support", client_ip(request), 5, 900):
             return error(request, 429, "Too many requests. Try again shortly.")
         ticket = form.save(commit=False)
         ticket.category = SupportTicket.Category.CONTACT

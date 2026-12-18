@@ -56,7 +56,7 @@ class MedicineForm(forms.ModelForm):
 @login_required
 def listing(request):
     items = Medicine.objects.filter(user=request.user).select_related("inventory").order_by("archived","name")
-    items = items.filter(name__icontains=request.GET.get("q",""))
+    items = items.filter(name__icontains=request.GET.get("q", "")[:150])
     filters = {"active":{"paused":False,"archived":False},"paused":{"paused":True,"archived":False},"archived":{"archived":True}}
     items = items.filter(**filters.get(request.GET.get("state"),{}))
     return render(request, "medicines/list.html", {"items": items})

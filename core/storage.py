@@ -26,15 +26,17 @@ def save(bucket, owner, data, suffix, content_type):
         raise RuntimeError("Private storage is not configured")
     return name
 
-def serve(bucket, name, download=False):
+def serve(bucket, name, download=False, download_name=None):
     if settings.SUPABASE_URL:
         result = remote("POST", f"object/sign/{bucket}/{quote(name)}", b'{"expiresIn":60}')
         response = redirect(settings.SUPABASE_URL + "/storage/v1" + result["signedURL"])
     else:
+        filename = Path(download_name or "medicine-timing.pdf").name if download else Path(name).name
         response = FileResponse(default_storage.open(f"{bucket}/{name}"),
-                                as_attachment=download, filename="medicine-timing.pdf" if download else Path(name).name)
+                                as_attachment=download, filename=filename)
     response["Cache-Control"] = "private, no-store"
     response["Referrer-Policy"] = "no-referrer"
+    response["X-Content-Type-Options"] = "nosniff"
     return response
 
 def remove(bucket, name):

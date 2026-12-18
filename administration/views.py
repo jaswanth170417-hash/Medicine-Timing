@@ -347,6 +347,8 @@ def audit_export(request):
 
     response = HttpResponse(content_type="text/csv; charset=utf-8")
     response["Content-Disposition"] = 'attachment; filename="audit-log.csv"'
+    response["X-Content-Type-Options"] = "nosniff"
+    response["Cache-Control"] = "private, no-store"
     writer = csv.writer(response)
     writer.writerow(["Timestamp", "Actor", "Action"])
     for entry in audit_query(request).iterator():

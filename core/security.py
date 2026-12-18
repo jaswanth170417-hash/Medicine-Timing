@@ -41,7 +41,8 @@ class BrowserSecurity:
         request.csp_nonce = secrets.token_urlsafe(24)
         response = self.get_response(request)
         response["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
-        if request.path.startswith(("/api/", "/identity/", "/password/")):
+        response.setdefault("X-Content-Type-Options", "nosniff")
+        if request.path.startswith(("/api/", "/identity/", "/password/", "/admin/", "/admin-dashboard/", "/django-admin/", "/login/", "/register/")):
             response["Cache-Control"] = "private, no-store"
         if response.get("Content-Type", "").startswith("text/html"):
             google = " https://accounts.google.com" if settings.GOOGLE_CLIENT_ID and request.path == "/login/" else ""
@@ -68,6 +69,7 @@ class BrowserSecurity:
         groups = {
             "/register/": ("signup", 10), "/api/v1/auth/register/": ("signup", 10),
             "/password/reset/": ("reset", 8), "/django-admin/login/": ("admin", 12),
+            "/admin/sign-in/": ("admin-portal", 20), "/admin/verify-2fa/": ("admin-2fa", 12),
             "/password/change/": ("password", 12), "/profile/delete/": ("delete", 8),
             "/api/v1/auth/login/": ("api-login", 30),
         }
