@@ -1,11 +1,16 @@
+import logging
 from zoneinfo import available_timezones
 
 from django import forms
 from django.contrib.auth.forms import PasswordResetForm, UserCreationForm
 from django.core.validators import RegexValidator
+from django.template.loader import render_to_string
 
 from accounts.models import Profile, User
+from administration.services import send_logged_email
 from core.forms import PhotoField
+
+logger = logging.getLogger(__name__)
 
 phone = RegexValidator(r"^\+?[0-9 ()-]{7,24}$", "Enter a valid mobile number.")
 TIMEZONE_CHOICES = tuple((z, z) for z in sorted(available_timezones()))
@@ -64,5 +69,29 @@ class ProfileForm(forms.ModelForm):
 
 
 class AccountPasswordResetForm(PasswordResetForm):
+    def __init__(self, *args, sent_by=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.sent_by = sent_by
+        self.sent_count = 0
+        self.fields["email"].help_text = "Use the email address registered to your Medicine-Timing account."
+
     def get_users(self, email):
-        return (user for user in super().get_users(email) if user.role != User.Role.CHILD)
+        eligible = [user for user in super().get_users(email) if user.role != User.Role.CHILD]
+        if not eligible:
+            logger.info("Password reset skipped because no eligible account matched.")
+        return eligible
+
+    def send_mail(self, subject_template_name, email_template_name, context,
+                  from_email, to_email, html_email_template_name=None):
+        # Django builds the single-use token. Keep the token and body out of delivery logs.
+        subject = "".join(render_to_string(subject_template_name, context).splitlines())
+        body = render_to_string(email_template_name, context)
+        html = render_to_string(html_email_template_name, context) if html_email_template_name else None
+        if send_logged_email(
+            to_email, subject, body, template_slug="password_reset", sent_by=self.sent_by,
+            from_email=from_email, html_message=html, fail_silently=True,
+        ):
+            self.sent_count += 1
+            logger.info("Password reset email accepted by the email backend.")
+        else:
+            logger.warning("Password reset email failed. Check the email delivery log.")

@@ -33,16 +33,20 @@ def render_email_template(slug, context, fallback_subject, fallback_body):
     return sanitize_header_text(subject, 200), body
 
 
-def send_logged_email(recipient, subject, body, *, template_slug="", sent_by=None, fail_silently=False):
+def send_logged_email(recipient, subject, body, *, template_slug="", sent_by=None,
+                      fail_silently=False, from_email=None, html_message=None):
     safe_subject = sanitize_header_text(subject, 200)
     try:
-        send_mail(
+        count = send_mail(
             subject=safe_subject,
             message=body,
-            from_email=settings.DEFAULT_FROM_EMAIL,
+            from_email=from_email or settings.DEFAULT_FROM_EMAIL,
             recipient_list=[recipient],
             fail_silently=False,
+            html_message=html_message,
         )
+        if not count:
+            raise OSError("The email backend accepted no messages.")
     except Exception as exc:
         EmailLog.objects.create(
             recipient=recipient,

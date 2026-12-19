@@ -188,7 +188,7 @@ def account_detail(request, pk):
                 return redirect("admin-account-detail", pk=pk)
             status_code = 400
         elif action == "send_reset_email":
-            reset_form = AccountPasswordResetForm({"email": account.email})
+            reset_form = AccountPasswordResetForm({"email": account.email}, sent_by=request.user)
             if reset_form.is_valid():
                 reset_form.save(
                     request=request,
@@ -196,15 +196,12 @@ def account_detail(request, pk):
                     email_template_name="accounts/reset_email.txt",
                     subject_template_name="accounts/reset_subject.txt",
                 )
-                EmailLog.objects.create(
-                    recipient=account.email,
-                    subject="Password reset link",
-                    template_slug="password_reset",
-                    status=EmailLog.Status.SENT,
-                    sent_by=request.user,
-                )
-                AuditLog.objects.create(actor=request.user, action=f"Sent password reset email for account {pk}")
-                messages.success(request, f"Password reset email sent to {account.email}.")
+                if reset_form.sent_count:
+                    AuditLog.objects.create(actor=request.user, action=f"Sent password reset email for account {pk}")
+                    messages.success(request, f"Password reset email accepted for {account.email}.")
+                else:
+                    AuditLog.objects.create(actor=request.user, action=f"Password reset email unsuccessful for account {pk}")
+                    messages.error(request, "Reset email could not be sent. Check account eligibility and email delivery logs.")
                 return redirect("admin-account-detail", pk=pk)
             messages.error(request, "Could not prepare password reset email for this account.")
             status_code = 400

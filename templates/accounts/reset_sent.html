@@ -1,1 +1,11 @@
-{% extends 'base.html' %}{% block content %}<section class="card narrow"><h1>Check your email</h1><p>If your address is registered, you’ll receive a reset link.</p><a href="{% url 'login' %}">Return to sign in</a></section>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}Password reset requested | Medicine-Timing{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>Check your email</h1>
+  <p>Reset links are available for active Medicine-Timing accounts with a password.</p>
+  <p>If the email hasn’t arrived after a few minutes, check your spam folder or
+    <a href="{% url 'password_reset' %}">try again with your registered email</a>.</p>
+  <a href="{% url 'login' %}">Return to sign in</a>
+</section>
+{% endblock %}

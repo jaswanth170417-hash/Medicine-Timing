@@ -150,9 +150,12 @@ if not DEBUG:
         "version": 1,
         "disable_existing_loggers": False,
         "filters": {"summary": {"()": "core.security.RequestSummary"}},
-        "handlers": {"http": {"class": "logging.StreamHandler", "filters": ["summary"]}},
+        "handlers": {
+            "http": {"class": "logging.StreamHandler", "filters": ["summary"]},
+            "reset": {"class": "logging.StreamHandler"},
+        },
         "loggers": {
             name: {"handlers": ["http"], "level": "WARNING", "propagate": False}
             for name in ("django.request", "django.security")
-        },
+        } | {"accounts.forms": {"handlers": ["reset"], "level": "INFO", "propagate": False}},
     }
