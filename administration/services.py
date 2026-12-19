@@ -34,7 +34,7 @@ def render_email_template(slug, context, fallback_subject, fallback_body):
 
 
 def send_logged_email(recipient, subject, body, *, template_slug="", sent_by=None,
-                      fail_silently=False, from_email=None, html_message=None):
+                      fail_silently=False, from_email=None, html_message=None, connection=None):
     safe_subject = sanitize_header_text(subject, 200)
     try:
         count = send_mail(
@@ -44,6 +44,7 @@ def send_logged_email(recipient, subject, body, *, template_slug="", sent_by=Non
             recipient_list=[recipient],
             fail_silently=False,
             html_message=html_message,
+            connection=connection,
         )
         if not count:
             raise OSError("The email backend accepted no messages.")

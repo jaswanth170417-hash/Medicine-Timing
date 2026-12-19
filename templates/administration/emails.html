@@ -13,7 +13,7 @@
   </article>
   <article class="card stat">
     <span class="tile-icon" aria-hidden="true">{% include 'components/icon.html' with name='circle-check' only %}</span>
-    <div><p>Delivered</p><strong>{{ counts.sent }}</strong></div>
+    <div><p>Accepted for sending</p><strong>{{ counts.sent }}</strong></div>
   </article>
   <article class="card stat">
     <span class="tile-icon" aria-hidden="true">{% include 'components/icon.html' with name='circle-alert' only %}</span>
@@ -30,6 +30,8 @@
     <h2>Email transport (read-only)</h2>
     <p class="muted">Credentials are managed via environment variables and are never exposed here.</p>
     <dl>
+      <dt>Password resets, appointment and refill alerts</dt>
+      <dd>{% if brevo_resets %}Brevo HTTPS{% elif test_reset_sender %}Resend test mailbox only{% else %}Default email service{% endif %}</dd>
       <dt>Backend</dt><dd>{{ smtp.backend }}</dd>
       <dt>Host</dt><dd>{{ smtp.host }}</dd>
       <dt>Port / Security</dt><dd>{{ smtp.port }} / {{ smtp.security }}</dd>

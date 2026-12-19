@@ -8,6 +8,7 @@ from django.template.loader import render_to_string
 
 from accounts.models import Profile, User
 from administration.services import send_logged_email
+from core.email_backend import BrevoEmailBackend, brevo_enabled, reset_sender_is_test_only
 from core.forms import PhotoField
 
 logger = logging.getLogger(__name__)
@@ -73,7 +74,11 @@ class AccountPasswordResetForm(PasswordResetForm):
         super().__init__(*args, **kwargs)
         self.sent_by = sent_by
         self.sent_count = 0
-        self.fields["email"].help_text = "Use the email address registered to your Medicine-Timing account."
+        self.fields["email"].help_text = (
+            "Email delivery is in test mode. Only the designated test mailbox can receive reset links."
+            if reset_sender_is_test_only()
+            else "Use the email address registered to your Medicine-Timing account."
+        )
 
     def get_users(self, email):
         eligible = [user for user in super().get_users(email) if user.role != User.Role.CHILD]
@@ -90,6 +95,7 @@ class AccountPasswordResetForm(PasswordResetForm):
         if send_logged_email(
             to_email, subject, body, template_slug="password_reset", sent_by=self.sent_by,
             from_email=from_email, html_message=html, fail_silently=True,
+            connection=BrevoEmailBackend() if brevo_enabled() else None,
         ):
             self.sent_count += 1
             logger.info("Password reset email accepted by the email backend.")

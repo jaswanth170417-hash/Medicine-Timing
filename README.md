@@ -162,7 +162,9 @@ For a manual reconciliation pass:
 python manage.py reconcile_reminders
 ```
 
-For Render Free, configure `RESEND_API_KEY` and `RESEND_FROM_EMAIL` in Render Environment to enable HTTPS email. Use a sender address authorized in your Resend account. The onboarding sender is only suitable for sending to the email address on that account. Verify a sending domain before offering password resets to other users. Store the API key in Render's secret environment settings and use an existing account you control to test the password-reset form. [Resend setup](https://resend.com/docs/send-with-python)
+For password resets on Render Free, verify the sender email in Brevo, enable transactional sending, and save `BREVO_API_KEY` and `BREVO_FROM_EMAIL` together in Render Environment. Redeploy and request a reset for a registered account you control. Check the recipient and delivery event in Brevo's transactional logs. [Brevo transactional email](https://developers.brevo.com/docs/send-a-transactional-email)
+
+With both Brevo settings present, password resets and opted-in appointment, follow-up and refill reminders use Brevo over HTTPS. All other email uses the default backend. When either Brevo setting is absent, these messages also use the default backend. For Resend, configure `RESEND_API_KEY` and `RESEND_FROM_EMAIL`. The onboarding sender can only reach the Resend account address. [Resend setup](https://resend.com/docs/send-with-python)
 
 For SMTP, set the mail provider's issued values and select `starttls`, `ssl`, or `none` for `SMTP_SECURITY`. Each user must enable **Email alerts** in **My Profile** and have a deliverable email address. Test sending to an address you control:
 
@@ -170,7 +172,7 @@ For SMTP, set the mail provider's issued values and select `starttls`, `ssl`, or
 python manage.py sendtestemail you@example.com
 ```
 
-Browser push requires HTTPS, VAPID credentials, a supported browser, user permission, and running delivery workers. Hosting the web service alone does not activate scheduled email or push delivery.
+The Render Docker entrypoint runs reminder processing once a minute while the service is awake. Free instances can sleep, so scheduled alerts may be delayed or missed. Set `RENDER_REMINDER_WATCH=0` when using dedicated Celery workers and Beat. Browser push also requires HTTPS, VAPID credentials, a supported browser and user permission.
 
 ## 🔗 Main routes
 

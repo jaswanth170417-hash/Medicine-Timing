@@ -9,9 +9,15 @@ from django.db import transaction
 from django.utils import timezone
 from pywebpush import WebPushException, webpush
 
+from core.email_backend import BrevoEmailBackend, brevo_enabled
 from notifications.models import Notification, Subscription
 
 logger = logging.getLogger(__name__)
+REMINDER_SUBJECTS = {
+    "appointment": "Doctor appointment reminder",
+    "followup": "Doctor follow-up reminder",
+    "refill": "Medicine refill reminder",
+}
 
 @transaction.atomic
 def send(pk):
@@ -29,8 +35,17 @@ def send(pk):
     if prefs.email and not item.email_sent:
         try:
             verified = getattr(user, "verified", None)
-            email_body = body if verified and verified.email == user.email else "Open Medicine-Timing to view your reminder."
-            item.email_sent = bool(send_mail("Medicine-Timing reminder", email_body, None, [user.email]))
+            details_allowed = verified and verified.email == user.email and privacy and not privacy.private_alerts
+            email_body = body if details_allowed else "Open Medicine-Timing to view your reminder."
+            subject = "Medicine-Timing reminder"
+            connection = None
+            if item.kind in REMINDER_SUBJECTS:
+                if details_allowed:
+                    subject = REMINDER_SUBJECTS[item.kind]
+                    email_body = f"{subject}\n\n{body}\n\nOpen Medicine-Timing for details."
+                if brevo_enabled():
+                    connection = BrevoEmailBackend()
+            item.email_sent = bool(send_mail(subject, email_body, None, [user.email], connection=connection))
         except Exception as error:
             logger.warning("Reminder email failed (%s)", type(error).__name__)
     if prefs.push and not item.push_sent and settings.VAPID_PRIVATE_KEY and settings.VAPID_SUBJECT:

@@ -6,6 +6,7 @@ from accounts.forms import AccountPasswordResetForm
 from appointments import views as appointments
 from calendar_module.views import index as calendar
 from core import views as core
+from core.email_backend import reset_sender_is_test_only
 from administration import views as administration
 from administration import management_views, reports as admin_reports
 from django.views.generic import RedirectView, TemplateView
@@ -43,7 +44,9 @@ urlpatterns = [
     path("logout/",auth.LogoutView.as_view(),name="logout"),
     path("password/reset/",auth_form(auth.PasswordResetView,"Reset password","password_reset_done",
          form_class=AccountPasswordResetForm, email_template_name="accounts/reset_email.txt",subject_template_name="accounts/reset_subject.txt"),name="password_reset"),
-    path("password/reset/sent/",auth.PasswordResetDoneView.as_view(template_name="accounts/reset_sent.html"),name="password_reset_done"),
+    path("password/reset/sent/", auth.PasswordResetDoneView.as_view(
+        template_name="accounts/reset_sent.html", extra_context={"test_sender": reset_sender_is_test_only},
+    ), name="password_reset_done"),
     path("password/reset/<uidb64>/<token>/",auth_form(auth.PasswordResetConfirmView,"Choose a new password","login"),name="password_reset_confirm"),
     path("password/change/",auth_form(auth.PasswordChangeView,"Change password","profile"),name="password_change"),
     path("profile/",accounts.profile,name="profile"),

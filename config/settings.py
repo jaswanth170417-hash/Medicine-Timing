@@ -105,6 +105,8 @@ if SMTP_SECURITY not in {"starttls", "ssl", "none"}:
 EMAIL_USE_TLS = SMTP_SECURITY == "starttls"
 EMAIL_USE_SSL = SMTP_SECURITY == "ssl"
 EMAIL_TIMEOUT = 15
+BREVO_API_KEY = os.getenv("BREVO_API_KEY", "").strip()
+BREVO_FROM_EMAIL = os.getenv("BREVO_FROM_EMAIL", "").strip()
 RESEND_API_KEY = os.getenv("RESEND_API_KEY", "").strip()
 RESEND_FROM_EMAIL = os.getenv("RESEND_FROM_EMAIL", "").strip()
 DEFAULT_FROM_EMAIL = os.getenv("SMTP_FROM") or EMAIL_HOST_USER or "medicine-timing@localhost"

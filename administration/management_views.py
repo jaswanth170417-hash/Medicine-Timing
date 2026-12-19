@@ -52,6 +52,7 @@ from administration.services import (
 )
 from administration.views import require_permission, staff_required
 from appointments.models import Appointment
+from core.email_backend import brevo_enabled, reset_sender_is_test_only
 from core.forms import store_photo
 from core.storage import serve
 from medicines.models import Medicine, Schedule
@@ -897,6 +898,8 @@ def email_management(request):
         "administration/emails.html",
         {
             "smtp": smtp_info,
+            "brevo_resets": brevo_enabled(),
+            "test_reset_sender": reset_sender_is_test_only(),
             "counts": counts,
             "templates": EmailTemplate.objects.all(),
             "logs": Paginator(logs, 15).get_page(request.GET.get("page")),
