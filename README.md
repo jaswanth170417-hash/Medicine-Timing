@@ -162,6 +162,8 @@ For a manual reconciliation pass:
 python manage.py reconcile_reminders
 ```
 
+For Render Free, configure `RESEND_API_KEY` and `RESEND_FROM_EMAIL` in Render Environment to enable HTTPS email. Use a sender address authorized in your Resend account. The onboarding sender is only suitable for sending to the email address on that account. Verify a sending domain before offering password resets to other users. Store the API key in Render's secret environment settings and use an existing account you control to test the password-reset form. [Resend setup](https://resend.com/docs/send-with-python)
+
 For SMTP, set the mail provider's issued values and select `starttls`, `ssl`, or `none` for `SMTP_SECURITY`. Each user must enable **Email alerts** in **My Profile** and have a deliverable email address. Test sending to an address you control:
 
 ```text

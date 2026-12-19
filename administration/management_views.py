@@ -863,12 +863,12 @@ def email_management(request):
             )
             AuditLog.objects.create(
                 actor=request.user,
-                action=f"Sent SMTP test email to {test_form.cleaned_data['recipient']} ({'sent' if ok else 'failed'})",
+                action=f"Sent test email to {test_form.cleaned_data['recipient']} ({'sent' if ok else 'failed'})",
             )
             if ok:
                 messages.success(request, f"Test email sent to {test_form.cleaned_data['recipient']}.")
             else:
-                messages.error(request, "Email delivery failed. Check SMTP settings and email logs.")
+                messages.error(request, "Email delivery failed. Check the email transport settings and delivery logs.")
             return redirect("admin-emails")
         status_code = 400
 
@@ -885,13 +885,15 @@ def email_management(request):
         sent=Count("pk", filter=Q(status=EmailLog.Status.SENT)),
         failed=Count("pk", filter=Q(status=EmailLog.Status.FAILED)),
     )
+    https_email = settings.EMAIL_BACKEND == "core.email_backend.ResendEmailBackend"
     smtp_info = {
         "backend": settings.EMAIL_BACKEND.rsplit(".", 1)[-1],
-        "host": settings.SMTP_HOST or "Console (local development)",
-        "port": settings.EMAIL_PORT if settings.SMTP_HOST else "—",
-        "security": settings.SMTP_SECURITY.upper() if settings.SMTP_HOST else "—",
+        "host": "api.resend.com" if https_email else (settings.SMTP_HOST or settings.EMAIL_HOST),
+        "port": 443 if https_email else (settings.EMAIL_PORT if settings.SMTP_HOST else "—"),
+        "security": "HTTPS" if https_email else (settings.SMTP_SECURITY.upper() if settings.SMTP_HOST else "—"),
         "from_email": settings.DEFAULT_FROM_EMAIL,
-        "credentials_set": bool(settings.EMAIL_HOST_USER and settings.EMAIL_HOST_PASSWORD),
+        "credentials_set": (bool(settings.RESEND_API_KEY and settings.RESEND_FROM_EMAIL) if https_email
+                            else bool(settings.EMAIL_HOST_USER and settings.EMAIL_HOST_PASSWORD)),
     }
     return render(
         request,

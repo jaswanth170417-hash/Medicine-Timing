@@ -3,7 +3,7 @@
 {% block content %}
 <header class="page-heading">
   <h1>{% include 'components/icon.html' with name='mail' only %} Email management</h1>
-  <p>Inspect SMTP transport status, customize reusable email templates, send test messages, and monitor delivery logs.</p>
+  <p>Inspect email transport status, customize reusable email templates, send test messages, and monitor delivery logs.</p>
 </header>
 
 <div class="stats">
@@ -27,11 +27,11 @@
 
 <div class="two">
   <section class="card">
-    <h2>SMTP configuration (read-only)</h2>
+    <h2>Email transport (read-only)</h2>
     <p class="muted">Credentials are managed via environment variables and are never exposed here.</p>
     <dl>
       <dt>Backend</dt><dd>{{ smtp.backend }}</dd>
-      <dt>SMTP host</dt><dd>{{ smtp.host }}</dd>
+      <dt>Host</dt><dd>{{ smtp.host }}</dd>
       <dt>Port / Security</dt><dd>{{ smtp.port }} / {{ smtp.security }}</dd>
       <dt>Default From address</dt><dd>{{ smtp.from_email }}</dd>
       <dt>Credentials configured</dt><dd><span class="badge {% if smtp.credentials_set %}taken{% else %}pending{% endif %}">{{ smtp.credentials_set|yesno:"Configured in environment,Not set" }}</span></dd>
