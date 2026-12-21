@@ -1,0 +1,184 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+import 'package:timezone/data/latest.dart' as tz;
+
+import 'state/session.dart';
+import 'screens/account.dart';
+import 'screens/medicines.dart';
+import 'screens/timeline.dart';
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  tz.initializeTimeZones();
+  runApp(
+    ChangeNotifierProvider(
+      create: (_) => Session()..boot(),
+      child: const MedicineApp(),
+    ),
+  );
+}
+
+class MedicineApp extends StatelessWidget {
+  const MedicineApp({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.select<Session, String?>((s) => s.profile['theme']);
+    ThemeData style(Brightness b) => ThemeData(
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: const Color(0xff1465ad),
+        brightness: b,
+      ),
+      scaffoldBackgroundColor: b == Brightness.light
+          ? const Color(0xfff5f9fd)
+          : null,
+      inputDecorationTheme: const InputDecorationTheme(
+        border: OutlineInputBorder(),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(minimumSize: const Size(70, 50)),
+      ),
+    );
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'Medicine-Timing',
+      theme: style(Brightness.light),
+      darkTheme: style(Brightness.dark),
+      themeMode: theme == null
+          ? ThemeMode.system
+          : theme == 'dark'
+          ? ThemeMode.dark
+          : ThemeMode.light,
+      home: const Shell(),
+    );
+  }
+}
+
+class Shell extends StatefulWidget {
+  const Shell({super.key});
+  @override
+  State<Shell> createState() => _ShellState();
+}
+
+class _ShellState extends State<Shell> {
+  int page = 0;
+  late final AppLifecycleListener listener;
+  late final Timer timer;
+  @override
+  void initState() {
+    super.initState();
+    listener = AppLifecycleListener(onResume: refresh);
+    timer = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed &&
+          ModalRoute.of(context)?.isCurrent == true &&
+          context.read<Session>().signed) {
+        refresh();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    listener.dispose();
+    timer.cancel();
+    super.dispose();
+  }
+
+  Future<void> refresh() async {
+    final s = context.read<Session>();
+    if (!s.signed) {
+      if (!s.busy) await s.boot();
+      return;
+    }
+    await s.run(() async {
+      await s.sync();
+      if (page == 2) await s.past();
+    });
+  }
+
+  @override
+  Widget build(BuildContext c) {
+    final s = c.watch<Session>();
+    if (!s.ready) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    if (!s.signed) page = 0;
+    const names = ['Today', 'Medicines', 'History', 'Profile'];
+    const icons = [
+      Icons.home_outlined,
+      Icons.medication_outlined,
+      Icons.calendar_month_outlined,
+      Icons.person_outline,
+    ];
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(s.signed ? names[page] : 'Medicine-Timing'),
+        actions: [
+          IconButton(
+            onPressed: s.busy ? null : refresh,
+            icon: const Icon(Icons.refresh),
+            tooltip: 'Sync',
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            if (s.busy) const LinearProgressIndicator(),
+            if (s.error != '')
+              TextButton(
+                onPressed: refresh,
+                child: Text(
+                  '${s.error}  Refresh',
+                  style: TextStyle(color: Theme.of(c).colorScheme.error),
+                ),
+              ),
+            Expanded(
+              child: AbsorbPointer(
+                absorbing: s.busy,
+                child: RefreshIndicator(
+                  onRefresh: refresh,
+                  child: ListView(
+                    key: ValueKey(page),
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.all(16),
+                    children: [
+                      Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 680),
+                          child: s.signed
+                              ? const [
+                                  Timeline(false),
+                                  Medicines(),
+                                  Timeline(true),
+                                  Account(),
+                                ][page]
+                              : const Welcome(),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+      bottomNavigationBar: !s.signed
+          ? null
+          : NavigationBar(
+              selectedIndex: page,
+              onDestinationSelected: (i) {
+                if (s.busy) return;
+                setState(() => page = i);
+                if (i == 2) s.run(s.past);
+              },
+              destinations: [
+                for (int i = 0; i < 4; i++)
+                  NavigationDestination(icon: Icon(icons[i]), label: names[i]),
+              ],
+            ),
+    );
+  }
+}

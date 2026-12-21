@@ -1,0 +1,162 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../state/session.dart';
+import '../services/api.dart';
+import '../models/dose.dart';
+import '../widgets/editor.dart';
+
+Future<void> medicine(BuildContext c, [RowData? existing]) async {
+  final s = c.read<Session>();
+  final m = existing ?? {};
+  final times = (m['schedules'] as List? ?? []);
+  final schedule = times.firstOrNull ?? {};
+  final id = m['id'];
+  await edit(
+    c,
+    id == null ? 'Add medicine' : 'Save medicine',
+    {
+      for (final key in ['name', 'category', 'dosage', 'frequency'])
+        key: m[key] ?? '',
+      'food': m['food'] ?? 'none',
+      'start': m['start'] ?? day(s.today),
+      'end': m['end'] ?? '',
+      'recurrence': schedule['recurrence'] ?? 'daily',
+      'weekdays': schedule['weekdays'] ?? [],
+      'interval_days': schedule['interval_days'] ?? 1,
+      'times': times
+          .map((t) => t['time'].toString().substring(0, 5))
+          .join(', '),
+      if (id == null) 'quantity': 0,
+      'threshold': m['threshold'] ?? 0,
+      'doctor': m['doctor'] ?? '',
+      'instructions': m['instructions'] ?? '',
+      if (id != null) ...{'paused': m['paused'], 'archived': m['archived']},
+    },
+    (s, d, path) async {
+      final payload = {...d};
+      if (d['recurrence'] != 'custom') payload['interval_days'] = 1;
+      if (d['recurrence'] != 'weekly') payload['weekdays'] = [];
+      await s.api.call(
+        id == null ? 'medications/' : 'medications/$id/',
+        method: id == null ? 'POST' : 'PATCH',
+        body: payload,
+        photo: path,
+      );
+    },
+    photo: true,
+  ).then((saved) async {
+    if (saved) await s.run(s.sync);
+  });
+}
+
+class Medicines extends StatelessWidget {
+  const Medicines({super.key});
+  @override
+  Widget build(BuildContext c) {
+    final s = c.watch<Session>();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        FilledButton.icon(
+          onPressed: () => medicine(c),
+          icon: const Icon(Icons.add),
+          label: const Text('Add medicine'),
+        ),
+        if (s.meds.isEmpty)
+          const Text('No medicines yet. Add your first schedule.'),
+        for (final m in s.meds)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(m['name'], style: Theme.of(c).textTheme.titleLarge),
+                  Text("${m['dosage']} · ${m['frequency']}"),
+                  Text(
+                    m['archived']
+                        ? 'Archived'
+                        : m['paused']
+                        ? 'Paused'
+                        : (m['schedules'] as List)
+                              .map((t) => t['time'].toString().substring(0, 5))
+                              .join('  •  '),
+                  ),
+                  Chip(
+                    avatar: Icon(
+                      low(m) ? Icons.warning_amber : Icons.inventory_2_outlined,
+                    ),
+                    label: Text(
+                      "${m['remaining']} left${low(m) ? ' · Refill due' : ''}",
+                    ),
+                  ),
+                  Wrap(
+                    children: [
+                      TextButton(
+                        onPressed: () => medicine(c, m),
+                        child: const Text('Edit'),
+                      ),
+                      TextButton(
+                        onPressed: () async {
+                          if (await edit(
+                            c,
+                            'Add stock',
+                            {'units': ''},
+                            (s, d, _) => s.api.post(
+                              "inventory/${m['id']}/add/",
+                              {'units': d['units'], 'expected': m['remaining']},
+                            ),
+                          )) {
+                            await s.run(s.sync);
+                          }
+                        },
+                        child: const Text('Refill'),
+                      ),
+                      if (m['has_photo'] == true)
+                        IconButton(
+                          tooltip: 'Photo',
+                          icon: const Icon(Icons.photo),
+                          onPressed: () => s.run(() async {
+                            final bytes = await s.api.call(
+                              "medicines/${m['id']}/photo/",
+                              image: true,
+                            );
+                            if (c.mounted) {
+                              await showDialog(
+                                context: c,
+                                builder: (_) => Dialog(
+                                  child: Image.memory(bytes, cacheWidth: 800),
+                                ),
+                              );
+                            }
+                          }),
+                        ),
+                      IconButton(
+                        tooltip: 'Delete',
+                        icon: const Icon(Icons.delete_outline),
+                        onPressed: () async {
+                          if (await confirm(
+                            c,
+                            "Delete ${m['name']} and its dose history?",
+                          )) {
+                            await s.run(() async {
+                              await s.api.call(
+                                "medications/${m['id']}/",
+                                method: 'DELETE',
+                              );
+                              await s.sync();
+                            });
+                          }
+                        },
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}

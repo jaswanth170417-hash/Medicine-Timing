@@ -1,0 +1,108 @@
+import 'package:flutter/foundation.dart';
+import 'package:timezone/timezone.dart' as tz;
+
+import '../models/dose.dart';
+import '../services/api.dart';
+import '../services/alerts.dart';
+
+class Session extends ChangeNotifier {
+  final api = Api();
+  final alerts = Alerts();
+  bool busy = false, ready = false, enabled = false;
+  String error = '';
+  RowData profile = {}, summary = {};
+  List<RowData> meds = [];
+  List<Dose> doses = [], history = [];
+  String period = 'weekly';
+  DateTime? selected;
+  tz.Location zone = tz.UTC;
+  DateTime get today => tz.TZDateTime.now(zone);
+  bool get signed => profile.isNotEmpty;
+  Future<bool> run(Future<void> Function() action) async {
+    if (busy) return false;
+    busy = true;
+    error = '';
+    notifyListeners();
+    try {
+      await action();
+      return true;
+    } catch (e) {
+      error = e is String
+          ? e
+          : 'Unable to sync. Check your network, then refresh before retrying.';
+      if (!api.signed && (signed || error == 'Please sign in again.')) {
+        await forget();
+      }
+      return false;
+    } finally {
+      busy = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> forget() async {
+    profile = {};
+    meds = [];
+    doses = [];
+    history = [];
+    summary = {};
+    selected = null;
+    enabled = false;
+    await api.clear();
+    await alerts.enable(false);
+  }
+
+  Future<void> boot() async {
+    await run(() async {
+      await alerts.init();
+      await api.restore();
+      await api.init();
+      if (api.signed) {
+        await api.post('auth/refresh/', {});
+        await sync();
+      }
+    });
+    ready = true;
+    notifyListeners();
+  }
+
+  Future<void> sync() async {
+    final RowData p = await api.call('profile/');
+    zone = tz.getLocation(p['timezone']);
+    enabled = await api.vault.read(key: 'alerts') == 'true';
+    final start = day(today);
+    final end = day(today.add(const Duration(days: 14)));
+    final data = await Future.wait<dynamic>([
+      api.list('medications/'),
+      api.list('reminders/?start=$start&end=$end'),
+      api.call('dashboard/'),
+    ]);
+    meds = data[0];
+    doses = (data[1] as List<RowData>)
+        .where((d) => d['status'] != 'cancelled')
+        .map((d) => Dose(d, zone))
+        .toList();
+    summary = data[2];
+    profile = p;
+    if (enabled) {
+      try {
+        await alerts.sync(doses, meds, p['private_alerts']);
+      } catch (_) {
+        error =
+            'Could not schedule device alerts. Check notification settings.';
+      }
+    }
+  }
+
+  Future<void> past() async {
+    final RowData range = await api.call('reports/$period/');
+    final start = selected == null ? range['start'] : day(selected!);
+    final end = selected == null ? range['end'] : start;
+    history = (await api.list('calendar/?start=$start&end=$end'))
+        .where((d) => d['status'] != 'cancelled')
+        .map((d) => Dose(d, zone))
+        .toList()
+        .reversed
+        .toList();
+  }
+}
