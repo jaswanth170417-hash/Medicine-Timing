@@ -17,6 +17,7 @@ from google.auth.exceptions import GoogleAuthError
 from google.auth.transport.requests import Request
 from google.oauth2.id_token import verify_oauth2_token
 
+from core.email_backend import BrevoEmailBackend, brevo_enabled
 from core.security import client_ip, over_limit
 from accounts.models import User, VerifiedContact
 
@@ -96,7 +97,8 @@ def verify(request,kind):
                 if kind=="email":
                     pin = f"{secrets.randbelow(1000000):06d}"
                     send_mail("Verify your Medicine-Timing email",f"Your code is {pin}. It expires in ten minutes.",
-                              settings.DEFAULT_FROM_EMAIL,[value])
+                              settings.DEFAULT_FROM_EMAIL,[value],
+                              connection=BrevoEmailBackend() if brevo_enabled() else None)
                     cache.set(key,salted_hmac(key,pin).hexdigest(),600)
                 elif signed or VerifiedContact.objects.filter(mobile=value).exists():
                     if sms(value):

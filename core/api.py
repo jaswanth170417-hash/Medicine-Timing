@@ -24,7 +24,8 @@ from accounts.models import User, Preferences, Profile
 from accounts.views import create_account, save_profile
 from core.storage import remove
 from core.security import client_ip, over_limit
-from inventory.models import Inventory
+from inventory.models import Inventory, Refill
+from accounts.identity import options
 from medicines.models import Medicine
 from medicines.views import MedicineForm, save_medicine
 from notifications.models import ChannelPreference
@@ -81,7 +82,7 @@ class Identity(APIView):
     throttle_classes = [LoginLimit]
 
     def get(self, request, action):
-        return Response({"csrf":get_token(request)})
+        return Response({"csrf":get_token(request), **options(request)})
 
     def post(self, request, action):
         allowed = {"login": {"email", "password"}, "register": set(Registration.base_fields) | {"password"}}
@@ -119,6 +120,11 @@ class Identity(APIView):
 
 
 class MedicationData(serializers.ModelSerializer):
+    has_photo = serializers.SerializerMethodField()
+
+    def get_has_photo(self, item):
+        return bool(item.photo)
+
     schedules = serializers.SerializerMethodField()
     remaining = serializers.IntegerField(source="inventory.remaining", read_only=True)
     threshold = serializers.IntegerField(source="inventory.threshold", read_only=True)
@@ -129,7 +135,7 @@ class MedicationData(serializers.ModelSerializer):
 
     class Meta:
         model = Medicine
-        fields = ("id","name","category","dosage","frequency","food","start","end","doctor",
+        fields = ("id","has_photo","name","category","dosage","frequency","food","start","end","doctor",
                   "instructions","paused","archived","schedules","remaining","threshold")
 
 
@@ -234,6 +240,23 @@ class Stock(APIView):
             "medicine_id","medicine__name","initial","remaining","threshold"))
 
 
+class AddStock(APIView):
+    @transaction.atomic
+    def post(self, request, pk):
+        values = body(request, {"units", "expected"})
+        units = serializers.IntegerField(min_value=1, max_value=1000000).run_validation(values.get("units"))
+        expected = serializers.IntegerField(min_value=0).run_validation(values.get("expected"))
+        stock = get_object_or_404(Inventory.objects.select_for_update(), medicine__user=request.user, medicine_id=pk)
+        if stock.remaining != expected:
+            return Response({"detail": "Stock changed. Refresh before adding units."}, status=409)
+        if expected + units > 1000000:
+            raise ValidationError("Quantity exceeds the stock limit.")
+        stock.remaining += units
+        stock.save(update_fields=["remaining", "updated_at"])
+        Refill.objects.create(inventory=stock, change=units, balance=stock.remaining, reason="refill")
+        return Response({"remaining": stock.remaining})
+
+
 class Summary(APIView):
     def get(self,request,period="daily"):
         end = timezone.localdate()
@@ -286,6 +309,7 @@ urlpatterns = [
       for action in ("taken","skipped","snooze")],
     path("calendar/",Events.as_view(http_method_names=["get","options","head"])),
     path("dashboard/",Summary.as_view()),
+    path("inventory/<uuid:pk>/add/",AddStock.as_view()),
     path("inventory/",Stock.as_view()),
     path("profile/",Settings.as_view()),
     *[path(f"reports/{period}/",Summary.as_view(),{"period":period}) for period in ("daily","weekly","monthly")],

@@ -26,3 +26,5 @@ venv/
 *.sql.gz
 credentials*.json
 service-account*.json
+
+mobile/
