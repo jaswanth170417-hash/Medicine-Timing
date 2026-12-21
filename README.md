@@ -243,3 +243,5 @@ Earlier development captures are available in [documentation/screenshots](docume
 For website bugs and feature requests, open a [GitHub issue](https://github.com/jaswanth170417-hash/Medicine-Timing/issues). The website's contact form is also available on the [homepage](https://medicine-timing.onrender.com/#contact).
 
 Medicine-Timing records schedules and user-reported activity. It does not book clinic appointments, prescribe treatment, or provide emergency care.
+
+Regenerate the project manual with `python documentation/build_manual.py` from the repository root. The generated PDF stays in the local documentation folder.
