@@ -95,9 +95,26 @@ class Timeline extends StatelessWidget {
                   spacing: 18,
                   runSpacing: 8,
                   children: [
-                    for (final e in counts.entries) Text('${e.value} ${e.key}'),
+                    for (final e in counts.entries)
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            {
+                              'taken': Icons.check_circle_outline,
+                              'skipped': Icons.skip_next_rounded,
+                              'missed': Icons.schedule,
+                            }[e.key],
+                            color: Colors.white,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 5),
+                          Text('${e.value} ${e.key}'),
+                        ],
+                      ),
                   ],
                 ),
+                if (!past) const Divider(color: Colors.white30, height: 28),
                 if (!past) Text("${s.summary['low_stock']} low on stock"),
               ],
             ),

@@ -49,28 +49,64 @@ class Welcome extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: 54),
-        const Icon(
-          Icons.medication_rounded,
-          size: 80,
-          color: Color(0xff139b87),
-        ),
-        Text(
-          'Medicine-Timing',
-          textAlign: TextAlign.center,
-          style: Theme.of(c).textTheme.headlineMedium,
-        ),
-        const Padding(
-          padding: EdgeInsets.symmetric(vertical: 24),
-          child: Text(
-            'Your medicines, daily schedule and refill reminders in one place.',
-            textAlign: TextAlign.center,
+        Container(
+          padding: const EdgeInsets.all(26),
+          margin: const EdgeInsets.only(top: 12, bottom: 24),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(28),
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xff103968), Color(0xff00685f)],
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const CircleAvatar(
+                radius: 28,
+                backgroundColor: Color(0xffbbf5df),
+                child: Icon(
+                  Icons.medication_rounded,
+                  color: Color(0xff075b52),
+                  size: 34,
+                ),
+              ),
+              const SizedBox(height: 32),
+              Text(
+                'Your daily care',
+                style: Theme.of(c).textTheme.headlineMedium?.copyWith(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 10),
+              const Text(
+                'Check your next dose, track medicines and plan refills.',
+                style: TextStyle(
+                  color: Color(0xffdeefff),
+                  fontSize: 17,
+                  height: 1.45,
+                ),
+              ),
+            ],
           ),
         ),
         for (final register in [false, true])
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
-            child: FilledButton.tonal(
+            child: FilledButton.icon(
+              icon: Icon(register ? Icons.person_add_alt : Icons.login),
+              style: register
+                  ? FilledButton.styleFrom(
+                      backgroundColor: Theme.of(c)
+                          .colorScheme
+                          .secondaryContainer,
+                      foregroundColor: Theme.of(c)
+                          .colorScheme
+                          .onSecondaryContainer,
+                    )
+                  : null,
               onPressed: () => edit(
                 c,
                 register ? 'Create account' : 'Sign in',
@@ -92,7 +128,7 @@ class Welcome extends StatelessWidget {
                   await s.sync();
                 },
               ),
-              child: Text(register ? 'Create account' : 'Sign in'),
+              label: Text(register ? 'Create account' : 'Sign in'),
             ),
           ),
         if ((s.api.options['google_id'] ?? '') != '')

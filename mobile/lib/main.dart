@@ -34,10 +34,36 @@ class MedicineApp extends StatelessWidget {
           ? const Color(0xfff5f9fd)
           : null,
       inputDecorationTheme: const InputDecorationTheme(
-        border: OutlineInputBorder(),
+        filled: true,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.all(Radius.circular(16)),
+          borderSide: BorderSide.none,
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.all(Radius.circular(16)),
+          borderSide: BorderSide(color: Color(0xff159a92), width: 2),
+        ),
+      ),
+      cardTheme: CardThemeData(
+        elevation: 0,
+        color: b == Brightness.light ? Colors.white : const Color(0xff182a39),
+        margin: const EdgeInsets.symmetric(vertical: 6),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(
+            color: b == Brightness.light
+                ? const Color(0xffdce7ef)
+                : const Color(0xff304455),
+          ),
+        ),
       ),
       filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(minimumSize: const Size(70, 50)),
+        style: FilledButton.styleFrom(
+          minimumSize: const Size(70, 52),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(15),
+          ),
+        ),
       ),
     );
     return MaterialApp(
@@ -169,6 +195,9 @@ class _ShellState extends State<Shell> {
           ? null
           : NavigationBar(
               selectedIndex: page,
+              labelBehavior: MediaQuery.sizeOf(c).width < 360
+                  ? NavigationDestinationLabelBehavior.onlyShowSelected
+                  : NavigationDestinationLabelBehavior.alwaysShow,
               onDestinationSelected: (i) {
                 if (s.busy) return;
                 setState(() => page = i);

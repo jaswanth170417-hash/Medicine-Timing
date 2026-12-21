@@ -8,6 +8,10 @@ import '../state/session.dart';
 import '../models/dose.dart';
 
 const labels = {
+  'old_password': 'Current password',
+  'current_password': 'Current password',
+  'new_password1': 'New password',
+  'new_password2': 'Confirm new password',
   'full_name': 'Full name',
   'consent': 'I agree to the Privacy Policy and Terms',
   'private_alerts': 'Hide alert details',
@@ -41,6 +45,7 @@ Future<bool> edit(
   final values = Map<String, dynamic>.from(fields);
   String? path;
   bool saving = false;
+  final shown = <String>{};
   String error = '';
   final done = await Navigator.of(context).push<bool>(
     MaterialPageRoute(
@@ -51,7 +56,10 @@ Future<bool> edit(
               set(() => error = 'Read and accept the terms to register.');
               return;
             }
-            set(() => saving = true);
+            set(() {
+              shown.clear();
+              saving = true;
+            });
             final ok = await s.run(() async {
               await save(s, values, path);
             });
@@ -151,7 +159,7 @@ Future<bool> edit(
             return TextFormField(
               key: ValueKey(k),
               initialValue: '$value',
-              obscureText: secret,
+              obscureText: secret && !shown.contains(k),
               enableSuggestions: !secret,
               autocorrect: false,
               keyboardType:
@@ -168,7 +176,36 @@ Future<bool> edit(
                   : TextInputType.text,
               decoration: InputDecoration(
                 labelText: name,
-                helperText: k == 'times'
+                prefixIcon: secret
+                    ? const Icon(Icons.lock_outline_rounded)
+                    : k == 'email'
+                    ? const Icon(Icons.mail_outline)
+                    : k == 'mobile'
+                    ? const Icon(Icons.phone_outlined)
+                    : null,
+                suffixIcon: k.contains('password')
+                    ? IconButton(
+                        tooltip: shown.contains(k)
+                            ? 'Hide password'
+                            : 'Show password',
+                        icon: Icon(
+                          shown.contains(k)
+                              ? Icons.visibility_off_outlined
+                              : Icons.visibility_outlined,
+                        ),
+                        onPressed: saving
+                            ? null
+                            : () => set(() {
+                                if (!shown.add(k)) {
+                                  shown.remove(k);
+                                }
+                              }),
+                      )
+                    : null,
+                helperMaxLines: 3,
+                helperText: k == 'current_password'
+                    ? 'Required only when changing email or phone'
+                    : k == 'times'
                     ? 'Example 08:00, 20:30 · ${s.profile["timezone"]}'
                     : null,
               ),
