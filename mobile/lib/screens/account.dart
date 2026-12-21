@@ -3,6 +3,10 @@ import 'package:provider/provider.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '../state/session.dart';
+
+import 'package:url_launcher/url_launcher.dart';
+
+import '../services/api.dart';
 import '../widgets/editor.dart';
 
 Future<void> verify(BuildContext c, String kind) async {
@@ -74,7 +78,7 @@ class Welcome extends StatelessWidget {
               ),
               const SizedBox(height: 32),
               Text(
-                'Your daily care',
+                'Welcome back',
                 style: Theme.of(c).textTheme.headlineMedium?.copyWith(
                   color: Colors.white,
                   fontWeight: FontWeight.bold,
@@ -114,15 +118,26 @@ class Welcome extends StatelessWidget {
                   if (register) ...{'full_name': '', 'mobile': ''},
                   'email': '',
                   'password': '',
-                  if (register) 'consent': false,
+                  if (register) ...{
+                    'confirm_password': '',
+                    'consent': false,
+                  } else
+                    'remember': true,
                 },
                 (s, d, _) async {
                   {
+                    if (register && d['password'] != d['confirm_password']) {
+                      throw 'Passwords must match.';
+                    }
+                    final payload = {...d}
+                      ..remove('confirm_password')
+                      ..remove('remember');
+                    s.api.remember = register || d['remember'] == true;
                     await s.api.clear();
                     await s.api.init();
                     await s.api.post(
                       register ? 'auth/register/' : 'auth/login/',
-                      d,
+                      payload,
                     );
                   }
                   await s.sync();
@@ -258,6 +273,16 @@ class Account extends StatelessWidget {
               '/profile/',
             ),
           ),
+        ),
+        item(
+          Icons.policy_outlined,
+          'Privacy policy',
+          () => launchUrl(Uri.parse('$site/privacy/')),
+        ),
+        item(
+          Icons.help_outline,
+          'Help & support',
+          () => launchUrl(Uri.parse('$site/#contact')),
         ),
         item(
           Icons.logout,

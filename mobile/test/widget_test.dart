@@ -2,6 +2,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:medtime/main.dart';
+import 'package:medtime/screens/timeline.dart';
+import 'package:medtime/screens/account.dart';
+import 'package:medtime/screens/medicines.dart';
+import 'package:medtime/screens/guide.dart';
 import 'package:medtime/state/session.dart';
 import 'package:medtime/models/dose.dart';
 import 'package:timezone/timezone.dart' as tz;
@@ -39,6 +43,63 @@ void main() {
     expect(d.open, false);
     expect(low({'remaining': 2, 'threshold': 2, 'archived': false}), true);
   });
+  for (final width in [320.0, 390.0, 800.0]) {
+    testWidgets('Calendar, profile, medicines and history at $width', (
+      t,
+    ) async {
+      t.view.physicalSize = Size(width, 760);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.resetPhysicalSize);
+      addTearDown(t.view.resetDevicePixelRatio);
+      final s = Session()
+        ..ready = true
+        ..profile = {
+          'full_name': 'Demo',
+          'email': 'example@example.org',
+          'timezone': 'UTC',
+          'theme': 'dark',
+        }
+        ..meds = [
+          {
+            'name': 'Example',
+            'category': 'Tablet',
+            'remaining': 2,
+            'initial': 10,
+            'threshold': 3,
+            'archived': false,
+            'paused': false,
+            'schedules': [],
+            'id': '1',
+          },
+        ];
+      for (final screen in const [
+        Timeline(true, calendar: true),
+        Timeline(true),
+        Medicines(),
+        Account(),
+        Guide(),
+      ]) {
+        await t.pumpWidget(
+          ChangeNotifierProvider.value(
+            value: s,
+            child: MaterialApp(
+              theme: ThemeData.dark(),
+              home: screen is Guide
+                  ? screen
+                  : Scaffold(
+                      body: SingleChildScrollView(
+                        padding: const EdgeInsets.all(16),
+                        child: screen,
+                      ),
+                    ),
+            ),
+          ),
+        );
+        await t.pumpAndSettle();
+        expect(t.takeException(), isNull);
+      }
+    });
+  }
   for (final width in [320.0, 800.0]) {
     testWidgets('Dashboard and editor at $width', (t) async {
       t.view.physicalSize = Size(width, 720);

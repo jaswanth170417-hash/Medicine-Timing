@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:timezone/data/latest.dart' as tz;
 
 import 'state/session.dart';
+import 'screens/guide.dart';
 import 'screens/account.dart';
 import 'screens/medicines.dart';
 import 'screens/timeline.dart';
@@ -27,12 +28,12 @@ class MedicineApp extends StatelessWidget {
     final theme = context.select<Session, String?>((s) => s.profile['theme']);
     ThemeData style(Brightness b) => ThemeData(
       colorScheme: ColorScheme.fromSeed(
-        seedColor: const Color(0xff1465ad),
+        seedColor: const Color(0xff2563eb),
         brightness: b,
       ),
       scaffoldBackgroundColor: b == Brightness.light
-          ? const Color(0xfff5f9fd)
-          : null,
+          ? const Color(0xfff8fafc)
+          : const Color(0xff0b192e),
       inputDecorationTheme: const InputDecorationTheme(
         filled: true,
         border: OutlineInputBorder(
@@ -46,7 +47,7 @@ class MedicineApp extends StatelessWidget {
       ),
       cardTheme: CardThemeData(
         elevation: 0,
-        color: b == Brightness.light ? Colors.white : const Color(0xff182a39),
+        color: b == Brightness.light ? Colors.white : const Color(0xff142d4e),
         margin: const EdgeInsets.symmetric(vertical: 6),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
@@ -68,7 +69,7 @@ class MedicineApp extends StatelessWidget {
     );
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Medicine-Timing',
+      title: 'MedTime',
       theme: style(Brightness.light),
       darkTheme: style(Brightness.dark),
       themeMode: theme == null
@@ -119,7 +120,7 @@ class _ShellState extends State<Shell> {
     }
     await s.run(() async {
       await s.sync();
-      if (page == 2) await s.past();
+      if (page == 2 || page == 3) await s.past();
     });
   }
 
@@ -127,20 +128,41 @@ class _ShellState extends State<Shell> {
   Widget build(BuildContext c) {
     final s = c.watch<Session>();
     if (!s.ready) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Splash();
     }
+    if (s.intro && !s.signed) return const Guide();
     if (!s.signed) page = 0;
-    const names = ['Today', 'Medicines', 'History', 'Profile'];
+    const names = ['Home', 'Medicines', 'Calendar', 'History', 'Profile'];
     const icons = [
       Icons.home_outlined,
       Icons.medication_outlined,
       Icons.calendar_month_outlined,
+      Icons.history_rounded,
       Icons.person_outline,
     ];
     return Scaffold(
       appBar: AppBar(
-        title: Text(s.signed ? names[page] : 'Medicine-Timing'),
+        title: Text(s.signed ? names[page] : 'MedTime'),
         actions: [
+          if (s.signed)
+            IconButton(
+              tooltip: 'Reminders',
+              icon: const Icon(Icons.notifications_outlined),
+              onPressed: () => Navigator.push(
+                c,
+                MaterialPageRoute(
+                  builder: (_) => Scaffold(
+                    appBar: AppBar(title: const Text('Reminders')),
+                    body: const SafeArea(
+                      child: SingleChildScrollView(
+                        padding: EdgeInsets.all(16),
+                        child: Timeline(false, alerts: true),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
           IconButton(
             onPressed: s.busy ? null : refresh,
             icon: const Icon(Icons.refresh),
@@ -177,6 +199,7 @@ class _ShellState extends State<Shell> {
                               ? const [
                                   Timeline(false),
                                   Medicines(),
+                                  Timeline(true, calendar: true),
                                   Timeline(true),
                                   Account(),
                                 ][page]
@@ -195,16 +218,21 @@ class _ShellState extends State<Shell> {
           ? null
           : NavigationBar(
               selectedIndex: page,
-              labelBehavior: MediaQuery.sizeOf(c).width < 360
+              labelBehavior: MediaQuery.sizeOf(c).width < 480
                   ? NavigationDestinationLabelBehavior.onlyShowSelected
                   : NavigationDestinationLabelBehavior.alwaysShow,
               onDestinationSelected: (i) {
                 if (s.busy) return;
                 setState(() => page = i);
-                if (i == 2) s.run(s.past);
+                if (i == 2 || i == 3) {
+                  s.selected = i == 2 ? s.today : null;
+                  s.filter = null;
+                  s.history = [];
+                  s.run(s.past);
+                }
               },
               destinations: [
-                for (int i = 0; i < 4; i++)
+                for (int i = 0; i < 5; i++)
                   NavigationDestination(icon: Icon(icons[i]), label: names[i]),
               ],
             ),

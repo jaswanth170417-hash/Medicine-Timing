@@ -9,6 +9,7 @@ typedef RowData = Map<String, dynamic>;
 const site = 'https://medicine-timing.onrender.com';
 
 class Api {
+  bool remember = true;
   final vault = const FlutterSecureStorage();
   final client = HttpClient()..connectionTimeout = const Duration(seconds: 20);
   final cookies = <String, String>{};
@@ -84,7 +85,9 @@ class Api {
         cookies[c.name] = c.value;
       }
     }
-    if (changed) await vault.write(key: 'session', value: jsonEncode(cookies));
+    if (changed && remember) {
+      await vault.write(key: 'session', value: jsonEncode(cookies));
+    }
     final code = response.statusCode;
     if (code == 429) throw 'Too many attempts. Please wait before retrying.';
     if (code >= 500) throw 'Service unavailable. Refresh before trying again.';

@@ -45,12 +45,14 @@ class MedTime(TestCase):
         change = {"expected":11, "units":4}
         self.assertEqual(self.send(refill,change).json()["remaining"],15)
         self.assertEqual(self.send(refill,change).status_code,409)
+        self.assertEqual(self.client.get(self.url+refill).json()["results"][0]["balance"],15)
         for route in ("calendar","dashboard","reports/weekly","reports/monthly","reports/daily","medications","reminders"):
             self.assertEqual(self.client.get(self.url+route+"/").status_code,200)
         self.assertEqual(self.client.get(self.url+"dashboard/").json()["counts"]["taken"],1)
         self.client.force_login(User.objects.create_user("another",email="another@example.org"))
         self.assertEqual(self.client.get(self.url+path).status_code,404)
         self.assertEqual(self.send(refill,change).status_code,404)
+        self.assertEqual(self.client.get(self.url+refill).status_code,404)
         self.assertEqual(self.client.get(self.url+"calendar/").json()["count"],0)
 
     def test_settings(self):

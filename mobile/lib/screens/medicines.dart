@@ -2,6 +2,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../state/session.dart';
+
+import 'package:intl/intl.dart';
+
+import '../widgets/insights.dart';
 import '../services/api.dart';
 import '../models/dose.dart';
 import '../widgets/editor.dart';
@@ -18,7 +22,7 @@ Future<void> medicine(BuildContext c, [RowData? existing]) async {
     {
       for (final key in ['name', 'category', 'dosage', 'frequency'])
         key: m[key] ?? '',
-      'food': m['food'] ?? 'none',
+      'food': food(m) == 'With food' ? 'with' : m['food'] ?? 'none',
       'start': m['start'] ?? day(s.today),
       'end': m['end'] ?? '',
       'recurrence': schedule['recurrence'] ?? 'daily',
@@ -30,11 +34,18 @@ Future<void> medicine(BuildContext c, [RowData? existing]) async {
       if (id == null) 'quantity': 0,
       'threshold': m['threshold'] ?? 0,
       'doctor': m['doctor'] ?? '',
-      'instructions': m['instructions'] ?? '',
+      'instructions': (m['instructions'] ?? '').toString().replaceFirst(
+        RegExp(r'^With food\. ?'),
+        '',
+      ),
       if (id != null) ...{'paused': m['paused'], 'archived': m['archived']},
     },
     (s, d, path) async {
       final payload = {...d};
+      if (d['food'] == 'with') {
+        payload['food'] = 'none';
+        payload['instructions'] = "With food. ${d['instructions']}".trim();
+      }
       if (d['recurrence'] != 'custom') payload['interval_days'] = 1;
       if (d['recurrence'] != 'weekly') payload['weekdays'] = [];
       await s.api.call(
@@ -72,7 +83,43 @@ class Medicines extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(m['name'], style: Theme.of(c).textTheme.titleLarge),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Portrait(m),
+                    title: Text(
+                      m['name'],
+                      style: Theme.of(c).textTheme.titleLarge,
+                    ),
+                    subtitle: Text("${m['category']} · ${food(m)}"),
+                    trailing: const Icon(Icons.expand_more),
+                    onTap: () => showDialog(
+                      context: c,
+                      builder: (context) => AlertDialog(
+                        title: Text(m['name']),
+                        content: SingleChildScrollView(
+                          child: Text(
+                            [
+                              m['dosage'],
+                              m['frequency'],
+                              food(m),
+                              m['start'],
+                              m['end'],
+                              m['doctor'],
+                              m['instructions'],
+                            ].where((v) => v != null && v != '').join('\n'),
+                          ),
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(context),
+                            child: const Text('Close'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (!m['archived'] && !m['paused'])
+                    Text("Active · Next: ${nextDose(s, m)}"),
                   Text("${m['dosage']} · ${m['frequency']}"),
                   Text(
                     m['archived']
@@ -83,6 +130,7 @@ class Medicines extends StatelessWidget {
                               .map((t) => t['time'].toString().substring(0, 5))
                               .join('  •  '),
                   ),
+                  StockMeter(m),
                   Chip(
                     avatar: Icon(
                       low(m) ? Icons.warning_amber : Icons.inventory_2_outlined,
@@ -96,6 +144,59 @@ class Medicines extends StatelessWidget {
                       TextButton(
                         onPressed: () => medicine(c, m),
                         child: const Text('Edit'),
+                      ),
+                      TextButton(
+                        onPressed: () async {
+                          final action = m['archived'] ? 'Restore' : 'Archive';
+                          if (await confirm(c, "$action ${m['name']}?")) {
+                            await s.run(() async {
+                              await s.api.call(
+                                "medications/${m['id']}/",
+                                method: 'PATCH',
+                                body: {'archived': !m['archived']},
+                              );
+                              await s.sync();
+                            });
+                          }
+                        },
+                        child: Text(m['archived'] ? 'Restore' : 'Archive'),
+                      ),
+                      TextButton(
+                        onPressed: () => s.run(() async {
+                          if (m['legacy'] == true) {
+                            throw 'Stock history needs the updated server. Your stock balance is still available.';
+                          }
+                          final logs = await s.api.list(
+                            "inventory/${m['id']}/add/",
+                          );
+                          if (c.mounted) {
+                            await showDialog(
+                              context: c,
+                              builder: (ctx) => AlertDialog(
+                                title: const Text('Stock history'),
+                                content: SingleChildScrollView(
+                                  child: Text(
+                                    logs.isEmpty
+                                        ? 'No refills recorded'
+                                        : logs
+                                              .map(
+                                                (r) =>
+                                                    "${DateFormat.yMMMd().format(DateTime.parse(r['created_at']).toLocal())} · ${r['reason']} · ${r['change']} units · ${r['balance']} left",
+                                              )
+                                              .join('\n\n'),
+                                  ),
+                                ),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () => Navigator.pop(ctx),
+                                    child: const Text('Close'),
+                                  ),
+                                ],
+                              ),
+                            );
+                          }
+                        }),
+                        child: const Text('Stock history'),
                       ),
                       TextButton(
                         onPressed: () async {

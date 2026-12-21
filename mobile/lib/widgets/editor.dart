@@ -8,6 +8,8 @@ import '../state/session.dart';
 import '../models/dose.dart';
 
 const labels = {
+  'remember': 'Remember me',
+  'confirm_password': 'Confirm password',
   'old_password': 'Current password',
   'current_password': 'Current password',
   'new_password1': 'New password',
@@ -30,7 +32,7 @@ const labels = {
   'doctor': 'Doctor (optional)',
 };
 const choices = {
-  'food': ['none', 'before', 'after'],
+  'food': ['none', 'before', 'after', 'with'],
   'recurrence': ['daily', 'weekly', 'custom', 'once'],
   'theme': ['light', 'dark'],
 };
@@ -44,6 +46,20 @@ Future<bool> edit(
   final s = context.read<Session>();
   final values = Map<String, dynamic>.from(fields);
   String? path;
+  int step = 0;
+  const groups = [
+    ['name', 'category', 'dosage', 'frequency'],
+    [
+      'food',
+      'start',
+      'end',
+      'recurrence',
+      'weekdays',
+      'interval_days',
+      'times',
+    ],
+    ['quantity', 'threshold', 'doctor', 'instructions', 'paused', 'archived'],
+  ];
   bool saving = false;
   final shown = <String>{};
   String error = '';
@@ -52,6 +68,19 @@ Future<bool> edit(
       builder: (context) => StatefulBuilder(
         builder: (context, set) {
           Future<void> submit() async {
+            if (photo && step < 2) {
+              if ((step == 0 ? groups.first : ['times']).any(
+                (k) => values[k].toString().trim().isEmpty,
+              )) {
+                set(() => error = 'Complete the required fields.');
+                return;
+              }
+              set(() {
+                step++;
+                error = '';
+              });
+              return;
+            }
             if (values['consent'] == false) {
               set(() => error = 'Read and accept the terms to register.');
               return;
@@ -66,6 +95,24 @@ Future<bool> edit(
             if (!context.mounted) return;
             if (ok) {
               Navigator.pop(context, true);
+              if (photo ||
+                  title == 'Mark taken' ||
+                  title == 'Add stock' ||
+                  title == 'Save profile') {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      photo
+                          ? 'Medicine saved'
+                          : title == 'Mark taken'
+                          ? 'Dose recorded'
+                          : title == 'Add stock'
+                          ? 'Stock updated'
+                          : 'Profile saved',
+                    ),
+                  ),
+                );
+              }
             } else {
               set(() {
                 error = s.error;
@@ -120,6 +167,7 @@ Future<bool> edit(
                               'none': 'No instruction',
                               'before': 'Before food',
                               'after': 'After food',
+                              'with': 'With food',
                               'weekly': 'Selected weekdays',
                               'custom': 'Every N days',
                             }[item] ??
@@ -226,16 +274,30 @@ Future<bool> edit(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
+                          if (photo) ...[
+                            Text(
+                              [
+                                '1 of 3 · Medicine',
+                                '2 of 3 · Schedule',
+                                '3 of 3 · Stock & notes',
+                              ][step],
+                              style: Theme.of(context).textTheme.titleLarge,
+                            ),
+                            const SizedBox(height: 12),
+                            LinearProgressIndicator(value: (step + 1) / 3),
+                            const SizedBox(height: 20),
+                          ],
                           for (final k in values.keys)
-                            if ((k != 'weekdays' ||
-                                    values['recurrence'] == 'weekly') &&
-                                (k != 'interval_days' ||
-                                    values['recurrence'] == 'custom'))
-                              Padding(
-                                key: ValueKey(k),
-                                padding: const EdgeInsets.only(bottom: 16),
-                                child: field(k),
-                              ),
+                            if (!photo || groups[step].contains(k))
+                              if ((k != 'weekdays' ||
+                                      values['recurrence'] == 'weekly') &&
+                                  (k != 'interval_days' ||
+                                      values['recurrence'] == 'custom'))
+                                Padding(
+                                  key: ValueKey(k),
+                                  padding: const EdgeInsets.only(bottom: 16),
+                                  child: field(k),
+                                ),
                           if (values.containsKey('consent'))
                             Wrap(
                               children: [
@@ -249,7 +311,7 @@ Future<bool> edit(
                                   ),
                               ],
                             ),
-                          if (photo)
+                          if (photo && step == 0)
                             OutlinedButton.icon(
                               icon: const Icon(Icons.photo_outlined),
                               label: Text(
@@ -278,8 +340,27 @@ Future<bool> edit(
                             ),
                           FilledButton(
                             onPressed: saving ? null : submit,
-                            child: Text(saving ? 'Please wait…' : title),
+                            child: Text(
+                              saving
+                                  ? 'Please wait…'
+                                  : photo
+                                  ? (step < 2 ? 'Continue' : 'Save medicine')
+                                  : title,
+                            ),
                           ),
+                          if (photo)
+                            TextButton(
+                              onPressed: saving
+                                  ? null
+                                  : () {
+                                      if (step > 0) {
+                                        set(() => step--);
+                                      } else {
+                                        Navigator.pop(context);
+                                      }
+                                    },
+                              child: Text(step > 0 ? 'Back' : 'Cancel'),
+                            ),
                         ],
                       ),
                     ),

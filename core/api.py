@@ -126,6 +126,7 @@ class MedicationData(serializers.ModelSerializer):
         return bool(item.photo)
 
     schedules = serializers.SerializerMethodField()
+    initial = serializers.IntegerField(source="inventory.initial", read_only=True)
     remaining = serializers.IntegerField(source="inventory.remaining", read_only=True)
     threshold = serializers.IntegerField(source="inventory.threshold", read_only=True)
 
@@ -136,7 +137,7 @@ class MedicationData(serializers.ModelSerializer):
     class Meta:
         model = Medicine
         fields = ("id","has_photo","name","category","dosage","frequency","food","start","end","doctor",
-                  "instructions","paused","archived","schedules","remaining","threshold")
+                  "instructions","paused","archived","schedules","initial","remaining","threshold")
 
 
 class Medications(APIView):
@@ -241,6 +242,11 @@ class Stock(APIView):
 
 
 class AddStock(APIView):
+    def get(self, request, pk):
+        stock = get_object_or_404(Inventory, medicine_id=pk, medicine__user=request.user)
+        return page(request, stock.history.exclude(reason="taken").order_by("-created_at", "id").values(
+            "created_at", "reason", "change", "balance"))
+
     @transaction.atomic
     def post(self, request, pk):
         values = body(request, {"units", "expected"})
@@ -277,7 +283,7 @@ class Settings(APIView):
         prefs = getattr(user, "preferences", None) or Preferences.objects.get_or_create(user=user)[0]
         channels = getattr(user, "channels", None) or ChannelPreference.objects.get_or_create(user=user)[0]
         return Response(dict(model_to_dict(profile,fields=["full_name","mobile","timezone","language"]),
-                             email=user.email,theme=prefs.theme,private_alerts=prefs.private_alerts,email_alerts=channels.email))
+                             has_photo=bool(profile.photo),email=user.email,theme=prefs.theme,private_alerts=prefs.private_alerts,email_alerts=channels.email))
 
     @transaction.atomic
     def patch(self,request):

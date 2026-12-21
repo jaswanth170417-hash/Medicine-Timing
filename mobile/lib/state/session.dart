@@ -8,6 +8,9 @@ import '../services/alerts.dart';
 class Session extends ChangeNotifier {
   final api = Api();
   final alerts = Alerts();
+  bool intro = false;
+  RowData week = {}, month = {};
+  String? filter;
   bool busy = false, ready = false, enabled = false;
   String error = '';
   RowData profile = {}, summary = {};
@@ -47,6 +50,9 @@ class Session extends ChangeNotifier {
     history = [];
     summary = {};
     selected = null;
+    filter = null;
+    week = {};
+    month = {};
     enabled = false;
     await api.clear();
     await alerts.enable(false);
@@ -56,6 +62,7 @@ class Session extends ChangeNotifier {
     await run(() async {
       await alerts.init();
       await api.restore();
+      intro = await api.vault.read(key: 'intro') == null && !api.signed;
       await api.init();
       if (api.signed) {
         await api.post('auth/refresh/', {});
@@ -76,13 +83,27 @@ class Session extends ChangeNotifier {
       api.list('medications/'),
       api.list('reminders/?start=$start&end=$end'),
       api.call('dashboard/'),
+      api.call('reports/weekly/'),
+      api.call('reports/monthly/'),
     ]);
     meds = data[0];
+    if (meds.any((m) => !m.containsKey('initial'))) {
+      final inventory = await api.list('inventory/');
+      final initial = {
+        for (final item in inventory) item['medicine_id']: item['initial'],
+      };
+      for (final m in meds) {
+        m['initial'] = initial[m['id']];
+        m['legacy'] = true;
+      }
+    }
     doses = (data[1] as List<RowData>)
         .where((d) => d['status'] != 'cancelled')
         .map((d) => Dose(d, zone))
         .toList();
     summary = data[2];
+    week = data[3];
+    month = data[4];
     profile = p;
     if (enabled) {
       try {

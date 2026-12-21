@@ -36,3 +36,7 @@ Set the profile time zone before adding schedules. Enter prescribed times in 24-
 ## Release checks
 
 Use a staging account and isolated database. Compare website and app after edits in both directions, including photo upload, weekly schedules, snoozing, taken/skipped doses, stock correction, refill and deletion. Test reset delivery, contact verification, sign-out, expired sessions, notification denial, reboot, offline recovery and daylight-saving changes on real devices. Check platform permissions, Play Data safety declarations, signing backups and notification timing before distribution. Do not use production medical records as fixtures.
+
+## MedTime redesign
+
+Deploy the accompanying core/api.py changes with this client for the optional profile photo flag, original stock quantity and member-only stock history. GET /api/v1/inventory/<medicine UUID>/add/ returns the newest refills and corrections first. No schema change is required. With food is stored as a prefix in the existing instructions field. Progress compares stock with initial quantity and caps at 100%. The chart uses recorded outcomes, excluding upcoming and pending doses. Monthly figures cover this month to date. The client keeps session cookies in memory only if Remember me is switched off.
