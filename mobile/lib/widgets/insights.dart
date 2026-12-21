@@ -1,3 +1,5 @@
+import 'daily_card.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -80,11 +82,25 @@ class _PortraitState extends State<Portrait> {
                 cacheWidth: 120,
               ),
             )
-          : Icon(
-              widget.data['id'] == null
-                  ? Icons.person
-                  : Icons.medication_outlined,
-              color: const Color(0xff2563eb),
+          : widget.data['id'] == null
+          ? Text(
+              (widget.data['full_name'] as String? ?? '')
+                      .trim()
+                      .characters
+                      .firstOrNull
+                      ?.toUpperCase() ??
+                  'M',
+              style: const TextStyle(
+                color: Color(0xff194eb0),
+                fontWeight: FontWeight.bold,
+                fontSize: 21,
+              ),
+            )
+          : CustomPaint(
+              size: const Size.square(48),
+              painter: MedicineArt(
+                (widget.data['category'] ?? '').toString().toLowerCase(),
+              ),
             ),
     ),
   );

@@ -31,6 +31,17 @@ class MedicineApp extends StatelessWidget {
         seedColor: const Color(0xff2563eb),
         brightness: b,
       ),
+      appBarTheme: AppBarTheme(
+        backgroundColor: b == Brightness.light
+            ? const Color(0xfff8fafc)
+            : const Color(0xff0b192e),
+        centerTitle: false,
+        titleTextStyle: TextStyle(
+          color: b == Brightness.light ? const Color(0xff102f52) : Colors.white,
+          fontSize: 23,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
       scaffoldBackgroundColor: b == Brightness.light
           ? const Color(0xfff8fafc)
           : const Color(0xff0b192e),
@@ -46,7 +57,8 @@ class MedicineApp extends StatelessWidget {
         ),
       ),
       cardTheme: CardThemeData(
-        elevation: 0,
+        elevation: 2,
+        shadowColor: const Color(0x25112f50),
         color: b == Brightness.light ? Colors.white : const Color(0xff142d4e),
         margin: const EdgeInsets.symmetric(vertical: 6),
         shape: RoundedRectangleBorder(
@@ -142,7 +154,7 @@ class _ShellState extends State<Shell> {
     ];
     return Scaffold(
       appBar: AppBar(
-        title: Text(s.signed ? names[page] : 'MedTime'),
+        title: Text(s.signed && page != 0 ? names[page] : 'MedTime'),
         actions: [
           if (s.signed)
             IconButton(

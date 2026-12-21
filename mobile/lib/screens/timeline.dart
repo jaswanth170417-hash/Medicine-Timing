@@ -1,3 +1,5 @@
+import '../widgets/daily_card.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -150,7 +152,8 @@ class Timeline extends StatelessWidget {
               ),
             ],
           ),
-        if (!alerts)
+        if (!past && !alerts) DailyCard(today, s.today),
+        if (past)
           Container(
             padding: const EdgeInsets.all(20),
             margin: const EdgeInsets.symmetric(vertical: 12),
@@ -207,7 +210,7 @@ class Timeline extends StatelessWidget {
             ),
           ),
         if (!past && !alerts)
-          OutlinedButton.icon(
+          FilledButton.icon(
             onPressed: () => medicine(c),
             icon: const Icon(Icons.add),
             label: const Text('Add medicine'),
@@ -239,18 +242,21 @@ class Timeline extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    "${DateFormat('d MMM · HH:mm').format(d.due)}   ${d.data['status']}",
-                    style: TextStyle(
-                      color: Theme.of(c).colorScheme.primary,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
+                  DoseStamp(d),
                   ListTile(
                     contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.medication_outlined),
-                    title: Text(d.label),
-                    subtitle: Text(food(meds[d.data['medicine_id']] ?? {})),
+                    leading: Portrait(
+                      meds[d.data['medicine_id']] ??
+                          {'id': d.data['medicine_id']},
+                    ),
+                    title: Text(
+                      d.data['medicine__name'],
+                      style: Theme.of(c).textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.bold),
+                    ),
+                    subtitle: Text(
+                      "${d.data['dosage']} · ${food(meds[d.data['medicine_id']] ?? {})}",
+                    ),
                   ),
                   if (!past && d.open && !d.due.isAfter(DateTime.now()))
                     Wrap(
@@ -311,10 +317,21 @@ class Timeline extends StatelessWidget {
                 subtitle: Text("Refill due · ${m['remaining']} left"),
               ),
             ),
-          Text('Coming up', style: Theme.of(c).textTheme.titleLarge),
+          if (s.doses.any(
+            (d) =>
+                d.open &&
+                d.due.isAfter(DateTime.now()) &&
+                day(d.due) != day(s.today),
+          ))
+            Text('Coming up', style: Theme.of(c).textTheme.titleLarge),
           for (final d
               in s.doses
-                  .where((d) => d.open && d.due.isAfter(DateTime.now()))
+                  .where(
+                    (d) =>
+                        d.open &&
+                        d.due.isAfter(DateTime.now()) &&
+                        day(d.due) != day(s.today),
+                  )
                   .take(3))
             ListTile(
               leading: const Icon(Icons.alarm),
