@@ -1,3 +1,4 @@
+import 'package:country_picker/country_picker.dart' show CountryService;
 import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -204,6 +205,12 @@ Future<bool> edit(
                 },
               );
             }
+            if (k == 'mobile') {
+              return _MobileField(
+                initial: '$value',
+                onChanged: (v) => values[k] = v,
+              );
+            }
             final secret = k.contains('password') || k == 'code';
             return TextFormField(
               key: ValueKey(k),
@@ -229,8 +236,6 @@ Future<bool> edit(
                     ? const Icon(Icons.lock_outline_rounded)
                     : k == 'email'
                     ? const Icon(Icons.mail_outline)
-                    : k == 'mobile'
-                    ? const Icon(Icons.phone_outlined)
                     : null,
                 suffixIcon: k.contains('password')
                     ? IconButton(
@@ -275,6 +280,38 @@ Future<bool> edit(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
+                          if (title == 'Sign in' ||
+                              title == 'Create account') ...[
+                            Center(
+                              child: Image.asset(
+                                'assets/brand.png',
+                                width: 84,
+                                height: 84,
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            Text(
+                              title == 'Sign in'
+                                  ? 'Welcome back'
+                                  : 'Create your profile',
+                              textAlign: TextAlign.center,
+                              style: Theme.of(context).textTheme.headlineSmall
+                                  ?.copyWith(fontWeight: FontWeight.bold),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              title == 'Sign in'
+                                  ? 'Use your Medicine-Timing website account.'
+                                  : 'Use the same account on your phone and the website.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(height: 26),
+                          ],
                           if (photo) ...[
                             Text(
                               [
@@ -395,3 +432,115 @@ Future<bool> confirm(BuildContext context, String message) async =>
       ),
     ) ??
     false;
+
+class _MobileField extends StatefulWidget {
+  const _MobileField({required this.initial, required this.onChanged});
+  final String initial;
+  final ValueChanged<String> onChanged;
+  @override
+  State<_MobileField> createState() => _MobileFieldState();
+}
+
+class _MobileFieldState extends State<_MobileField> {
+  late final controller = TextEditingController(text: widget.initial);
+  final countries = CountryService().getAll();
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> pick() async {
+    var query = '';
+    final code = await showDialog<String>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, update) {
+          final results = countries
+              .where(
+                (c) =>
+                    c.name.toLowerCase().contains(query) ||
+                    c.countryCode.toLowerCase() == query ||
+                    ('+${c.phoneCode}').contains(query),
+              )
+              .toList();
+          return Dialog(
+            child: SizedBox(
+              width: 420,
+              height: 480,
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: TextField(
+                      decoration: const InputDecoration(
+                        labelText: 'Country or code',
+                        prefixIcon: Icon(Icons.search),
+                      ),
+                      onChanged: (v) =>
+                          update(() => query = v.trim().toLowerCase()),
+                    ),
+                  ),
+                  Expanded(
+                    child: results.isEmpty
+                        ? const Center(child: Text('No country found'))
+                        : ListView.builder(
+                            itemCount: results.length,
+                            itemBuilder: (_, i) {
+                              final country = results[i];
+                              return ListTile(
+                                title: Text(country.name),
+                                trailing: Text('+${country.phoneCode}'),
+                                onTap: () =>
+                                    Navigator.pop(ctx, country.phoneCode),
+                              );
+                            },
+                          ),
+                  ),
+                  TextButton(
+                    onPressed: () => Navigator.pop(ctx),
+                    child: const Text('Cancel'),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+    if (code == null || !mounted) return;
+    var number = controller.text.trim();
+    if (number.startsWith('+')) {
+      final codes =
+          countries
+              .map((c) => c.phoneCode)
+              .where((v) => number.startsWith('+$v'))
+              .toList()
+            ..sort((a, b) => b.length.compareTo(a.length));
+      if (codes.isNotEmpty) {
+        number = number.substring(codes.first.length + 1).trim();
+      }
+    }
+    controller.text = '+$code $number';
+    controller.selection = TextSelection.collapsed(
+      offset: controller.text.length,
+    );
+    widget.onChanged(controller.text.trim());
+  }
+
+  @override
+  Widget build(BuildContext context) => TextFormField(
+    controller: controller,
+    keyboardType: TextInputType.phone,
+    onChanged: (v) => widget.onChanged(v.trim()),
+    decoration: InputDecoration(
+      labelText: 'Mobile number',
+      hintText: '+91 9876543210',
+      prefixIcon: TextButton.icon(
+        onPressed: pick,
+        icon: const Icon(Icons.public),
+        label: const Text('Code'),
+      ),
+    ),
+  );
+}

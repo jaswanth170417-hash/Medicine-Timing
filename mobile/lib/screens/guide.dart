@@ -1,3 +1,5 @@
+import 'account.dart';
+
 import 'package:url_launcher/url_launcher.dart';
 
 import '../services/api.dart';
@@ -40,9 +42,6 @@ class Guide extends StatelessWidget {
     final s = context.watch<Session>();
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    void proceed() => s.run(() async {
-      s.intro = false;
-    });
     Widget heading(String title) => Padding(
       padding: const EdgeInsets.only(top: 24, bottom: 8),
       child: Text(
@@ -90,46 +89,72 @@ class Guide extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(
-                          Icons.alarm_rounded,
-                          color: Color(0xff69edd4),
-                          size: 34,
-                        ),
-                        const SizedBox(height: 18),
                         Text(
-                          'Never miss your medication.',
+                          'Your day, on schedule.',
                           style: theme.textTheme.headlineMedium?.copyWith(
                             color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                            height: 1.1,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.6,
                           ),
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 8),
                         const Text(
-                          'See your next dose, upcoming visits and refill reminders in one place.',
+                          'Keep track of doses, visits and refills in one place.',
                           style: TextStyle(
-                            color: Colors.white,
-                            height: 1.5,
+                            color: Color(0xffdeeaff),
+                            height: 1.4,
                             fontSize: 16,
                           ),
                         ),
                         const SizedBox(height: 20),
-                        FilledButton.icon(
-                          style: FilledButton.styleFrom(
-                            backgroundColor: const Color(0xff69edd4),
-                            foregroundColor: const Color(0xff081d45),
+                        Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: const Color(0x22ffffff),
+                            borderRadius: BorderRadius.circular(16),
                           ),
-                          onPressed: s.busy ? null : proceed,
-                          icon: const Icon(Icons.arrow_forward_rounded),
-                          label: const Text('Get started'),
+                          child: const Row(
+                            children: [
+                              Icon(
+                                Icons.alarm_rounded,
+                                color: Color(0xff69edd4),
+                                size: 28,
+                              ),
+                              SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Sample reminder',
+                                      style: TextStyle(
+                                        color: Color(0xffdeeaff),
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                    Text(
+                                      '8:00 AM  ·  Morning dose',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 16,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     ),
                   ),
-                  TextButton(
-                    onPressed: s.busy ? null : proceed,
-                    child: const Text('Already a member? Sign in'),
-                  ),
+                  const SizedBox(height: 20),
+                  if (s.busy) const LinearProgressIndicator(),
+                  if (s.error.isNotEmpty)
+                    Text(s.error, style: TextStyle(color: colors.error)),
+                  AbsorbPointer(absorbing: s.busy, child: const Welcome()),
+                  const Divider(),
                   heading('Your daily routine'),
                   for (final feature in const [
                     (

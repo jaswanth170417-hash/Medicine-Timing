@@ -162,8 +162,10 @@ class _ShellState extends State<Shell> {
     if (!s.ready) {
       return const Splash();
     }
-    if (s.intro && !s.signed) return const Guide();
-    if (!s.signed) page = 0;
+    if (!s.signed) {
+      page = 0;
+      return const Guide();
+    }
     const names = ['Home', 'Medicines', 'Calendar', 'History', 'Profile'];
     const selectedIcons = [
       Icons.home_rounded,
@@ -241,15 +243,13 @@ class _ShellState extends State<Shell> {
                       Center(
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: 680),
-                          child: s.signed
-                              ? const [
-                                  Timeline(false),
-                                  Medicines(),
-                                  Timeline(true, calendar: true),
-                                  Timeline(true),
-                                  Account(),
-                                ][page]
-                              : const Welcome(),
+                          child: const [
+                            Timeline(false),
+                            Medicines(),
+                            Timeline(true, calendar: true),
+                            Timeline(true),
+                            Account(),
+                          ][page],
                         ),
                       ),
                     ],

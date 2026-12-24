@@ -8,7 +8,6 @@ import '../services/alerts.dart';
 class Session extends ChangeNotifier {
   final api = Api();
   final alerts = Alerts();
-  bool intro = false;
   RowData week = {}, month = {};
   String? filter, localTheme;
   bool busy = false, ready = false, enabled = false;
@@ -63,7 +62,6 @@ class Session extends ChangeNotifier {
       await alerts.init();
       localTheme = await api.vault.read(key: 'appearance');
       await api.restore();
-      if (!ready) intro = !api.signed;
       await api.init();
       if (api.signed) {
         await api.post('auth/refresh/', {});

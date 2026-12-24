@@ -53,35 +53,6 @@ class Welcome extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: 24),
-        Center(
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(28),
-            child: Image.asset(
-              'assets/brand.png',
-              width: 142,
-              height: 142,
-              semanticLabel: 'Medicine-Timing',
-            ),
-          ),
-        ),
-        const SizedBox(height: 24),
-        Text(
-          'Welcome back',
-          textAlign: TextAlign.center,
-          style: Theme.of(c).textTheme.headlineMedium
-              ?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.7),
-        ),
-        const SizedBox(height: 10),
-        Text(
-          'Sign in with your website account to see your schedule and refill reminders.',
-          textAlign: TextAlign.center,
-          style: Theme.of(c).textTheme.bodyLarge?.copyWith(
-            height: 1.5,
-            color: Theme.of(c).colorScheme.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(height: 28),
         for (final register in [false, true])
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
@@ -181,12 +152,6 @@ class Welcome extends StatelessWidget {
             }
           },
           child: const Text('Forgot password?'),
-        ),
-        TextButton(
-          onPressed: () => s.run(() async {
-            s.intro = true;
-          }),
-          child: const Text('About Medicine-Timing'),
         ),
       ],
     );
