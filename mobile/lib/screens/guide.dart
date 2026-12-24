@@ -1,3 +1,6 @@
+import 'package:url_launcher/url_launcher.dart';
+
+import '../services/api.dart';
 import '../widgets/appearance.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -13,7 +16,8 @@ class Splash extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          ClipOval(
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
             child: Image.asset(
               'assets/brand.png',
               width: 200,
@@ -29,152 +33,193 @@ class Splash extends StatelessWidget {
   );
 }
 
-class Guide extends StatefulWidget {
+class Guide extends StatelessWidget {
   const Guide({super.key});
   @override
-  State<Guide> createState() => _GuideState();
-}
-
-class _GuideState extends State<Guide> {
-  final pages = PageController();
-  int index = 0;
-  @override
-  void dispose() {
-    pages.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final s = context.read<Session>();
-    Future<void> finish() async {
-      await s.api.vault.write(key: 'intro', value: 'done');
-      if (mounted) {
-        await s.run(() async {
-          s.intro = false;
-        });
-      }
-    }
-
+    final s = context.watch<Session>();
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    void proceed() => s.run(() async {
+      s.intro = false;
+    });
+    Widget heading(String title) => Padding(
+      padding: const EdgeInsets.only(top: 24, bottom: 8),
+      child: Text(
+        title,
+        style: theme.textTheme.titleLarge?.copyWith(
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+    );
     return Scaffold(
       appBar: AppBar(
+        leading: Padding(
+          padding: const EdgeInsets.all(10),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: Image.asset('assets/brand.png'),
+          ),
+        ),
+        titleSpacing: 0,
         title: const FittedBox(
           fit: BoxFit.scaleDown,
           child: Text('Medicine-Timing'),
         ),
-        actions: [
-          const AppearanceButton(),
-          TextButton(onPressed: finish, child: const Text('Skip')),
-        ],
+        actions: const [AppearanceButton()],
       ),
       body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: PageView.builder(
-                controller: pages,
-                itemCount: 3,
-                onPageChanged: (v) => setState(() => index = v),
-                itemBuilder: (c, i) => Center(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(28),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(18, 12, 18, 32),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(22),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(24),
+                      gradient: const LinearGradient(
+                        colors: [Color(0xff141354), Color(0xff164593)],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                    ),
                     child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            const CircleAvatar(
-                              radius: 100,
-                              backgroundColor: Color(0xffeff6ff),
-                            ),
-                            Icon(
-                              [
-                                Icons.alarm_rounded,
-                                Icons.calendar_month_rounded,
-                                Icons.medication_rounded,
-                              ][i],
-                              size: 108,
-                              color: const Color(0xff2563eb),
-                            ),
-                            Positioned(
-                              right: 16,
-                              bottom: 26,
-                              child: CircleAvatar(
-                                radius: 24,
-                                backgroundColor: const Color(0xff15803d),
-                                child: Icon(
-                                  [
-                                    Icons.notifications_active,
-                                    Icons.done,
-                                    Icons.add,
-                                  ][i],
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ),
-                          ],
+                        const Icon(
+                          Icons.alarm_rounded,
+                          color: Color(0xff69edd4),
+                          size: 34,
                         ),
-                        const SizedBox(height: 36),
+                        const SizedBox(height: 18),
                         Text(
-                          [
-                            'Never miss your medicine',
-                            'Track your medication',
-                            'Stay ahead of refills',
-                          ][i],
-                          textAlign: TextAlign.center,
-                          style: Theme.of(c).textTheme.headlineMedium
-                              ?.copyWith(fontWeight: FontWeight.bold),
+                          'Never miss your medication.',
+                          style: theme.textTheme.headlineMedium?.copyWith(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            height: 1.1,
+                          ),
                         ),
                         const SizedBox(height: 12),
-                        Text(
-                          [
-                            'Set reminders for each scheduled dose.',
-                            'Review taken, skipped and missed doses.',
-                            'Get a warning when supplies run low.',
-                          ][i],
-                          textAlign: TextAlign.center,
-                          style: Theme.of(c).textTheme.titleMedium,
+                        const Text(
+                          'See your next dose, upcoming visits and refill reminders in one place.',
+                          style: TextStyle(
+                            color: Colors.white,
+                            height: 1.5,
+                            fontSize: 16,
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: const Color(0xff69edd4),
+                            foregroundColor: const Color(0xff081d45),
+                          ),
+                          onPressed: s.busy ? null : proceed,
+                          icon: const Icon(Icons.arrow_forward_rounded),
+                          label: const Text('Get started'),
                         ),
                       ],
                     ),
                   ),
-                ),
-              ),
-            ),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                for (int i = 0; i < 3; i++)
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    width: i == index ? 24 : 8,
-                    height: 8,
-                    margin: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      color: i == index
-                          ? const Color(0xff2563eb)
-                          : Colors.blueGrey.shade300,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
+                  TextButton(
+                    onPressed: s.busy ? null : proceed,
+                    child: const Text('Already a member? Sign in'),
                   ),
-              ],
-            ),
-            Padding(
-              padding: const EdgeInsets.all(24),
-              child: SizedBox(
-                width: 420,
-                child: FilledButton(
-                  onPressed: index == 2
-                      ? finish
-                      : () => pages.nextPage(
-                          duration: const Duration(milliseconds: 260),
-                          curve: Curves.easeOut,
+                  heading('Your daily routine'),
+                  for (final feature in const [
+                    (
+                      Icons.medication_outlined,
+                      'Medicine reminders',
+                      'Set dose times and track what you took.',
+                    ),
+                    (
+                      Icons.calendar_month_outlined,
+                      'Doctor appointments',
+                      'Save visits you booked with your clinic.',
+                    ),
+                    (
+                      Icons.inventory_2_outlined,
+                      'Refill reminders',
+                      'See when your supply is running low.',
+                    ),
+                    (
+                      Icons.bar_chart_rounded,
+                      'Reports and history',
+                      'Review your weekly and monthly activity.',
+                    ),
+                  ])
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: CircleAvatar(
+                        backgroundColor: colors.primaryContainer,
+                        foregroundColor: colors.onPrimaryContainer,
+                        child: Icon(feature.$1),
+                      ),
+                      title: Text(feature.$2),
+                      subtitle: Text(feature.$3),
+                    ),
+                  heading('How it works'),
+                  const Text(
+                    '1. Create an account or sign in.\n2. Add your medicines and schedule.\n3. Enable reminders and review your day.',
+                    style: TextStyle(height: 1.8),
+                  ),
+                  heading('About Medicine-Timing'),
+                  const Text(
+                    'A personal organizer for the care plan you already follow. It does not provide medical advice.',
+                  ),
+                  heading('Common questions'),
+                  for (final q in const [
+                    (
+                      'Can I use my website account?',
+                      'Yes. Sign in with the same member email and password.',
+                    ),
+                    (
+                      'Can I book appointments?',
+                      'Book with your clinic first, then add the visit to your calendar.',
+                    ),
+                    (
+                      'How do I get reminders?',
+                      'Enable reminders in the app and allow notifications in Android settings.',
+                    ),
+                  ])
+                    ExpansionTile(
+                      tilePadding: EdgeInsets.zero,
+                      title: Text(q.$1),
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 16),
+                          child: Text(q.$2),
                         ),
-                  child: Text(index == 2 ? 'Get started' : 'Continue'),
-                ),
+                      ],
+                    ),
+                  const SizedBox(height: 18),
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      final opened = await launchUrl(
+                        Uri.parse('$site/#contact'),
+                      );
+                      if (!opened && context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Open the website and select Contact.',
+                            ),
+                          ),
+                        );
+                      }
+                    },
+                    icon: const Icon(Icons.support_agent_rounded),
+                    label: const Text('Contact support'),
+                  ),
+                ],
               ),
             ),
-          ],
+          ),
         ),
       ),
     );

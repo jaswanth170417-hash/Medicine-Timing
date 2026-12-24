@@ -63,7 +63,7 @@ class Session extends ChangeNotifier {
       await alerts.init();
       localTheme = await api.vault.read(key: 'appearance');
       await api.restore();
-      intro = await api.vault.read(key: 'intro') == null && !api.signed;
+      if (!ready) intro = !api.signed;
       await api.init();
       if (api.signed) {
         await api.post('auth/refresh/', {});

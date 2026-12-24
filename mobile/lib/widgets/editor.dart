@@ -116,6 +116,7 @@ Future<bool> edit(
             } else {
               set(() {
                 error = s.error;
+                s.error = '';
                 saving = false;
               });
             }

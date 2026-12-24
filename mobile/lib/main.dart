@@ -183,7 +183,10 @@ class _ShellState extends State<Shell> {
       appBar: AppBar(
         leading: Padding(
           padding: const EdgeInsets.all(9),
-          child: ClipOval(child: Image.asset('assets/emblem.png')),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: Image.asset('assets/emblem.png'),
+          ),
         ),
         titleSpacing: 0,
         title: FittedBox(

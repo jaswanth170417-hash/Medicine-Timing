@@ -109,7 +109,13 @@ class Api {
       throw 'Check your entries and try again.';
     }
     if (code == 403 && path == 'auth/login/') {
-      throw 'Sign in failed. Use your Medicine-Timing member email and password. Demo accounts work only in the demo app.';
+      final detail = response.headers.contentType?.subType == 'json'
+          ? jsonDecode(utf8.decode(bytes.takeBytes()))
+          : null;
+      if (detail is Map && detail['detail'] == 'Invalid member credentials.') {
+        throw 'Check your member email and password. If you forgot your password, go back and select Forgot password.';
+      }
+      throw 'The server could not verify this sign-in request. Please try again.';
     }
     if (code == 403) {
       await clear();

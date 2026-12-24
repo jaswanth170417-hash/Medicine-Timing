@@ -181,6 +181,12 @@ class Welcome extends StatelessWidget {
           },
           child: const Text('Forgot password?'),
         ),
+        TextButton(
+          onPressed: () => s.run(() async {
+            s.intro = true;
+          }),
+          child: const Text('About Medicine-Timing'),
+        ),
       ],
     );
   }
