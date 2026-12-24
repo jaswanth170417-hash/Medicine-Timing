@@ -1,11 +1,18 @@
 {{ form.non_field_errors }}
+{% if form.times and form.category %}
+<p class="dose-required">Fields marked * are required.</p>
+<datalist id="medicine-types">{% for type in form.medicine_types %}<option value="{{ type }}"></option>{% endfor %}</datalist>
+<datalist id="medicine-frequencies">{% for frequency in form.frequencies %}<option value="{{ frequency }}"></option>{% endfor %}</datalist>
+{% endif %}
 {% for field in form %}
 {% if field.is_hidden %}{{ field }}{% else %}
 <div class="form-field{% if field.errors %} has-errors{% endif %}">
 {% if field.field.widget.input_type == "checkbox" and not field.field.widget.allow_multiple_selected %}
 <div class="checkbox-field">{{ field }}{{ field.label_tag }}</div>
 {% else %}
-{{ field.label_tag }}
+{% if form.times and form.category %}
+<label for="{{ field.id_for_label }}">{% if field.name == 'times' %}{% include 'components/icon.html' with name='clock-3' only %} {% elif field.name == 'name' %}{% include 'components/icon.html' with name='pill' only %} {% elif field.name == 'start' or field.name == 'end' %}{% include 'components/icon.html' with name='calendar-days' only %} {% endif %}{{ field.label }}{% if field.field.required %} *{% endif %}</label>
+{% else %}{{ field.label_tag }}{% endif %}
 {% if field.field.widget.input_type == "password" %}
 <div class="password-field">{{ field }}<button class="quiet" type="button" data-password-toggle aria-controls="{{ field.id_for_label }}" hidden>Show password</button></div>
 {% else %}{{ field }}{% endif %}

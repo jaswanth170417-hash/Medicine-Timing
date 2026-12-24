@@ -231,3 +231,71 @@ form.removeAttribute("aria-busy");
 form.querySelector("[data-submit-status]")?.remove();
 });
 });
+
+function setupDoseTimes(source) {
+  const probe = document.createElement('input');
+  probe.type = 'time';
+  if (probe.type !== 'time') return;
+  const initial = source.value.split(',').map(t => t.trim());
+  if (source.value && initial.some(t => !/^([01]\d|2[0-3]):[0-5]\d$/.test(t))) return;
+  const slots = document.createElement('datalist');
+  slots.id = 'reminder-slots';
+  for (let hour = 0; hour < 24; hour++) {
+    for (const minute of ['00', '30']) {
+      const option = document.createElement('option');
+      option.value = String(hour).padStart(2, '0') + ':' + minute;
+      slots.append(option);
+    }
+  }
+  probe.setAttribute('list', slots.id);
+  source.after(slots);
+  const rows = document.createElement('div');
+  const add = document.createElement('button');
+  add.type = 'button';
+  add.className = 'button outline';
+  add.textContent = '+ Add time';
+  const id = source.id;
+  source.removeAttribute('id');
+  source.type = 'hidden';
+  source.after(rows, add);
+  const help = document.getElementById(id + '_helptext');
+  if (help) help.textContent = 'Choose a time for each reminder. You can add up to 24.';
+  function sync() {
+    const inputs = [...rows.querySelectorAll('input')];
+    const seen = new Set();
+    inputs.forEach((input, index) => {
+      input.id = index ? id + '-' + index : id;
+      input.setAttribute('aria-label', 'Reminder time ' + (index + 1));
+      input.setCustomValidity(seen.has(input.value) ? 'Choose a different time.' : '');
+      if (input.value) seen.add(input.value);
+      input.nextElementSibling.hidden = inputs.length === 1;
+    });
+    source.value = inputs.map(input => input.value).join(', ');
+    add.disabled = inputs.length >= 24;
+  }
+  function append(value) {
+    const row = document.createElement('div');
+    row.className = 'dose-time-row';
+    const input = probe.cloneNode();
+    input.required = true;
+    input.value = value;
+    input.addEventListener('input', sync);
+    input.addEventListener('change', sync);
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'quiet';
+    remove.textContent = 'Remove';
+    remove.addEventListener('click', () => { row.remove(); sync(); add.focus(); });
+    row.append(input, remove);
+    rows.append(row);
+    return input;
+  }
+  initial.forEach(append);
+  sync();
+  add.addEventListener('click', () => {
+    const input = append('');
+    sync();
+    input.focus();
+  });
+}
+document.querySelectorAll('form.structured-form input#id_times').forEach(setupDoseTimes);

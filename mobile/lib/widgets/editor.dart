@@ -19,7 +19,7 @@ const labels = {
   'consent': 'I agree to the Privacy Policy and Terms',
   'private_alerts': 'Hide alert details',
   'email_alerts': 'Email alerts',
-  'times': 'Times (24-hour, comma separated)',
+  'times': 'Reminder times',
   'threshold': 'Low stock at',
   'quantity': 'Initial units',
   'units': 'Units',
@@ -48,6 +48,7 @@ Future<bool> edit(
   final values = Map<String, dynamic>.from(fields);
   String? path;
   int step = 0;
+  final selectionRevision = <String, int>{};
   const groups = [
     ['name', 'category', 'dosage', 'frequency'],
     [
@@ -70,16 +71,38 @@ Future<bool> edit(
         builder: (context, set) {
           Future<void> submit() async {
             if (photo && step < 2) {
+              if (step == 1 &&
+                  values['recurrence'] == 'weekly' &&
+                  values['weekdays'].isEmpty) {
+                set(() => error = 'Select at least one weekday.');
+                return;
+              }
+              final interval =
+                  int.tryParse(values['interval_days'].toString()) ?? 0;
+              if (step == 1 &&
+                  values['recurrence'] == 'custom' &&
+                  (interval < 1 || interval > 365)) {
+                set(() => error = 'Enter an interval of 1 to 365 days.');
+                return;
+              }
               if ((step == 0 ? groups.first : ['times']).any(
                 (k) => values[k].toString().trim().isEmpty,
               )) {
-                set(() => error = 'Complete the required fields.');
+                set(
+                  () => error = step == 1
+                      ? 'Add at least one reminder time.'
+                      : 'Fill in the fields marked *.',
+                );
                 return;
               }
               set(() {
                 step++;
                 error = '';
               });
+              return;
+            }
+            if (photo && values['threshold'].toString().trim().isEmpty) {
+              set(() => error = 'Enter the low-stock threshold, or 0.');
               return;
             }
             if (values['consent'] == false) {
@@ -125,9 +148,159 @@ Future<bool> edit(
 
           Widget field(String k) {
             final value = values[k];
-            final name =
+            final label =
                 labels[k] ??
                 (k[0].toUpperCase() + k.substring(1).replaceAll('_', ' '));
+            final requiredField =
+                photo &&
+                (groups.first.contains(k) ||
+                    {'times', 'start', 'recurrence', 'threshold'}.contains(k) ||
+                    k == 'interval_days' && values['recurrence'] == 'custom');
+            final name = requiredField ? '$label *' : label;
+            const icons = {
+              'name': Icons.medication_outlined,
+              'category': Icons.category_outlined,
+              'dosage': Icons.science_outlined,
+              'frequency': Icons.repeat_rounded,
+              'threshold': Icons.inventory_2_outlined,
+              'doctor': Icons.person_outline,
+              'instructions': Icons.notes_rounded,
+              'quantity': Icons.add_box_outlined,
+            };
+            if (k == 'times') {
+              final times = value
+                  .toString()
+                  .split(',')
+                  .map((v) => v.trim())
+                  .where((v) => v.isNotEmpty)
+                  .toList();
+              void saveTimes() => set(() {
+                times.sort();
+                values[k] = times.join(', ');
+                error = '';
+              });
+              final slots = List.generate(
+                48,
+                (i) => [
+                  (i ~/ 2),
+                  i % 2 * 30,
+                ].map((v) => v.toString().padLeft(2, '0')).join(':'),
+              );
+              void addTime(String time, String? old) {
+                if (times.contains(time) && time != old) {
+                  set(() => error = 'That time is already on the schedule.');
+                  return;
+                }
+                times.remove(old);
+                times.add(time);
+                saveTimes();
+              }
+
+              Future<void> choose([String? old]) async {
+                final parts = old?.split(':');
+                final picked = await showTimePicker(
+                  context: context,
+                  initialTime: parts == null
+                      ? TimeOfDay.now()
+                      : TimeOfDay(
+                          hour: int.parse(parts.first),
+                          minute: int.parse(parts.last),
+                        ),
+                );
+                if (picked == null || !context.mounted) return;
+                final time = [
+                  picked.hour,
+                  picked.minute,
+                ].map((v) => v.toString().padLeft(2, '0')).join(':');
+                addTime(time, old);
+              }
+
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(name, style: Theme.of(context).textTheme.titleMedium),
+                  Text(s.profile['timezone'] ?? 'Local time'),
+                  for (final t in times)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.schedule_rounded),
+                      title: Text(t),
+                      onTap: () => choose(t),
+                      trailing: IconButton(
+                        tooltip: 'Remove $t',
+                        onPressed: () {
+                          times.remove(t);
+                          saveTimes();
+                        },
+                        icon: const Icon(Icons.remove_circle_outline),
+                      ),
+                    ),
+                  if (times.length < 24)
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: () => choose(),
+                            icon: const Icon(Icons.more_time_rounded),
+                            label: const Text('Add time'),
+                          ),
+                        ),
+                        PopupMenuButton<String>(
+                          tooltip: 'Choose a half-hour time',
+                          icon: const Icon(Icons.expand_more_rounded),
+                          onSelected: (v) => addTime(v, null),
+                          itemBuilder: (_) => [
+                            for (int i = 0; i < 48; i++)
+                              PopupMenuItem(
+                                value: slots[i],
+                                child: Text(slots[i]),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                ],
+              );
+            }
+            if (photo && (k == 'category' || k == 'frequency')) {
+              final options = k == 'category'
+                  ? [
+                      'Tablet',
+                      'Capsule',
+                      'Liquid',
+                      'Injection',
+                      'Drops',
+                      'Inhaler',
+                      'Cream',
+                    ]
+                  : [
+                      'Once daily',
+                      'Twice daily',
+                      'Three times daily',
+                      'Weekly',
+                    ];
+              return TextFormField(
+                key: ValueKey('$k-${selectionRevision[k]}'),
+                initialValue: value,
+                decoration: InputDecoration(
+                  labelText: name,
+                  prefixIcon: Icon(icons[k]),
+                  suffixIcon: PopupMenuButton<String>(
+                    tooltip: 'Choose $label',
+                    icon: const Icon(Icons.expand_more),
+                    itemBuilder: (_) => [
+                      for (final v in options)
+                        PopupMenuItem(value: v, child: Text(v)),
+                    ],
+                    onSelected: (v) => set(() {
+                      values[k] = v;
+                      selectionRevision[k] = (selectionRevision[k] ?? 0) + 1;
+                    }),
+                  ),
+                ),
+                onChanged: (v) => values[k] = v.trim(),
+              );
+            }
             if (value is bool) {
               return SwitchListTile(
                 contentPadding: EdgeInsets.zero,
@@ -236,6 +409,8 @@ Future<bool> edit(
                     ? const Icon(Icons.lock_outline_rounded)
                     : k == 'email'
                     ? const Icon(Icons.mail_outline)
+                    : icons.containsKey(k)
+                    ? Icon(icons[k])
                     : null,
                 suffixIcon: k.contains('password')
                     ? IconButton(
@@ -259,8 +434,6 @@ Future<bool> edit(
                 helperMaxLines: 3,
                 helperText: k == 'current_password'
                     ? 'Required only when changing email or phone'
-                    : k == 'times'
-                    ? 'Example 08:00, 20:30 · ${s.profile["timezone"]}'
                     : null,
               ),
               onChanged: (v) => values[k] = secret ? v : v.trim(),
@@ -322,6 +495,7 @@ Future<bool> edit(
                               style: Theme.of(context).textTheme.titleLarge,
                             ),
                             const SizedBox(height: 12),
+                            const Text('* Required'),
                             LinearProgressIndicator(value: (step + 1) / 3),
                             const SizedBox(height: 20),
                           ],

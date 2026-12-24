@@ -17,6 +17,8 @@ from reminders.models import Reminder
 from reminders.services import ACTIVE, low_stock, materialize
 
 class MedicineForm(forms.ModelForm):
+    medicine_types = ("Tablet", "Capsule", "Liquid", "Injection", "Drops", "Inhaler", "Cream")
+    frequencies = ("Once daily", "Twice daily", "Three times daily", "Weekly")
     upload = PhotoField(required=False, label="Medicine photograph")
     times = forms.CharField(label="Reminder times", help_text="Enter 24-hour times separated by commas, for example 08:00, 20:30.")
     recurrence = forms.ChoiceField(choices=Schedule._meta.get_field("recurrence").choices)
@@ -32,6 +34,10 @@ class MedicineForm(forms.ModelForm):
         fields = ["name","upload","category","dosage","frequency","food","start","end","times","recurrence","weekdays","interval_days",
                   "quantity","threshold","doctor","instructions"]
         widgets = {name: forms.DateInput(attrs={"type":"date"}, format="%Y-%m-%d") for name in ("start","end")}
+
+        labels = {"category": "Medicine type", "frequency": "Frequency as prescribed"}
+        widgets.update(category=forms.TextInput(attrs={"list": "medicine-types"}),
+                       frequency=forms.TextInput(attrs={"list": "medicine-frequencies"}))
 
     def clean_times(self):
         values = [piece.strip() for piece in self.cleaned_data["times"].split(",")]

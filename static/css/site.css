@@ -6,3 +6,10 @@
 .android-download a{display:inline-flex;align-items:center;gap:.55rem;min-height:44px;color:var(--accent);font-weight:700}
 .android-download a:hover{text-decoration:underline}
 .android-download small{color:var(--ink);line-height:1.5}
+
+.dose-time-row{display:flex;gap:.6rem;align-items:center;margin-bottom:.6rem}
+.dose-time-row input{flex:1;min-width:0;color-scheme:light}
+[data-theme=dark] .dose-time-row input{color-scheme:dark}
+.dose-time-row button[hidden]{display:none}
+.dose-required{grid-column:1/-1;color:var(--muted);font-size:.9rem}
+.structured-form label .ui-icon{vertical-align:middle;color:var(--accent);margin-right:.25rem}

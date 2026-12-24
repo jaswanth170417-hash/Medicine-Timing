@@ -90,7 +90,7 @@ class Guide extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Your day, on schedule.',
+                          'Medicine reminders made simple.',
                           style: theme.textTheme.headlineMedium?.copyWith(
                             color: Colors.white,
                             fontWeight: FontWeight.w700,
@@ -99,7 +99,7 @@ class Guide extends StatelessWidget {
                         ),
                         const SizedBox(height: 8),
                         const Text(
-                          'Keep track of doses, visits and refills in one place.',
+                          'Plan your doses, track refills and remember appointments.',
                           style: TextStyle(
                             color: Color(0xffdeeaff),
                             height: 1.4,
@@ -107,44 +107,31 @@ class Guide extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 20),
-                        Container(
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            color: const Color(0x22ffffff),
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          child: const Row(
-                            children: [
-                              Icon(
-                                Icons.alarm_rounded,
-                                color: Color(0xff69edd4),
-                                size: 28,
+                        Wrap(
+                          spacing: 14,
+                          runSpacing: 10,
+                          children: [
+                            for (final item in [
+                              (Icons.schedule_rounded, 'Doses'),
+                              (Icons.calendar_today_outlined, 'Visits'),
+                              (Icons.inventory_2_outlined, 'Refills'),
+                            ])
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    item.$1,
+                                    size: 18,
+                                    color: Color(0xff69edd4),
+                                  ),
+                                  SizedBox(width: 6),
+                                  Text(
+                                    item.$2,
+                                    style: TextStyle(color: Colors.white),
+                                  ),
+                                ],
                               ),
-                              SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Sample reminder',
-                                      style: TextStyle(
-                                        color: Color(0xffdeeaff),
-                                        fontSize: 13,
-                                      ),
-                                    ),
-                                    Text(
-                                      '8:00 AM  ·  Morning dose',
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontWeight: FontWeight.w600,
-                                        fontSize: 16,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
+                          ],
                         ),
                       ],
                     ),
