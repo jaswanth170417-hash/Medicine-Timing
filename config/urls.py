@@ -1,5 +1,7 @@
 from django.contrib import admin
 from django.contrib.auth import views as auth
+from django.templatetags.static import static
+from django.utils.functional import lazy
 from django.urls import include, path, reverse_lazy
 from accounts import views as accounts
 from accounts.forms import AccountPasswordResetForm
@@ -27,6 +29,7 @@ def auth_form(view,title,success,**kwargs):
                         success_url=reverse_lazy(success),**kwargs)
 
 urlpatterns = [
+    path("favicon.ico", RedirectView.as_view(url=lazy(static, str)("images/medicine-timing.ico"))),
     path("api/v1/", include("core.api")),
     path("identity/", include("accounts.identity")),
     *[path(page + "/", core.home, {"page":page}, name=page)
