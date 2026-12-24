@@ -1,12 +1,13 @@
 from django import forms
 from django.contrib import messages
 from django.core.cache import cache
-from django.http import HttpResponse
+from django.conf import settings
+from django.http import FileResponse, HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.xmlutils import SimplerXMLGenerator
-from django.views.decorators.http import require_GET
+from django.views.decorators.http import require_GET, require_safe
 
 from django.core.exceptions import ValidationError
 
@@ -25,6 +26,15 @@ class ContactForm(forms.ModelForm):
         if "\r" in subject or "\n" in subject:
             raise ValidationError("Subject must be a single line.")
         return subject
+
+
+@require_safe
+def android_download(request):
+    apk = settings.BASE_DIR / "downloads" / "Medicine-Timing-1.0.0.apk"
+    return FileResponse(
+        apk.open("rb"), as_attachment=True, filename=apk.name,
+        content_type="application/vnd.android.package-archive",
+    )
 
 
 def home(request, page=None):

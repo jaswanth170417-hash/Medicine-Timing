@@ -31,6 +31,7 @@ urlpatterns = [
     path("identity/", include("accounts.identity")),
     *[path(page + "/", core.home, {"page":page}, name=page)
       for page in ("features","about","how-it-works","faq","contact")],
+    path("download/android/", core.android_download, name="android-download"),
     path("",core.home,name="home"),
     path("privacy/",TemplateView.as_view(template_name="public/privacy.html"),name="privacy"),
     path("terms/",TemplateView.as_view(template_name="public/terms.html"),name="terms"),

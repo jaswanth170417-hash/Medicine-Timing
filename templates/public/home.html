@@ -13,6 +13,12 @@
           <a class="button outline" href="#features">Explore features</a>
         {% endif %}
       </div>
+      <div class="android-download">
+        <a href="{% url 'android-download' %}" download aria-describedby="apk-info">
+          {% include 'components/icon.html' with name='download' only %} Download Android app
+        </a>
+        <small id="apk-info">APK &middot; 52.5 MB &middot; Android 7+<br>Version 1.0.0 appears as MedTime on your phone.</small>
+      </div>
     </div>
     <div class="home-preview">
       <div class="home-preview-card" aria-label="Example of a Medicine-Timing schedule">
