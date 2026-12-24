@@ -30,7 +30,7 @@ class ContactForm(forms.ModelForm):
 
 @require_safe
 def android_download(request):
-    apk = settings.BASE_DIR / "downloads" / "Medicine-Timing-1.0.0.apk"
+    apk = settings.BASE_DIR / "downloads" / "Medicine-Timing-1.0.1.apk"
     return FileResponse(
         apk.open("rb"), as_attachment=True, filename=apk.name,
         content_type="application/vnd.android.package-archive",

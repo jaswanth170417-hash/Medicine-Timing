@@ -32,7 +32,7 @@ service-account*.json
 # Generated project manual and local build exports
 /documentation/MedTime.pdf
 *.apk
-!/downloads/Medicine-Timing-1.0.0.apk
+!/downloads/Medicine-Timing-1.0.1.apk
 *.aab
 *.jks
 *.keystore
