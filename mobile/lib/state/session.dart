@@ -10,7 +10,7 @@ class Session extends ChangeNotifier {
   final alerts = Alerts();
   bool intro = false;
   RowData week = {}, month = {};
-  String? filter;
+  String? filter, localTheme;
   bool busy = false, ready = false, enabled = false;
   String error = '';
   RowData profile = {}, summary = {};
@@ -61,6 +61,7 @@ class Session extends ChangeNotifier {
   Future<void> boot() async {
     await run(() async {
       await alerts.init();
+      localTheme = await api.vault.read(key: 'appearance');
       await api.restore();
       intro = await api.vault.read(key: 'intro') == null && !api.signed;
       await api.init();

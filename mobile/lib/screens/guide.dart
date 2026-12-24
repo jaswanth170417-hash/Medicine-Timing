@@ -1,3 +1,5 @@
+import '../widgets/appearance.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -56,8 +58,14 @@ class _GuideState extends State<Guide> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('MedTime'),
-        actions: [TextButton(onPressed: finish, child: const Text('Skip'))],
+        title: const FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text('Medicine-Timing'),
+        ),
+        actions: [
+          const AppearanceButton(),
+          TextButton(onPressed: finish, child: const Text('Skip')),
+        ],
       ),
       body: SafeArea(
         child: Column(

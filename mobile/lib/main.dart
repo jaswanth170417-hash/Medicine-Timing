@@ -1,3 +1,5 @@
+import 'widgets/appearance.dart';
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -25,11 +27,29 @@ class MedicineApp extends StatelessWidget {
   const MedicineApp({super.key});
   @override
   Widget build(BuildContext context) {
-    final theme = context.select<Session, String?>((s) => s.profile['theme']);
+    final theme = context.select<Session, String?>(
+      (s) => s.profile['theme'] ?? s.localTheme,
+    );
     ThemeData style(Brightness b) => ThemeData(
       colorScheme: ColorScheme.fromSeed(
         seedColor: const Color(0xff2563eb),
         brightness: b,
+        primary: b == Brightness.light
+            ? const Color(0xff005aab)
+            : const Color(0xff93caff),
+        onPrimary: b == Brightness.light
+            ? Colors.white
+            : const Color(0xff06203b),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        height: 72,
+        elevation: 0,
+        backgroundColor: b == Brightness.light
+            ? Colors.white
+            : const Color(0xff11253b),
+        indicatorColor: b == Brightness.light
+            ? const Color(0xffdceeff)
+            : const Color(0xff164979),
       ),
       appBarTheme: AppBarTheme(
         backgroundColor: b == Brightness.light
@@ -38,7 +58,7 @@ class MedicineApp extends StatelessWidget {
         centerTitle: false,
         titleTextStyle: TextStyle(
           color: b == Brightness.light ? const Color(0xff102f52) : Colors.white,
-          fontSize: 23,
+          fontSize: 20,
           fontWeight: FontWeight.bold,
         ),
       ),
@@ -48,12 +68,12 @@ class MedicineApp extends StatelessWidget {
       inputDecorationTheme: const InputDecorationTheme(
         filled: true,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.all(Radius.circular(16)),
+          borderRadius: BorderRadius.all(Radius.circular(10)),
           borderSide: BorderSide.none,
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.all(Radius.circular(16)),
-          borderSide: BorderSide(color: Color(0xff159a92), width: 2),
+          borderRadius: BorderRadius.all(Radius.circular(10)),
+          borderSide: BorderSide(color: Color(0xff2879cd), width: 2),
         ),
       ),
       cardTheme: CardThemeData(
@@ -62,7 +82,7 @@ class MedicineApp extends StatelessWidget {
         color: b == Brightness.light ? Colors.white : const Color(0xff142d4e),
         margin: const EdgeInsets.symmetric(vertical: 6),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(14),
           side: BorderSide(
             color: b == Brightness.light
                 ? const Color(0xffdce7ef)
@@ -74,14 +94,14 @@ class MedicineApp extends StatelessWidget {
         style: FilledButton.styleFrom(
           minimumSize: const Size(70, 52),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(15),
+            borderRadius: BorderRadius.circular(10),
           ),
         ),
       ),
     );
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'MedTime',
+      title: 'Medicine-Timing',
       theme: style(Brightness.light),
       darkTheme: style(Brightness.dark),
       themeMode: theme == null
@@ -159,8 +179,12 @@ class _ShellState extends State<Shell> {
           child: ClipOval(child: Image.asset('assets/emblem.png')),
         ),
         titleSpacing: 0,
-        title: Text(s.signed && page != 0 ? names[page] : 'MedTime'),
+        title: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(s.signed && page != 0 ? names[page] : 'Medicine-Timing'),
+        ),
         actions: [
+          const AppearanceButton(),
           if (s.signed)
             IconButton(
               tooltip: 'Reminders',
@@ -180,11 +204,12 @@ class _ShellState extends State<Shell> {
                 ),
               ),
             ),
-          IconButton(
-            onPressed: s.busy ? null : refresh,
-            icon: const Icon(Icons.refresh),
-            tooltip: 'Sync',
-          ),
+          if (!s.signed)
+            IconButton(
+              onPressed: s.busy ? null : refresh,
+              icon: const Icon(Icons.refresh),
+              tooltip: 'Sync',
+            ),
         ],
       ),
       body: SafeArea(

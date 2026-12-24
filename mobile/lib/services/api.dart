@@ -109,7 +109,7 @@ class Api {
       throw 'Check your entries and try again.';
     }
     if (code == 403 && path == 'auth/login/') {
-      throw 'Sign in failed. Use your website member email and password. Local demo accounts only work in the demo app.';
+      throw 'Sign in failed. Use your Medicine-Timing member email and password. Demo accounts work only in the demo app.';
     }
     if (code == 403) {
       await clear();

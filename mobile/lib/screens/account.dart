@@ -53,43 +53,34 @@ class Welcome extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Container(
-          padding: const EdgeInsets.all(26),
-          margin: const EdgeInsets.only(top: 12, bottom: 24),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(28),
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [Color(0xff103968), Color(0xff00685f)],
+        const SizedBox(height: 24),
+        Center(
+          child: ClipOval(
+            child: Image.asset(
+              'assets/brand.png',
+              width: 142,
+              height: 142,
+              semanticLabel: 'Medicine-Timing',
             ),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ClipOval(
-                child: Image.asset('assets/emblem.png', width: 66, height: 66),
-              ),
-              const SizedBox(height: 32),
-              Text(
-                'Welcome back',
-                style: Theme.of(c).textTheme.headlineMedium?.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 10),
-              const Text(
-                'Check your next dose, track medicines and plan refills.',
-                style: TextStyle(
-                  color: Color(0xffdeefff),
-                  fontSize: 17,
-                  height: 1.45,
-                ),
-              ),
-            ],
+        ),
+        const SizedBox(height: 24),
+        Text(
+          'Welcome back',
+          textAlign: TextAlign.center,
+          style: Theme.of(c).textTheme.headlineMedium
+              ?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.7),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          'Sign in with your website account to see your schedule and refill reminders.',
+          textAlign: TextAlign.center,
+          style: Theme.of(c).textTheme.bodyLarge?.copyWith(
+            height: 1.5,
+            color: Theme.of(c).colorScheme.onSurfaceVariant,
           ),
         ),
+        const SizedBox(height: 28),
         for (final register in [false, true])
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
