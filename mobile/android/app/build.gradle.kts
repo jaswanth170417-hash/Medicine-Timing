@@ -36,7 +36,9 @@ android {
     }
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName("upload")
+            if (System.getenv("UNSIGNED_ANDROID_BUILD") != "1") {
+                signingConfig = signingConfigs.getByName("upload")
+            }
         }
     }
 }
