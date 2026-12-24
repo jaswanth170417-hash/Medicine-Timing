@@ -154,6 +154,11 @@ class _ShellState extends State<Shell> {
     ];
     return Scaffold(
       appBar: AppBar(
+        leading: Padding(
+          padding: const EdgeInsets.all(9),
+          child: ClipOval(child: Image.asset('assets/emblem.png')),
+        ),
+        titleSpacing: 0,
         title: Text(s.signed && page != 0 ? names[page] : 'MedTime'),
         actions: [
           if (s.signed)

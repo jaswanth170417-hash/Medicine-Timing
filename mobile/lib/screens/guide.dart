@@ -11,13 +11,14 @@ class Splash extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
-            Icons.medication_rounded,
-            size: 84,
-            color: Color(0xff2563eb),
+          ClipOval(
+            child: Image.asset(
+              'assets/brand.png',
+              width: 200,
+              height: 200,
+              semanticLabel: 'Medicine Timing',
+            ),
           ),
-          Text('MedTime', style: Theme.of(context).textTheme.headlineLarge),
-          const Text('Your Health, On Time.'),
           const SizedBox(height: 28),
           const SizedBox(width: 140, child: LinearProgressIndicator()),
         ],

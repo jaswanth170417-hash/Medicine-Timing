@@ -22,7 +22,7 @@
 {% block content %}
 <div class="sign-in-layout">
   <section class="sign-in-intro{% if portal == 'admin' %} sign-in-intro-admin{% endif %}" aria-labelledby="portal-heading">
-    <div class="portal-emblem">{% if portal == "admin" %}{% include 'components/icon.html' with name='shield-check' only %}{% else %}{% include 'components/icon.html' with name='heart-pulse' only %}{% endif %}</div>
+    <img class="sign-in-brand" src="{% if website_settings.logo_url %}{{ website_settings.logo_url }}{% else %}{% static 'images/brand.png' %}{% endif %}" width="132" height="132" alt="Medicine Timing">
     <div>
       {% if portal == "admin" %}
         <p class="admin-portal-kicker">Restricted Operations Access</p>

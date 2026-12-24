@@ -67,9 +67,12 @@ class Api {
               charset: 'utf-8',
             )
           : ContentType.json;
-      req.add(
-        utf8.encode(form ? Uri(queryParameters: body).query : jsonEncode(body)),
+      // WSGI requires an explicit content length for JSON and form bodies.
+      final encoded = utf8.encode(
+        form ? Uri(queryParameters: body).query : jsonEncode(body),
       );
+      req.contentLength = encoded.length;
+      req.add(encoded);
     }
     final response = await req.close().timeout(const Duration(seconds: 65));
     final bytes = await response
@@ -105,7 +108,10 @@ class Api {
     if (form || image || code >= 300 && code < 400) {
       throw 'Check your entries and try again.';
     }
-    if (code == 403 && path != 'auth/login/') {
+    if (code == 403 && path == 'auth/login/') {
+      throw 'Sign in failed. Use your website member email and password. Local demo accounts only work in the demo app.';
+    }
+    if (code == 403) {
       await clear();
       throw 'Please sign in again.';
     }

@@ -3,7 +3,7 @@ self.addEventListener("push", event => {
   try { alert = event.data?.json() || {}; } catch {}
   event.waitUntil(self.registration.showNotification(alert.title || "Medicine-Timing", {
     body:alert.body || "Open Medicine-Timing to view your reminder.",
-    icon:"/static/images/mark.svg", tag:alert.tag, data:{url:alert.url || "/notifications/"},
+    icon:"/static/images/logo.png", tag:alert.tag, data:{url:alert.url || "/notifications/"},
   }));
 });
 self.addEventListener("notificationclick", event => {

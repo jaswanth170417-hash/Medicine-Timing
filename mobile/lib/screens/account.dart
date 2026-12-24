@@ -67,14 +67,8 @@ class Welcome extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const CircleAvatar(
-                radius: 28,
-                backgroundColor: Color(0xffbbf5df),
-                child: Icon(
-                  Icons.medication_rounded,
-                  color: Color(0xff075b52),
-                  size: 34,
-                ),
+              ClipOval(
+                child: Image.asset('assets/emblem.png', width: 66, height: 66),
               ),
               const SizedBox(height: 32),
               Text(
@@ -126,6 +120,10 @@ class Welcome extends StatelessWidget {
                 },
                 (s, d, _) async {
                   {
+                    if (d['email'].toString().trim().isEmpty ||
+                        d['password'].toString().isEmpty) {
+                      throw 'Enter your email and password.';
+                    }
                     if (register && d['password'] != d['confirm_password']) {
                       throw 'Passwords must match.';
                     }
