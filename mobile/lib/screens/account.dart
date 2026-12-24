@@ -57,7 +57,7 @@ class Welcome extends StatelessWidget {
         Center(
           child: ClipOval(
             child: Image.asset(
-              'assets/brand.png',
+              'assets/sign_in.png',
               width: 142,
               height: 142,
               semanticLabel: 'Medicine-Timing',
