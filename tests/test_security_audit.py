@@ -20,6 +20,35 @@ from reports.models import GeneratedReport
 
 
 class SecurityAuditRegressionTests(TestCase):
+    def test_anonymous_login_bootstrap_is_limited(self):
+        from core.security import rate_key
+        cache.set(rate_key("identity-bootstrap", "127.0.0.1"), 60)
+        response = self.client.get("/api/v1/auth/login/")
+        self.assertEqual(response.status_code, 429)
+        self.assertEqual(response["Retry-After"], "60")
+        self.assertEqual(self.client.get("/api/v1/auth/login/", REMOTE_ADDR="192.0.2.1").status_code, 200)
+
+    def test_mobile_and_browser_share_login_limit(self):
+        from core.security import over_limit
+        for _ in range(7):
+            over_limit("login-account", self.member.email, 8)
+        credentials = {"email": self.member.email.upper(), "password": "incorrect"}
+        self.assertEqual(self.client.post("/login/", credentials).status_code, 200)
+        response = self.client.post("/api/v1/auth/login/", credentials, content_type="application/json")
+        self.assertEqual(response.status_code, 429)
+        self.assertEqual(response["Retry-After"], "300")
+
+    def test_login_clears_only_account_counter(self):
+        from core.security import rate_key
+        key = rate_key("login-account", self.member.email)
+        cache.set(key, 4)
+        result = self.client.post("/api/v1/auth/login/", {
+            "email": self.member.email, "password": "StrongMemberPass!99"
+        }, content_type="application/json")
+        self.assertEqual(result.status_code, 200)
+        self.assertIsNone(cache.get(key))
+        self.assertEqual(cache.get(rate_key("login-ip", "127.0.0.1")), 1)
+
     def setUp(self):
         cache.clear()
         self.owner = User.objects.create_superuser(

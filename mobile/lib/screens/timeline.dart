@@ -262,7 +262,8 @@ class Timeline extends StatelessWidget {
                     Wrap(
                       spacing: 6,
                       children: [
-                        FilledButton(
+                        FilledButton.icon(
+                          icon: const Icon(Icons.check_circle_outline),
                           onPressed: () async {
                             if (await edit(
                               c,
@@ -274,9 +275,10 @@ class Timeline extends StatelessWidget {
                               await s.run(s.sync);
                             }
                           },
-                          child: const Text('Taken'),
+                          label: const Text('Taken'),
                         ),
-                        TextButton(
+                        TextButton.icon(
+                          icon: const Icon(Icons.skip_next_rounded),
                           onPressed: () async {
                             if (await confirm(c, 'Mark this dose skipped?')) {
                               await s.run(() async {
@@ -288,16 +290,17 @@ class Timeline extends StatelessWidget {
                               });
                             }
                           },
-                          child: const Text('Skip'),
+                          label: const Text('Skip'),
                         ),
-                        TextButton(
+                        TextButton.icon(
+                          icon: const Icon(Icons.snooze_rounded),
                           onPressed: () => s.run(() async {
                             await s.api.post('reminders/${d.id}/snooze/', {
                               'minutes': 10,
                             });
                             await s.sync();
                           }),
-                          child: const Text('Snooze 10 min'),
+                          label: const Text('Snooze 10 min'),
                         ),
                       ],
                     ),

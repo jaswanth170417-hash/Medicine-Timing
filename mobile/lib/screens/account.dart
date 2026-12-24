@@ -193,7 +193,22 @@ class Account extends StatelessWidget {
     final s = c.watch<Session>();
     final p = s.profile;
     Widget item(IconData icon, String text, VoidCallback tap) => ListTile(
-      leading: Icon(icon),
+      leading: Container(
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          color: icon == Icons.delete_outline
+              ? Theme.of(c).colorScheme.errorContainer
+              : Theme.of(c).colorScheme.primaryContainer,
+        ),
+        child: Icon(
+          icon,
+          color: icon == Icons.delete_outline
+              ? Theme.of(c).colorScheme.onErrorContainer
+              : Theme.of(c).colorScheme.onPrimaryContainer,
+        ),
+      ),
       title: Text(text),
       onTap: tap,
       trailing: const Icon(Icons.chevron_right),

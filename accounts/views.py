@@ -19,7 +19,7 @@ from accounts.forms import ProfileForm, Registration
 from accounts.models import Preferences, Profile, User
 import unicodedata
 
-from core.security import client_ip
+from core.security import login_limited, login_succeeded
 from core.forms import store_photo
 from core.storage import remove, serve
 from notifications.models import ChannelPreference
@@ -41,25 +41,20 @@ def sign_in(request, *, portal=User.Role.MEMBER):
 
     identifier = ""
     if request.method == "POST":
-        identifier = unicodedata.normalize("NFKC", request.POST.get("email", "")).strip().lower()[:150]
-        parts = [identifier, client_ip(request)]
-        keys = ["attempt:" + hashlib.sha256(part.encode()).hexdigest() for part in parts]
-        for key, limit in zip(keys, (8, 40)):
-            cache.add(key, 0, timeout=300)
-            try:
-                attempts = cache.incr(key)
-            except ValueError:
-                cache.set(key, 1, timeout=300)
-                attempts = 1
-            if attempts > limit:
-                return render(request, "public/error.html", {"code": 429, "title": "Too many login attempts. Try again shortly."}, status=429)
+        identifier = unicodedata.normalize("NFKC", request.POST.get("email", "")).strip().lower()
+        if login_limited(request, identifier):
+            response = render(request, "public/error.html", {
+                "code": 429, "title": "Too many login attempts. Try again shortly."
+            }, status=429)
+            response["Retry-After"] = "300"
+            return response
 
         user = authenticate(request, username=identifier, password=request.POST.get("password", ""))
         if user and portal == User.Role.MEMBER and user.is_staff:
             return redirect("admin-login")
         allowed = user and (user.is_staff if portal == "admin" else not user.is_staff)
         if allowed:
-            cache.delete(keys[0])
+            login_succeeded(identifier)
             if portal == "admin":
                 from administration.models import AuditLog, SiteSettings
 

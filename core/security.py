@@ -17,8 +17,22 @@ class RequestSummary(logging.Filter):
         return True
 
 
+def rate_key(scope, identity):
+    return "rate:" + salted_hmac(scope, str(identity)).hexdigest()
+
+
+def login_limited(request, identifier):
+    # Count across clients so switching between browser and mobile does not reset limits.
+    return (over_limit("login-ip", client_ip(request), 40)
+            or over_limit("login-account", identifier, 8))
+
+
+def login_succeeded(identifier):
+    cache.delete(rate_key("login-account", identifier))
+
+
 def over_limit(scope, identity, limit, seconds=300):
-    key = "rate:" + salted_hmac(scope, str(identity)).hexdigest()
+    key = rate_key(scope, identity)
     if cache.add(key, 1, timeout=seconds):
         return False
     try:

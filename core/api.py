@@ -1,4 +1,5 @@
 """Session-authenticated MedTime API. All object queries start from the signed-in user."""
+import unicodedata
 from datetime import timedelta
 
 from django.contrib.auth import authenticate, login, logout
@@ -23,7 +24,7 @@ from accounts.forms import Registration, ProfileForm
 from accounts.models import User, Preferences, Profile
 from accounts.views import create_account, save_profile
 from core.storage import remove
-from core.security import client_ip, over_limit
+from core.security import client_ip, login_limited, login_succeeded, over_limit
 from inventory.models import Inventory, Refill
 from accounts.identity import options
 from medicines.models import Medicine
@@ -82,6 +83,10 @@ class Identity(APIView):
     throttle_classes = [LoginLimit]
 
     def get(self, request, action):
+        if not request.user.is_authenticated and over_limit(
+            "identity-bootstrap", client_ip(request), 60, seconds=60
+        ):
+            return Response({"detail": "Try again later."}, status=429, headers={"Retry-After": "60"})
         return Response({"csrf":get_token(request), **options(request)})
 
     def post(self, request, action):
@@ -107,13 +112,14 @@ class Identity(APIView):
                 except IntegrityError:
                     raise ValidationError("Account already exists.")
             else:
-                identifier = str(data.get("email","")).strip().lower()
-                if over_limit("api-account", identifier, 10):
-                    return Response({"detail":"Try again later."},status=429)
+                identifier = unicodedata.normalize("NFKC", str(data.get("email",""))).strip().lower()
+                if login_limited(request, identifier):
+                    return Response({"detail":"Try again later."},status=429,headers={"Retry-After":"300"})
                 user = authenticate(request, username=identifier,
                                     password=str(data.get("password","")))
                 if not user or user.is_staff:
                     raise PermissionDenied("Invalid member credentials.")
+                login_succeeded(identifier)
             login(request, user, backend="accounts.backends.CareBackend")
             request.session.set_expiry(0)
         return Response({"id":user.pk,"csrf":get_token(request)},status=201 if action=="register" else 200)

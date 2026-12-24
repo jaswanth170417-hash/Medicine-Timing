@@ -165,6 +165,13 @@ class _ShellState extends State<Shell> {
     if (s.intro && !s.signed) return const Guide();
     if (!s.signed) page = 0;
     const names = ['Home', 'Medicines', 'Calendar', 'History', 'Profile'];
+    const selectedIcons = [
+      Icons.home_rounded,
+      Icons.medication_rounded,
+      Icons.calendar_month_rounded,
+      Icons.history_toggle_off_rounded,
+      Icons.person_rounded,
+    ];
     const icons = [
       Icons.home_outlined,
       Icons.medication_outlined,
@@ -275,7 +282,12 @@ class _ShellState extends State<Shell> {
               },
               destinations: [
                 for (int i = 0; i < 5; i++)
-                  NavigationDestination(icon: Icon(icons[i]), label: names[i]),
+                  NavigationDestination(
+                    icon: Icon(icons[i]),
+                    selectedIcon: Icon(selectedIcons[i]),
+                    tooltip: names[i],
+                    label: names[i],
+                  ),
               ],
             ),
     );

@@ -141,9 +141,10 @@ class Medicines extends StatelessWidget {
                   ),
                   Wrap(
                     children: [
-                      TextButton(
+                      TextButton.icon(
+                        icon: const Icon(Icons.edit_outlined),
                         onPressed: () => medicine(c, m),
-                        child: const Text('Edit'),
+                        label: const Text('Edit'),
                       ),
                       TextButton(
                         onPressed: () async {
@@ -161,7 +162,8 @@ class Medicines extends StatelessWidget {
                         },
                         child: Text(m['archived'] ? 'Restore' : 'Archive'),
                       ),
-                      TextButton(
+                      TextButton.icon(
+                        icon: const Icon(Icons.history_rounded),
                         onPressed: () => s.run(() async {
                           if (m['legacy'] == true) {
                             throw 'Stock history needs the updated server. Your stock balance is still available.';
@@ -196,9 +198,10 @@ class Medicines extends StatelessWidget {
                             );
                           }
                         }),
-                        child: const Text('Stock history'),
+                        label: const Text('Stock history'),
                       ),
-                      TextButton(
+                      TextButton.icon(
+                        icon: const Icon(Icons.add_circle_outline),
                         onPressed: () async {
                           if (await edit(
                             c,
@@ -212,7 +215,7 @@ class Medicines extends StatelessWidget {
                             await s.run(s.sync);
                           }
                         },
-                        child: const Text('Refill'),
+                        label: const Text('Refill'),
                       ),
                       if (m['has_photo'] == true)
                         IconButton(
