@@ -19,5 +19,5 @@ class AndroidDownloadTests(TestCase):
             digest = hashlib.sha256()
             for chunk in response.streaming_content:
                 digest.update(chunk)
-            self.assertEqual(digest.hexdigest(), "52da34dd975cb026e3270008891c9bedd27704a7c470e167b69841412efa9b69")
+            self.assertEqual(digest.hexdigest(), "a9931c6577ce137b274da8708479e6efb94f16e5f3b4fdcdd77072569020e8ae")
         self.assertEqual(self.client.post(url).status_code, 405)
