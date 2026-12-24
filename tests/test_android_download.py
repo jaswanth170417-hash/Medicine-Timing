@@ -11,7 +11,7 @@ class AndroidDownloadTests(TestCase):
         self.assertContains(self.client.get("/"), f'href="{url}"')
         headers = self.client.head(url)
         self.assertEqual(headers.status_code, 200)
-        self.assertEqual(int(headers["Content-Length"]), 55049228)
+        self.assertEqual(int(headers["Content-Length"]), 55242547)
         with closing(self.client.get(url)) as response:
             self.assertEqual(response.status_code, 200)
             self.assertEqual(response["Content-Type"], "application/vnd.android.package-archive")
@@ -19,5 +19,5 @@ class AndroidDownloadTests(TestCase):
             digest = hashlib.sha256()
             for chunk in response.streaming_content:
                 digest.update(chunk)
-            self.assertEqual(digest.hexdigest(), "24a7f4fce417f1d6adb021fe603c670e7f7fce7110a5533c023aa8cbead3ef07")
+            self.assertEqual(digest.hexdigest(), "52da34dd975cb026e3270008891c9bedd27704a7c470e167b69841412efa9b69")
         self.assertEqual(self.client.post(url).status_code, 405)

@@ -55,9 +55,10 @@ class Welcome extends StatelessWidget {
       children: [
         const SizedBox(height: 24),
         Center(
-          child: ClipOval(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(28),
             child: Image.asset(
-              'assets/sign_in.png',
+              'assets/brand.png',
               width: 142,
               height: 142,
               semanticLabel: 'Medicine-Timing',
