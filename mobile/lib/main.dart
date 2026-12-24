@@ -211,12 +211,6 @@ class _ShellState extends State<Shell> {
                 ),
               ),
             ),
-          if (!s.signed)
-            IconButton(
-              onPressed: s.busy ? null : refresh,
-              icon: const Icon(Icons.refresh),
-              tooltip: 'Sync',
-            ),
         ],
       ),
       body: SafeArea(
