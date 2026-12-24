@@ -99,7 +99,7 @@ def check():
         assert page.request.get(base + "/static/images/social-preview.png").ok
         visit("/login/")
         assert page.locator('a[href="/admin/sign-in/"]').count() == 0
-        page.wait_for_function("document.querySelector('.portal-emblem use').getBBox().width > 0")
+        page.wait_for_function("document.querySelector('.field-with-icon use').getBBox().width > 0")
         toggle = page.locator("[data-password-toggle]")
         toggle.click()
         assert page.locator("#password").get_attribute("type") == "text"
@@ -110,6 +110,13 @@ def check():
         page.click(".sign-in-submit")
         page.wait_for_url("**/dashboard/")
         page.wait_for_function("document.querySelector('[data-month-summary]').textContent.includes('taken')")
+        visit("/medicines/add/")
+        times = page.locator(".dose-time-row input")
+        times.first.fill("08:15")
+        page.get_by_role("button", name="+ Add time").click()
+        times.last.fill("19:45")
+        assert page.locator("#id_times").input_value() == "08:15"
+        assert page.locator("input[name=times]").input_value() == "08:15, 19:45"
         details = (
             reverse("medicine-detail", args=[medicine.pk]), reverse("medicine-edit", args=[medicine.pk]),
             reverse("appointment-detail", args=[appointment.pk]), reverse("appointment-edit", args=[appointment.pk]),
@@ -132,11 +139,11 @@ def check():
         page.route("**/notifications/change/", lambda route: route.abort())
         button.click()
         page.get_by_text("Could not confirm", exact=False).wait_for()
-        assert badge.is_visible() and button.is_enabled()
+        assert badge.count() and all(b.is_visible() for b in badge.all()) and button.is_enabled()
         page.unroute("**/notifications/change/")
         button.click()
         page.get_by_text("All notifications marked as read.").wait_for()
-        assert not badge.is_visible()
+        assert not any(b.is_visible() for b in badge.all())
         visit("/notifications/")
         assert badge.count() == 0
         assert page.locator("meta[name=robots]").get_attribute("content") == "noindex, nofollow"

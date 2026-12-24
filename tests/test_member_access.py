@@ -17,6 +17,7 @@ class MemberAccess(TestCase):
         self.assertContains(self.client.get("/admin/sign-in/"), "Administrator sign-in")
 
     def test_personal_logins_still_work(self):
+        owner = None
         for role, identifier in (("parent", "existing@example.org"), ("child", "existing-user")):
             user = User.objects.create_user(identifier, identifier if role == "parent" else "legacy@example.invalid",
                                             "sample-long-password", role=role,

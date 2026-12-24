@@ -90,6 +90,9 @@ CELERY_BROKER_URL = os.getenv("REDIS_URL", "redis://127.0.0.1:6379/0")
 CELERY_BEAT_SCHEDULE = {"health-reminders": {"task": "reminders.tasks.tick", "schedule": 60}}
 if not DEBUG and os.getenv("REDIS_URL"):
     CACHES = {"default": {"BACKEND": "django.core.cache.backends.redis.RedisCache", "LOCATION": os.getenv("CACHE_URL") or CELERY_BROKER_URL, "KEY_PREFIX": "medtime"}}
+else:
+    CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+                          "LOCATION": "medicine-timing-local"}}
 SMTP_HOST = os.getenv("SMTP_HOST", "").strip()
 EMAIL_BACKEND = (
     "django.core.mail.backends.smtp.EmailBackend"

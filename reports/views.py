@@ -6,7 +6,6 @@ from xml.sax.saxutils import escape
 
 from django import forms
 from django.contrib.auth.decorators import login_required
-from django.core.files.base import ContentFile
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, render, redirect
 from django.contrib import messages
@@ -20,7 +19,7 @@ from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.platypus import LongTable, Paragraph, SimpleDocTemplate, Spacer
 
 from appointments.models import Appointment, Doctor
-from core.storage import save, serve
+from core.storage import serve
 from inventory.models import Inventory
 from medicines.models import Medicine
 from reminders.models import Reminder

@@ -2,6 +2,8 @@
 
 > Never Miss Your Medication.
 
+[Performance measurements and release checks](documentation/performance-audit.md)
+
 **Upgrade** Install requirements.txt and run `python manage.py migrate` before starting the updated application. See [API, verification and hosting](documentation/MedTime.md).
 
 **[🌐 Live Website](https://medicine-timing.onrender.com/)** · **[💻 GitHub Repository](https://github.com/jaswanth170417-hash/Medicine-Timing)** · **[🐛 Report an Issue](https://github.com/jaswanth170417-hash/Medicine-Timing/issues)**

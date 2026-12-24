@@ -19,11 +19,13 @@ def listing(request):
     reconcile_user_reminders(request.user, now)
     items = Reminder.objects.filter(medicine__user=request.user).select_related("medicine")
     from django.core.paginator import Paginator
+    from core.periods import scheduled_between
     items = items.select_related("log").filter(medicine__name__icontains=request.GET.get("q", "")[:150])
-    for key,lookup in [("start","scheduled__date__gte"),("end","scheduled__date__lte")]:
+    for key in ("start", "end"):
         if request.GET.get(key):
             try:
-                items = items.filter(**{lookup:forms.DateField().clean(request.GET[key])})
+                day = forms.DateField().clean(request.GET[key])
+                items = scheduled_between(items, day if key == "start" else None, day if key == "end" else None)
             except forms.ValidationError:
                 messages.error(request,"Enter a valid date.")
                 items = items.none()

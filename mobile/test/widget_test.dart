@@ -119,7 +119,12 @@ void main() {
       expect(find.text('0 taken'), findsOneWidget);
       await t.tap(find.text('Add medicine'));
       await t.pumpAndSettle();
-      expect(find.text('Medicine type'), findsOneWidget);
+      expect(find.text('Medicine type *'), findsOneWidget);
+      await t.tap(find.byTooltip('Choose Medicine type'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Capsule'));
+      await t.pumpAndSettle();
+      expect(find.text('Capsule'), findsOneWidget);
       expect(t.takeException(), isNull);
       await t.pumpWidget(const SizedBox());
     });

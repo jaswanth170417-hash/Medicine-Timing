@@ -11,6 +11,7 @@ from django.utils.dateparse import parse_date
 from appointments.models import Appointment
 from notifications.models import Notification
 from reminders.models import Reminder
+from core.periods import midnight
 
 @login_required
 def index(request):
@@ -39,7 +40,7 @@ def index(request):
         days = [start+timedelta(days=i) for i in range(step)]
         prev_day, next_day = start-timedelta(days=step), start+timedelta(days=step)
     events = {d:[] for d in days}
-    ranges = {"__date__range": (days[0],days[-1])}
+    ranges = {"__gte": midnight(days[0]), "__lt": midnight(days[-1] + timedelta(days=1))}
     models = [
         (Reminder.objects.filter(medicine__user=request.user).exclude(status="cancelled").select_related("medicine"),
          "scheduled","reminder-detail",lambda e: e.medicine.name,lambda e:e.status),
@@ -48,7 +49,7 @@ def index(request):
         (Notification.objects.filter(user=request.user,kind="refill"),"created_at",None,lambda e:e.title,lambda e:"refill"),
     ]
     for query, field, route, label, style in models:
-        for event in query.filter(**{field + key: value for key,value in ranges.items()}):
+        for event in query.filter(**{field + key: value for key,value in ranges.items()}).iterator(chunk_size=500):
             at = timezone.localtime(getattr(event, field))
             events[at.date()].append((at,label(event),reverse(route,args=[event.pk]) if route else reverse("inventory"),style(event)))
     return render(request, "calendar/index.html", {"mode":mode,"day":day,"previous":prev_day,"next":next_day,

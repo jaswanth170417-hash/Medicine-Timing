@@ -543,6 +543,17 @@ Future<bool> edit(
                                 }
                               },
                             ),
+                          if (photo && path != null)
+                            TextButton.icon(
+                              onPressed: saving
+                                  ? null
+                                  : () => set(() {
+                                      path = null;
+                                      error = '';
+                                    }),
+                              icon: const Icon(Icons.close),
+                              label: const Text('Remove selected photo'),
+                            ),
                           if (error != '')
                             Text(
                               error,

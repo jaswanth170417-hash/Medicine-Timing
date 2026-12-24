@@ -44,3 +44,11 @@ key.properties
 htmlcov/
 .DS_Store
 Thumbs.db
+
+# Local tools and generated output
+.idea/
+.vscode/
+node_modules/
+dist/
+build/
+*.egg-info/

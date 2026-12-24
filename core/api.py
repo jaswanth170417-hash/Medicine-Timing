@@ -4,7 +4,8 @@ from datetime import timedelta
 
 from django.contrib.auth import authenticate, login, logout
 from django.db import transaction, IntegrityError
-from django.db.models import Count, F
+from django.db.models import Count, F, Q
+from core.periods import midnight, scheduled_between
 from django.forms.models import model_to_dict
 from django.middleware.csrf import get_token
 from django.shortcuts import get_object_or_404
@@ -28,7 +29,7 @@ from core.security import client_ip, login_limited, login_succeeded, over_limit
 from inventory.models import Inventory, Refill
 from accounts.identity import options
 from medicines.models import Medicine
-from medicines.views import MedicineForm, save_medicine
+from medicines.views import MedicineForm, MedicinePhotoError, save_medicine
 from notifications.models import ChannelPreference
 from reminders.models import Reminder
 from reminders.services import respond, ACTIVE
@@ -194,7 +195,10 @@ class Medications(APIView):
             if key in changes:
                 setattr(item,key,serializers.BooleanField().run_validation(changes[key]))
         form = checked(MedicineForm(data, request.FILES, instance=item))
-        save_medicine(request.user, form)
+        try:
+            save_medicine(request.user, form)
+        except MedicinePhotoError as exc:
+            raise ValidationError({"upload": str(exc)}) from exc
         if item.paused or item.archived:
             item.reminders.filter(status__in=ACTIVE).update(status="cancelled")
         item.refresh_from_db()
@@ -214,9 +218,9 @@ class EventInput(serializers.Serializer):
 class Events(APIView):
     def get(self, request):
         rows = Reminder.objects.filter(medicine__user=request.user).order_by("scheduled","id")
-        for key,lookup in [("start","scheduled__date__gte"),("end","scheduled__date__lte")]:
-            if key in request.GET:
-                rows = rows.filter(**{lookup:serializers.DateField().run_validation(request.GET[key])})
+        bounds = [serializers.DateField().run_validation(request.GET[key]) if key in request.GET else None
+                  for key in ("start", "end")]
+        rows = scheduled_between(rows, *bounds)
         if "status" in request.GET:
             rows = rows.filter(status=serializers.ChoiceField(Reminder.Status.choices).run_validation(request.GET["status"]))
         return page(request, rows.values("id","medicine_id","medicine__name","scheduled","due","status","dosage",
@@ -269,17 +273,36 @@ class AddStock(APIView):
         return Response({"remaining": stock.remaining})
 
 
+def combined_summary(rows, starts, end, low_stock):
+    # Share one live snapshot across periods. No private records survive the request.
+    grouped = scheduled_between(rows, min(starts.values()), end).order_by().values("status")
+    counts = list(grouped.annotate(**{
+        key: Count("pk", filter=Q(scheduled__gte=midnight(day)))
+        for key, day in starts.items()
+    }))
+    return {
+        key: {"start": day, "end": end, "low_stock": low_stock,
+              "counts": {**dict.fromkeys(Reminder.Status.values, 0),
+                         **{row["status"]: row[key] for row in counts}}}
+        for key, day in starts.items()
+    }
+
+
 class Summary(APIView):
-    def get(self,request,period="daily"):
+    def get(self, request, period="daily"):
         end = timezone.localdate()
-        start = end.replace(day=1) if period=="monthly" else end - timedelta(days=6 if period=="weekly" else 0)
-        rows = Reminder.objects.filter(medicine__user=request.user,scheduled__date__range=(start,end))
+        starts = {"daily": end, "weekly": end - timedelta(days=6), "monthly": end.replace(day=1)}
+        rows = Reminder.objects.filter(medicine__user=request.user)
         if "medicine" in request.GET:
             rows = rows.filter(medicine_id=serializers.UUIDField().run_validation(request.GET["medicine"]))
-        counts = dict(rows.order_by().values_list("status").annotate(n=Count("pk")))
-        low = Inventory.objects.filter(medicine__user=request.user,medicine__archived=False,remaining__lte=F("threshold"))
-        return Response({"start":start,"end":end,"counts":{s:counts.get(s,0) for s in Reminder.Status.values},
-                         "low_stock":low.count()})
+        low = Inventory.objects.filter(medicine__user=request.user, medicine__archived=False,
+                                       remaining__lte=F("threshold")).count()
+        if request.GET.get("periods") == "all":
+            return Response(combined_summary(rows, starts, end, low))
+        start = starts[period]
+        counts = dict(scheduled_between(rows, start, end).order_by().values_list("status").annotate(n=Count("pk")))
+        return Response({"start": start, "end": end, "low_stock": low,
+                         "counts": {status: counts.get(status, 0) for status in Reminder.Status.values}})
 
 
 class Settings(APIView):

@@ -81,9 +81,7 @@ class Session extends ChangeNotifier {
     final data = await Future.wait<dynamic>([
       api.list('medications/'),
       api.list('reminders/?start=$start&end=$end'),
-      api.call('dashboard/'),
-      api.call('reports/weekly/'),
-      api.call('reports/monthly/'),
+      api.call('dashboard/?periods=all'),
     ]);
     meds = data[0];
     if (meds.any((m) => !m.containsKey('initial'))) {
@@ -100,9 +98,17 @@ class Session extends ChangeNotifier {
         .where((d) => d['status'] != 'cancelled')
         .map((d) => Dose(d, zone))
         .toList();
-    summary = data[2];
-    week = data[3];
-    month = data[4];
+    final RowData periods = data[2];
+    if (periods.containsKey('daily')) {
+      summary = periods['daily'];
+      week = periods['weekly'];
+      month = periods['monthly'];
+    } else {
+      // Older deployments return only the daily summary.
+      summary = periods;
+      week = await api.call('reports/weekly/');
+      month = await api.call('reports/monthly/');
+    }
     profile = p;
     if (enabled) {
       try {
@@ -115,7 +121,15 @@ class Session extends ChangeNotifier {
   }
 
   Future<void> past() async {
-    final RowData range = await api.call('reports/$period/');
+    // Reuse the account's latest period bounds only while the local day matches.
+    final cached = period == 'weekly'
+        ? week
+        : period == 'monthly'
+        ? month
+        : summary;
+    final RowData range = selected != null || cached['end'] == day(today)
+        ? cached
+        : await api.call('reports/$period/');
     final start = selected == null ? range['start'] : day(selected!);
     final end = selected == null ? range['end'] : start;
     history = (await api.list('calendar/?start=$start&end=$end'))

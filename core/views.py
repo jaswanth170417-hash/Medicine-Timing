@@ -1,6 +1,5 @@
 from django import forms
 from django.contrib import messages
-from django.core.cache import cache
 from django.conf import settings
 from django.http import FileResponse, HttpResponse
 from django.shortcuts import redirect, render

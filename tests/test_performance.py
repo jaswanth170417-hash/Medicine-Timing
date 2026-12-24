@@ -1,10 +1,9 @@
-from datetime import date, time
+from datetime import date, timedelta
+from django.utils import timezone
 from pathlib import Path
-from unittest.mock import patch
 
 from django.conf import settings
 from django.core.cache import cache
-from django.db import connection
 from django.test import RequestFactory, TestCase
 from django.urls import reverse
 
@@ -12,7 +11,6 @@ from accounts.models import User
 from administration.content import (
     SITE_CONTENT_CACHE_KEY,
     SITE_SETTINGS_CACHE_KEY,
-    public_content,
     site_settings,
 )
 from administration.models import SiteContent, SiteSettings
@@ -86,6 +84,9 @@ class PerformanceOptimizationTests(TestCase):
         )
 
         self.client.force_login(self.member)
+        for hour in range(1, 6):
+            due = timezone.now() + timedelta(hours=hour)
+            Reminder.objects.create(medicine=med, scheduled=due, due=due, dosage="test")
         with self.assertNumQueries(10):
             resp = self.client.get(reverse("dashboard"))
             self.assertEqual(resp.status_code, 200)
@@ -103,6 +104,41 @@ class PerformanceOptimizationTests(TestCase):
         with self.assertNumQueries(14):
             self.assertEqual(self.client.get(reverse("admin-analytics")).status_code, 200)
 
+    def test_planning_cache_refreshes_after_medicine_change(self):
+        from reminders.tasks import extend_schedules
+        from medicines.models import Schedule
+
+        now = timezone.now()
+        med = Medicine.objects.create(user=self.member, name="Example", start=now.date())
+        Schedule.objects.create(medicine=med, recurrence="daily", time="12:00", zone="UTC")
+        with self.captureOnCommitCallbacks(execute=True):
+            extend_schedules(now)
+        count = med.reminders.count()
+        self.assertGreater(count, 0)
+        with self.assertNumQueries(1):
+            extend_schedules(now)
+        med.save()
+        with self.captureOnCommitCallbacks(execute=True) as callbacks:
+            extend_schedules(now)
+        self.assertTrue(callbacks)
+        self.assertEqual(med.reminders.count(), count)
+
+    def test_summary_snapshot_matches_legacy_and_refreshes(self):
+        self.client.force_login(self.member)
+        now = timezone.now()
+        for user in (self.member, self.owner):
+            med = Medicine.objects.create(user=user, name="Example", category="Test",
+                                          dosage="Demo", frequency="Daily", start=now.date())
+            Reminder.objects.create(medicine=med, scheduled=now, due=now, dosage="Demo")
+        url = "/api/v1/dashboard/?periods=all"
+        result = self.client.get(url).json()
+        for period in ("daily", "weekly", "monthly"):
+            self.assertEqual(result[period], self.client.get(f"/api/v1/reports/{period}/").json())
+            self.assertEqual(result[period]["counts"]["upcoming"], 1)
+        Reminder.objects.filter(medicine__user=self.member).update(status="taken")
+        self.assertEqual(self.client.get(url).json()["daily"]["counts"]["taken"], 1)
+        self.assertEqual(self.client.get(url + f"&medicine={med.pk}").json()["daily"]["counts"]["upcoming"], 0)
+
     def test_frontend_static_optimizations_and_chart_deferral(self):
         css = (Path(settings.BASE_DIR) / "static/css/site.css").read_text(encoding="utf-8")
         self.assertNotIn("hero-art", css)
@@ -118,8 +154,6 @@ class PerformanceOptimizationTests(TestCase):
         self.assertNotContains(invalid_reports, "chart.umd.js")
 
     def test_overdue_reminders_reconcile_on_list_and_quick_action_redirects_back(self):
-        from datetime import timedelta
-        from django.utils import timezone
 
         med = Medicine.objects.create(
             user=self.member,

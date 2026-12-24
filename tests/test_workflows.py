@@ -10,9 +10,9 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import Preferences, Profile
-from appointments.models import Appointment, AppointmentReminder, Doctor
+from appointments.models import Appointment
 from appointments.services import deliver
-from medicines.models import Medicine, Schedule
+from medicines.models import Medicine
 from notifications.models import Notification
 from reminders.models import MedicationLog, Reminder
 from reminders.services import materialize, reconcile_reminder
@@ -41,6 +41,22 @@ class Workflows(TestCase):
         response = self.client.post(reverse("medicine-add"),self.medicine_payload)
         self.assertEqual(response.status_code,302, response.context["form"].errors if response.context else "")
         return Medicine.objects.get(user=self.user)
+
+    @override_settings(DEBUG=False, PRIVATE_MEDIA_ROOT="", SUPABASE_URL="")
+    def test_medicine_photo_failure_can_retry_without_duplicate(self):
+        from pathlib import Path
+        from django.conf import settings
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        photo = (Path(settings.BASE_DIR) / "static/images/logo.png").read_bytes()
+        for url in (reverse("medicine-add"), "/api/v1/medications/"):
+            image = SimpleUploadedFile("sample.png", photo, content_type="image/png")
+            response = self.client.post(url, {**self.medicine_payload, "upload": image})
+            self.assertContains(response, "Photo upload failed", status_code=400 if url.startswith("/api") else 200)
+        self.assertFalse(Medicine.objects.exists())
+        result = self.client.post("/api/v1/medications/", self.medicine_payload, content_type="application/json")
+        self.assertEqual(result.status_code, 201)
+        self.assertEqual(Medicine.objects.get().schedules.count(), 2)
 
     def add_visit(self):
         response = self.client.post(reverse("appointment-add"),self.visit_payload)

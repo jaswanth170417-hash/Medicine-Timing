@@ -4,7 +4,6 @@ from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse
 from django.utils import timezone
 from django.utils.dateparse import parse_time
 from django.views.decorators.http import require_POST
@@ -15,6 +14,10 @@ from inventory.models import Inventory
 from medicines.models import Medicine, Schedule
 from reminders.models import Reminder
 from reminders.services import ACTIVE, low_stock, materialize
+
+class MedicinePhotoError(Exception):
+    """A photo could not be stored before any medicine changes were saved."""
+
 
 class MedicineForm(forms.ModelForm):
     medicine_types = ("Tablet", "Capsule", "Liquid", "Injection", "Drops", "Inhaler", "Cream")
@@ -86,9 +89,13 @@ def edit(request, pk=None):
     if pk:
         del form.fields["quantity"]
     if request.method == "POST" and form.is_valid():
-        save_medicine(request.user, form)
-        messages.success(request, "Medicine saved.")
-        return redirect("medicine-detail", pk=item.pk)
+        try:
+            save_medicine(request.user, form)
+        except MedicinePhotoError as exc:
+            form.add_error("upload", str(exc))
+        else:
+            messages.success(request, "Medicine saved.")
+            return redirect("medicine-detail", pk=item.pk)
     return render(request, "components/form.html", {"form": form, "title": "Edit medicine" if pk else "Add medicine"})
 
 @login_required
@@ -129,18 +136,31 @@ def save_medicine(user, form):
     data = form.cleaned_data
     previous = item.photo
     if data["upload"]:
-        item.photo = store_photo("medicine-photographs", user, data["upload"])
+        try:
+            item.photo = store_photo("medicine-photographs", user, data["upload"])
+        except (OSError, RuntimeError, ValueError) as exc:
+            raise MedicinePhotoError(
+                "Photo upload failed. Remove the photo and save again, or try another image."
+            ) from exc
         transaction.on_commit(lambda: remove("medicine-photographs", previous), robust=True)
     form.save()
     zone = timezone.get_current_timezone_name()
     item.schedules.exclude(time__in=data["times"]).delete()
-    for clock in data["times"]:
-        item.schedules.update_or_create(time=clock, defaults={"recurrence":data["recurrence"],
-                                               "interval_days":data.get("interval_days") or 1, "weekdays":data["weekdays"], "zone":zone})
+    # The unique medicine/time pair preserves IDs, creation dates and enabled flags.
+    Schedule.objects.bulk_create(
+        [Schedule(medicine=item, time=clock, recurrence=data["recurrence"],
+                  interval_days=data.get("interval_days") or 1,
+                  weekdays=data["weekdays"], zone=zone)
+         for clock in data["times"]],
+        update_conflicts=True,
+        unique_fields=["medicine", "time"],
+        update_fields=["recurrence", "interval_days", "weekdays", "zone", "updated_at"],
+    )
     quantity = data.get("quantity") or 0
     stock, _ = Inventory.objects.select_for_update().get_or_create(
         medicine=item, defaults={"initial":quantity,"remaining":quantity,"threshold":data["threshold"]})
-    stock.threshold = data["threshold"]
-    stock.save(update_fields=["threshold"])
+    if stock.threshold != data["threshold"]:
+        stock.threshold = data["threshold"]
+        stock.save(update_fields=["threshold"])
     low_stock(stock, f"stock-settings:{stock.pk}:{stock.remaining}:{stock.threshold}")
     materialize(item.pk, timezone.now(), refresh=True)
