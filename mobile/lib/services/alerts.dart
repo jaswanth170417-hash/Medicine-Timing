@@ -89,6 +89,7 @@ class Alerts {
           android: AndroidNotificationDetails(
             'stock',
             'Refills',
+            visibility: NotificationVisibility.private,
             importance: Importance.high,
           ),
         ),
