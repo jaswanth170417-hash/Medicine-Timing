@@ -1,12 +1,20 @@
 # 💊 Medicine-Timing
 
-> Never Miss Your Medication.
+Manage medication schedules, dose history, refill alerts and appointments with Django and PostgreSQL.
+
+[Open the web app](https://medicine-timing.onrender.com/) · [Mobile preview](documentation/screenshots/mobile-dashboard.png) · [API guide](documentation/MedTime.md)
+
+![Earlier development screenshot of the Medicine-Timing dashboard](documentation/screenshots/dashboard.png)
+
+*Development preview. The deployed interface may differ.*
+
+**Performance highlight** — Saving a medicine with 12 scheduled times went from 99 SQL queries to 27 in a local Django test with in-memory SQLite.
 
 [Performance measurements and release checks](documentation/performance-audit.md)
 
 **Upgrade** Install requirements.txt and run `python manage.py migrate` before starting the updated application. See [API, verification and hosting](documentation/MedTime.md).
 
-**[🌐 Live Website](https://medicine-timing.onrender.com/)** · **[💻 GitHub Repository](https://github.com/jaswanth170417-hash/Medicine-Timing)** · **[🐛 Report an Issue](https://github.com/jaswanth170417-hash/Medicine-Timing/issues)**
+**[💻 GitHub Repository](https://github.com/jaswanth170417-hash/Medicine-Timing)** · **[🐛 Report an Issue](https://github.com/jaswanth170417-hash/Medicine-Timing/issues)**
 
 ## 📖 About
 
