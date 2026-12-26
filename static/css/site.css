@@ -249,18 +249,34 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{font-size: max(16px
   }
 }
 
-.public-header .header-medicine-icon {
-  display: inline-grid;
-  place-items: center;
-  flex: 0 0 40px;
-  inline-size: 40px;
-  block-size: 40px;
-  border-radius: 12px;
+.header-language {
+  position: relative;
+  margin-inline-start: auto;
+}
+.header-language summary,
+.header-language button {
+  min-block-size: 44px;
+  padding: .55rem .8rem;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: .65rem;
+}
+.header-language summary { cursor: pointer; }
+.header-language form {
+  position: absolute;
+  z-index: 10;
+  inset-inline-end: 0;
+  display: grid;
+  gap: .25rem;
+  min-inline-size: 9rem;
+  padding: .45rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: .75rem;
+  box-shadow: 0 10px 24px #143e4426;
+}
+.header-language button[aria-current="true"] {
   color: #fff;
   background: #155158;
-  border: 1px solid #84dfcd;
-}
-.public-header .header-medicine-icon .ui-icon {
-  inline-size: 23px;
-  block-size: 23px;
 }
