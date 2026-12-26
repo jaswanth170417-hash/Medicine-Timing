@@ -1,0 +1,73 @@
+name: Build independent Android preview
+on:
+  push:
+    branches: [senior-apk-build]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter analyze --no-pub
+      - name: Work around Android lint JavaDocParser crash in plugin comments
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/flutter-lint.gradle <<'EOF'
+          gradle.beforeProject { project ->
+            project.pluginManager.withPlugin('com.android.library') {
+              project.androidComponents.finalizeDsl { dsl ->
+                dsl.lint.disable.addAll(['EasterEgg', 'StopShip'])
+              }
+            }
+          }
+          EOF
+      - name: Build a separately signed test application
+        run: |
+          password=$(openssl rand -hex 24)
+          echo "::add-mask::$password"
+          keytool -genkeypair -keystore android/upload.jks -storepass "$password" -alias upload -keyalg RSA -keysize 3072 -validity 3650 -dname "CN=Medicine Timing Preview"
+          echo "password=$password" > android/key.properties
+          sed -i '/applicationId = "com.medicinetiming.medtime"/a\        applicationIdSuffix = ".preview112"' android/app/build.gradle.kts
+          sed -i 's/android:name=".MainActivity"/android:name="com.medicinetiming.medtime.MainActivity"/' android/app/src/main/AndroidManifest.xml
+          flutter build apk --release --no-pub
+      - name: Verify test APK
+        run: |
+          file=$(find build/app/outputs/apk/release -name '*.apk' -print -quit)
+          tools=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$tools" verify "$file"
+          "$(dirname "$tools")/aapt" dump badging "$file" > metadata.txt
+          grep -F "package: name='com.medicinetiming.medtime.preview112'" metadata.txt
+          grep -Fx "application-label:'Medicine Timing'" metadata.txt
+          cp "$file" Medicine-Timing-1.1.2.apk
+          sha256sum Medicine-Timing-1.1.2.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Medicine-Timing-1.1.2
+          path: mobile/Medicine-Timing-1.1.2.apk
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
+      - name: Stage only the verified preview for the website
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp Medicine-Timing-1.1.2.apk ../downloads/
+          cd ..
+          git add -f downloads/Medicine-Timing-1.1.2.apk
+          git -c user.name=github-actions -c user.email=github-actions[bot]@users.noreply.github.com commit -m 'Stage Android preview for website' -- downloads/Medicine-Timing-1.1.2.apk
+          git push "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" HEAD:refs/heads/mint-preview-$GITHUB_RUN_ID
