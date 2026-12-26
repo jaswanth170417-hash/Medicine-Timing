@@ -48,6 +48,8 @@ Future<bool> edit(
   final values = Map<String, dynamic>.from(fields);
   String? path;
   int step = 0;
+  bool stockDetails = title != 'Add medicine';
+  String tr(String en, String te) => s.telugu ? te : en;
   final selectionRevision = <String, int>{};
   const groups = [
     ['name', 'category', 'dosage', 'frequency'],
@@ -95,11 +97,13 @@ Future<bool> edit(
                 );
                 return;
               }
+              if (step == 0 || stockDetails) {
               set(() {
                 step++;
                 error = '';
               });
               return;
+              }
             }
             if (photo && values['threshold'].toString().trim().isEmpty) {
               set(() => error = 'Enter the low-stock threshold, or 0.');
@@ -149,7 +153,7 @@ Future<bool> edit(
           Widget field(String k) {
             final value = values[k];
             final label =
-                labels[k] ??
+                (s.telugu ? const {'name':'మందు పేరు','category':'మందు రకం','dosage':'మోతాదు','frequency':'ఎన్ని సార్లు','times':'గుర్తు చేసే సమయాలు','start':'ప్రారంభ తేదీ','end':'చివరి తేదీ','food':'ఆహారం','recurrence':'పునరావృతం'}[k] : null) ?? labels[k] ??
                 (k[0].toUpperCase() + k.substring(1).replaceAll('_', ' '));
             final requiredField =
                 photo &&
@@ -488,17 +492,23 @@ Future<bool> edit(
                           if (photo) ...[
                             Text(
                               [
-                                '1 of 3 · Medicine',
-                                '2 of 3 · Schedule',
-                                '3 of 3 · Stock & notes',
+                                tr('Medicine details', 'మందు వివరాలు'),
+                                tr('Reminder times', 'గుర్తు చేసే సమయాలు'),
+                                tr('Stock & notes', 'నిల్వ మరియు సూచనలు'),
                               ][step],
                               style: Theme.of(context).textTheme.titleLarge,
                             ),
                             const SizedBox(height: 12),
-                            const Text('* Required'),
-                            LinearProgressIndicator(value: (step + 1) / 3),
+                            Text(tr('* Required', '* తప్పనిసరి')),
+                            LinearProgressIndicator(value: (step + 1) / (stockDetails ? 3 : 2)),
                             const SizedBox(height: 20),
                           ],
+                          if (photo && step == 1 && title == 'Add medicine')
+                            SwitchListTile(
+                              title: Text(tr('Add stock and notes', 'నిల్వ మరియు సూచనలు చేర్చండి')),
+                              value: stockDetails,
+                              onChanged: saving ? null : (v) => set(() => stockDetails = v),
+                            ),
                           for (final k in values.keys)
                             if (!photo || groups[step].contains(k))
                               if ((k != 'weekdays' ||
@@ -567,7 +577,7 @@ Future<bool> edit(
                               saving
                                   ? 'Please wait…'
                                   : photo
-                                  ? (step < 2 ? 'Continue' : 'Save medicine')
+                                  ? (step == 0 || (step == 1 && stockDetails) ? tr('Continue','కొనసాగించు') : tr('Save medicine','మందును సేవ్ చేయి'))
                                   : title,
                             ),
                           ),
