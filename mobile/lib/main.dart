@@ -176,7 +176,7 @@ class _ShellState extends State<Shell> {
       page = 0;
       return const Guide();
     }
-    const names = ['Home', 'Medicines', 'Calendar', 'History', 'Profile'];
+    final names = s.telugu ? ['హోమ్', 'మందులు', 'క్యాలెండర్', 'చరిత్ర', 'ప్రొఫైల్'] : ['Home', 'Medicines', 'Calendar', 'History', 'Profile'];
     const destinations = [0, 1, -1, 2, 4];
     const selectedIcons = [
       Icons.home_rounded,
@@ -217,6 +217,15 @@ class _ShellState extends State<Shell> {
               s.history = [];
               s.run(s.past);
             },
+          ),
+          PopupMenuButton<bool>(
+            tooltip: 'Language / భాష',
+            icon: const Icon(Icons.language),
+            onSelected: s.changeLanguage,
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: false, child: Text('English')),
+              PopupMenuItem(value: true, child: Text('తెలుగు')),
+            ],
           ),
           const AppearanceButton(),
           if (s.signed)
@@ -314,9 +323,9 @@ class _ShellState extends State<Shell> {
               destinations: [
                 for (final i in destinations)
                   if (i == -1)
-                    const NavigationDestination(
-                      icon: CircleAvatar(backgroundColor: Color(0xff84dfcd), child: Icon(Icons.add, color: Color(0xff143e44))),
-                      label: "Add",
+                    NavigationDestination(
+                      icon: const CircleAvatar(backgroundColor: Color(0xff84dfcd), child: Icon(Icons.add, color: Color(0xff143e44))),
+                      label: s.telugu ? "చేర్చు" : "Add",
                     )
                   else
                   NavigationDestination(

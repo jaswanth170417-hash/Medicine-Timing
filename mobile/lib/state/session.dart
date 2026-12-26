@@ -58,9 +58,17 @@ class Session extends ChangeNotifier {
     await alerts.enable(false);
   }
 
+  bool telugu = false;
+  Future<void> changeLanguage(bool value) async {
+    await api.vault.write(key: 'telugu', value: value.toString());
+    telugu = value;
+    notifyListeners();
+  }
+
   Future<void> boot() async {
     await run(() async {
       // Notification setup must not block authentication.
+      telugu = await api.vault.read(key: 'telugu') == 'true';
       localTheme = await api.vault.read(key: 'appearance');
       await api.restore();
       await api.init();
@@ -79,12 +87,12 @@ class Session extends ChangeNotifier {
     enabled = await api.vault.read(key: 'alerts') == 'true';
     final start = day(today);
     final end = day(today.add(const Duration(days: 14)));
-    final data = await Future.wait<dynamic>([
+    final scheduleData = await Future.wait<dynamic>([
       api.list('medications/'),
       api.list('reminders/?start=$start&end=$end'),
-      api.call('dashboard/?periods=all'),
+
     ]);
-    meds = data[0];
+    meds = scheduleData[0];
     if (meds.any((m) => !m.containsKey('initial'))) {
       final inventory = await api.list('inventory/');
       final initial = {
@@ -95,11 +103,19 @@ class Session extends ChangeNotifier {
         m['legacy'] = true;
       }
     }
-    doses = (data[1] as List<RowData>)
+    doses = (scheduleData[1] as List<RowData>)
         .where((d) => d['status'] != 'cancelled')
         .map((d) => Dose(d, zone))
         .toList();
-    final RowData periods = data[2];
+    profile = p;
+    if (enabled) {
+      try {
+        await scheduleAlerts();
+      } catch (_) {
+        error = 'Could not schedule device alerts. Check notification settings.';
+      }
+    }
+    final RowData periods = await api.call('dashboard/?periods=all');
     if (periods.containsKey('daily')) {
       summary = periods['daily'];
       week = periods['weekly'];
@@ -109,15 +125,6 @@ class Session extends ChangeNotifier {
       summary = periods;
       week = await api.call('reports/weekly/');
       month = await api.call('reports/monthly/');
-    }
-    profile = p;
-    if (enabled) {
-      try {
-        await scheduleAlerts();
-      } catch (_) {
-        error =
-            'Could not schedule device alerts. Check notification settings.';
-      }
     }
   }
 
