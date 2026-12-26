@@ -1,14 +1,55 @@
+from contextlib import closing
+from hashlib import sha256
+from pathlib import Path
+from unittest.mock import Mock, patch
+
+from django.conf import settings
 from django.test import TestCase
 from django.urls import reverse
 
-from core.views import ANDROID_PREVIEW_URL
+from core.views import ANDROID_PREVIEW_FILENAME, ANDROID_PREVIEW_URL
 
 
 class PreviewDownloadTests(TestCase):
-    def test_signed_preview(self):
+    def test_signed_preview_streams_same_origin(self):
         url = reverse("android-preview")
-        response = self.client.get(url)
-        self.assertEqual(response.status_code, 302)
-        self.assertEqual(response["Location"], ANDROID_PREVIEW_URL)
-        self.assertIn("Medicine-Timing-1.2.0.apk", response["Location"])
+        local_apk = Path(settings.BASE_DIR) / "downloads" / ANDROID_PREVIEW_FILENAME
+        if local_apk.is_file():
+            with closing(self.client.get(url)) as response:
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response["Content-Type"], "application/vnd.android.package-archive")
+                self.assertIn(ANDROID_PREVIEW_FILENAME, response["Content-Disposition"])
+                digest = sha256()
+                for chunk in response.streaming_content:
+                    digest.update(chunk)
+                self.assertEqual(
+                    digest.hexdigest(),
+                    "00975ce062542fb3d425a0233df6497831b6bbb18c73d66b6d80d502e325a5f1",
+                )
+        else:
+            fake = Mock()
+            fake.status_code = 200
+            fake.headers = {"Content-Length": "4", "Accept-Ranges": "bytes"}
+            fake.iter_content.return_value = iter([b"PK\x03\x04"])
+            with patch("requests.get", return_value=fake) as mock_get:
+                with closing(self.client.get(url)) as response:
+                    self.assertEqual(response.status_code, 200)
+                    self.assertEqual(response["Content-Type"], "application/vnd.android.package-archive")
+                    self.assertEqual(
+                        response["Content-Disposition"],
+                        f'attachment; filename="{ANDROID_PREVIEW_FILENAME}"',
+                    )
+                    self.assertEqual(b"".join(response.streaming_content), b"PK\x03\x04")
+                    self.assertEqual(mock_get.call_args.args[0], ANDROID_PREVIEW_URL)
         self.assertEqual(self.client.post(url).status_code, 405)
+
+    def test_preview_head_and_fallback(self):
+        url = reverse("android-preview")
+        local_apk = Path(settings.BASE_DIR) / "downloads" / ANDROID_PREVIEW_FILENAME
+        if not local_apk.is_file():
+            import requests
+
+            with patch("requests.get", side_effect=requests.Timeout("slow")):
+                resp = self.client.get(url)
+            self.assertEqual(resp.status_code, 302)
+            self.assertEqual(resp["Location"], ANDROID_PREVIEW_URL)

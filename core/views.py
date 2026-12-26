@@ -1,7 +1,7 @@
 from django import forms
 from django.contrib import messages
 from django.conf import settings
-from django.http import FileResponse, HttpResponse
+from django.http import FileResponse, HttpResponse, StreamingHttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -36,15 +36,77 @@ def android_download(request):
     )
 
 
+ANDROID_PREVIEW_FILENAME = "Medicine-Timing-1.2.0.apk"
 ANDROID_PREVIEW_URL = (
     "https://github.com/jaswanth170417-hash/Medicine-Timing/releases/download/"
-    "v1.2.0/Medicine-Timing-1.2.0.apk"
+    f"v1.2.0/{ANDROID_PREVIEW_FILENAME}"
 )
 
 
 @require_safe
 def android_preview(request):
-    return redirect(ANDROID_PREVIEW_URL)
+    """Stream the v1.2.0 APK from our own origin so mobile browsers download reliably."""
+    import requests
+
+    local_apk = settings.BASE_DIR / "downloads" / ANDROID_PREVIEW_FILENAME
+    if local_apk.is_file():
+        return FileResponse(
+            local_apk.open("rb"),
+            as_attachment=True,
+            filename=ANDROID_PREVIEW_FILENAME,
+            content_type="application/vnd.android.package-archive",
+        )
+
+    headers = {}
+    if request.META.get("HTTP_RANGE"):
+        headers["Range"] = request.META["HTTP_RANGE"]
+
+    try:
+        upstream = requests.get(
+            ANDROID_PREVIEW_URL,
+            headers=headers,
+            stream=True,
+            allow_redirects=True,
+            timeout=(10, 60),
+        )
+    except requests.RequestException:
+        return redirect(ANDROID_PREVIEW_URL)
+
+    if upstream.status_code not in (200, 206):
+        upstream.close()
+        return redirect(ANDROID_PREVIEW_URL)
+
+    if request.method == "HEAD":
+        response = HttpResponse(status=upstream.status_code)
+        content_length = upstream.headers.get("Content-Length")
+        upstream.close()
+    else:
+        content_length = upstream.headers.get("Content-Length")
+
+        def stream():
+            try:
+                for chunk in upstream.iter_content(chunk_size=262144):
+                    if chunk:
+                        yield chunk
+            finally:
+                upstream.close()
+
+        response = StreamingHttpResponse(
+            stream(),
+            status=upstream.status_code,
+            content_type="application/vnd.android.package-archive",
+        )
+
+    response["Content-Type"] = "application/vnd.android.package-archive"
+    response["Content-Disposition"] = f'attachment; filename="{ANDROID_PREVIEW_FILENAME}"'
+    response["X-Content-Type-Options"] = "nosniff"
+    response["Cache-Control"] = "no-transform"
+    if content_length:
+        response["Content-Length"] = content_length
+    for hdr in ("Content-Range", "Accept-Ranges"):
+        if upstream.headers.get(hdr):
+            response[hdr] = upstream.headers[hdr]
+    return response
 
 
 def home(request, page=None):
