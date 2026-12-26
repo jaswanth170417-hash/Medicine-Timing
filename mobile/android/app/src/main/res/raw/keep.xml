@@ -1,1 +1,1 @@
-<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@drawable/ic_alert" />
+<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@drawable/ic_alert,@raw/med_alarm" />

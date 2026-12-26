@@ -13,43 +13,69 @@ class Splash extends StatelessWidget {
   const Splash({super.key});
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: MedPalette.deepTeal,
-        body: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(24),
-                child: Image.asset(
-                  'assets/brand.png',
-                  width: 140,
-                  height: 140,
-                  semanticLabel: 'Medicine Timing',
-                ),
-              ),
-              const SizedBox(height: 22),
-              const Text(
-                'Medicine Timing',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.3,
-                ),
-              ),
-              const SizedBox(height: 20),
-              SizedBox(
-                width: 128,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: const LinearProgressIndicator(
-                    minHeight: 4,
-                    color: MedPalette.mint,
-                    backgroundColor: Color(0x33ffffff),
+        body: DecoratedBox(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0xff0f343a), Color(0xff154850), MedPalette.deepTeal],
+            ),
+          ),
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(32),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.22),
+                    ),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(22),
+                    child: Image.asset(
+                      'assets/emblem.png',
+                      width: 84,
+                      height: 84,
+                      semanticLabel: 'Medicine Timing',
+                    ),
                   ),
                 ),
-              ),
-            ],
+                const SizedBox(height: 20),
+                const Text(
+                  'Medicine Timing',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 24,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.4,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Smart dose reminders & alarms',
+                  style: TextStyle(
+                    color: Color(0xffcde1df),
+                    fontSize: 13.5,
+                  ),
+                ),
+                const SizedBox(height: 24),
+                SizedBox(
+                  width: 132,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: const LinearProgressIndicator(
+                      minHeight: 4,
+                      color: MedPalette.mint,
+                      backgroundColor: Color(0x33ffffff),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       );
@@ -190,15 +216,48 @@ class _GuideState extends State<Guide> {
                       ),
                     ),
                   ),
-                  // Subtle floating top bar (language + theme toggles)
+                  // Subtle floating top bar (brand pill + language + theme toggles)
                   SafeArea(
                     child: Align(
-                      alignment: Alignment.topRight,
+                      alignment: Alignment.topCenter,
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
                         child: Row(
-                          mainAxisSize: MainAxisSize.min,
                           children: [
+                            Container(
+                              height: 38,
+                              padding: const EdgeInsets.fromLTRB(6, 5, 12, 5),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.18),
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.28),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(8),
+                                    child: Image.asset(
+                                      'assets/emblem.png',
+                                      width: 24,
+                                      height: 24,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 7),
+                                  const Text(
+                                    'Medicine Timing',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 12.5,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const Spacer(),
                             PopupMenuButton<bool>(
                               tooltip: 'Language / భాష',
                               onSelected: s.changeLanguage,

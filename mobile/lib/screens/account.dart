@@ -329,7 +329,16 @@ class Account extends StatelessWidget {
               await s.setReminders(v);
             }),
           ),
-          if (s.enabled)
+          if (s.enabled) ...[
+            item(Icons.volume_up_rounded, 'Test alarm sound now', () async {
+              final ok = await s.run(s.alerts.testSoundNow);
+              if (!ok || !c.mounted) return;
+              ScaffoldMessenger.of(c).showSnackBar(
+                const SnackBar(
+                  content: Text('Alarm sound triggered — swipe notification to stop.'),
+                ),
+              );
+            }),
             item(Icons.alarm_rounded, 'Test reminder in 1 minute', () async {
               final ok = await s.run(s.alerts.testReminder);
               if (!ok || !c.mounted) return;
@@ -337,12 +346,13 @@ class Account extends StatelessWidget {
                 SnackBar(
                   content: Text(
                     s.alerts.exact
-                        ? 'Test scheduled. Lock your phone and check in one minute.'
-                        : 'Test scheduled. Android may delay it without alarm access.',
+                        ? 'Alarm clock test scheduled. Lock your phone and check in one minute.'
+                        : 'Test scheduled. Enable Alarms & reminders for exact alarm ringing.',
                   ),
                 ),
               );
             }),
+          ],
           item(
             Icons.language_rounded,
             te ? 'భాష: తెలుగు' : 'Language: English',
