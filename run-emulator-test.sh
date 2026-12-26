@@ -5,7 +5,8 @@ adb shell am start -W -n "$pkg/.MainActivity"
 sleep 15
 adb shell pidof "$pkg"
 adb exec-out screencap -p > startup.png
-adb install -r mobile/build/app/outputs/flutter-apk/app-debug.apk
+adb uninstall "$pkg"
+adb install mobile/build/app/outputs/flutter-apk/app-debug.apk
 adb shell pm grant "$pkg" android.permission.POST_NOTIFICATIONS
 adb shell appops set "$pkg" SCHEDULE_EXACT_ALARM allow
 adb shell am start -W -n "$pkg/.MainActivity"
