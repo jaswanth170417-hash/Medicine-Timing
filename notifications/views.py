@@ -16,7 +16,6 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods, require_POST
 
 from appointments.models import Appointment
-from core.caching import invalidate_user_cache
 from medicines.models import Medicine
 from notifications.messaging import (
     active_sms_provider,
@@ -154,7 +153,6 @@ def change(request):
     action = request.POST.get("action")
     if action == "read-all":
         items.update(read=True)
-        invalidate_user_cache(request.user.pk)
         if request.headers.get("Accept") == "application/json":
             return JsonResponse({"ok": True})
     elif action in {"open", "delete"}:

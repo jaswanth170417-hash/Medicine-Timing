@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../models/dose.dart';
@@ -43,6 +44,8 @@ class Session extends ChangeNotifier {
   }
 
   Future<void> forget() async {
+    lastSync = null;
+    alerts.checked = false;
     profile = {};
     meds = [];
     doses = [];
@@ -56,6 +59,30 @@ class Session extends ChangeNotifier {
     await api.clear();
     await alerts.init();
     await alerts.enable(false);
+    await updateJob();
+  }
+
+  DateTime? lastSync;
+  String get alarmStatus {
+    if (!enabled || !alerts.checked || error.isNotEmpty) {
+      return telugu ? 'అలారాలు నిర్ధారించలేదు. సెట్టింగ్స్ చూడండి.' : 'Alarms unconfirmed. Check notification settings.';
+    }
+    final count = alerts.count;
+    final next = alerts.next?.toLocal();
+    final time = next == null ? '' : ' · ${next.toString().substring(0, 16)}';
+    final warning = alerts.exact ? '' : (telugu ? ' · ఆలస్యం కావచ్చు' : ' · May be delayed');
+    return telugu ? 'అలారాలు: $count$time$warning' : 'Scheduled alarms: $count$time$warning';
+  }
+
+  Future<void> undoDose(String id, String receipt) async {
+    while (busy) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    if (!signed) return;
+    await run(() async {
+      await api.post('reminders/$id/undo/', {'receipt': receipt});
+      await sync();
+    });
   }
 
   bool telugu = false;
@@ -81,7 +108,10 @@ class Session extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> sync() async {
+  static const jobs = MethodChannel('medicine/schedule');
+  bool backgroundReady = false;
+
+  Future<void> sync({bool background = false}) async {
     final RowData p = await api.call('profile/');
     zone = tz.getLocation(p['timezone']);
     enabled = await api.vault.read(key: 'alerts') == 'true';
@@ -108,6 +138,7 @@ class Session extends ChangeNotifier {
         .map((d) => Dose(d, zone))
         .toList();
     profile = p;
+    lastSync = DateTime.now();
     if (enabled) {
       try {
         await scheduleAlerts();
@@ -115,6 +146,8 @@ class Session extends ChangeNotifier {
         error = 'Could not schedule device alerts. Check notification settings.';
       }
     }
+    if (background) return;
+    await updateJob();
     final RowData periods = await api.call('dashboard/?periods=all');
     if (periods.containsKey('daily')) {
       summary = periods['daily'];
@@ -130,12 +163,22 @@ class Session extends ChangeNotifier {
 
   Future<void> scheduleAlerts() async {
     await alerts.init();
-    await alerts.sync(doses, meds, profile['private_alerts']);
+    await alerts.sync(doses, meds, profile['private_alerts'] ?? true);
+  }
+
+  Future<void> updateJob() async {
+    try {
+      final allow = enabled && api.remember;
+      backgroundReady = await jobs.invokeMethod<bool>('enable', allow) == true && allow;
+    } catch (_) {
+      backgroundReady = false;
+    }
   }
 
   Future<void> setReminders(bool on) async {
     await alerts.init();
     enabled = await alerts.enable(on);
+    await updateJob();
     if (enabled) await scheduleAlerts();
   }
 

@@ -361,6 +361,8 @@ def send_message(
             error=f"Recipient has not opted in to {channel.upper()} alerts in Profile settings.",
         )
 
+    if is_automatic and channel == "whatsapp" and provider == "meta" and not settings.META_WA_TEMPLATE_NAME:
+        return _log(MessageLog.Status.SKIPPED, error="An approved WhatsApp template is required.")
     if not provider:
         return _log(
             MessageLog.Status.SKIPPED,

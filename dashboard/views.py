@@ -49,7 +49,7 @@ def index(request):
         "days": [today + timedelta(days=i - today.weekday()) for i in range(7)],
         "taken_today": taken,
         "progress": round(100 * taken / len(today_items)) if today_items else 0,
-        "now":now,"today_items":today_items,"chart":chart,"month":month,
+        "undo_since":now - timedelta(seconds=60),"now":now,"today_items":today_items,"chart":chart,"month":month,
         "counts":[("Scheduled today",len(today_items)),("Taken",taken),
                   ("Missed",missed),("Skipped",skipped)],
         "upcoming":Reminder.objects.filter(medicine__user=request.user,status__in=["upcoming","pending"],due__gt=now).select_related("medicine", "log").order_by("due")[:5],

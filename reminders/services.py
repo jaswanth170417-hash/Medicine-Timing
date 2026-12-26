@@ -101,7 +101,7 @@ def reconcile_user_reminders(user, now=None):
         reconcile_reminder(pk, now)
 
 @transaction.atomic
-def respond(user, pk, action, units=1, minutes=10):
+def respond(user, pk, action, units=None, minutes=10):
     from django.shortcuts import get_object_or_404
 
     reminder = get_object_or_404(Reminder.objects.select_for_update(), pk=pk, medicine__user=user)
@@ -116,15 +116,45 @@ def respond(user, pk, action, units=1, minutes=10):
         reminder.status = Reminder.Status.UPCOMING
     else:
         reminder.status = action
-        MedicationLog.objects.create(reminder=reminder, status=action)
+        log = MedicationLog.objects.create(reminder=reminder, status=action)
         if action == Reminder.Status.TAKEN:
             inventory = Inventory.objects.select_for_update().filter(medicine=reminder.medicine).first()
-            if inventory:
-                consumed = min(units, inventory.remaining)
+            if units is None:
+                units = reminder.medicine.units_per_dose
+            if inventory and units and units <= inventory.remaining:
+                consumed = units
+                log.deducted = consumed
+                log.save(update_fields=["deducted"])
                 inventory.remaining -= consumed
                 inventory.save(update_fields=["remaining", "updated_at"])
                 refill = Refill.objects.create(inventory=inventory, change=-consumed, balance=inventory.remaining, reason="taken")
                 low_stock(inventory, f"refill:{refill.pk}")
+    reminder.save()
+    return True
+
+
+@transaction.atomic
+def undo_taken(user, pk, receipt):
+    reminder = Reminder.objects.select_for_update().filter(
+        pk=pk, medicine__user=user, status="taken",
+        medicine__paused=False, medicine__archived=False).first()
+    if not reminder:
+        return False
+    log = MedicationLog.objects.filter(
+        pk=receipt, reminder=reminder, status="taken", user_reported=True,
+        created_at__gte=timezone.now() - timedelta(seconds=60)).first()
+    if not log:
+        return False
+    if log.deducted:
+        stock = Inventory.objects.select_for_update().get(medicine=reminder.medicine)
+        last = stock.history.first()
+        if not last or last.reason != "taken" or last.created_at < log.created_at or last.change != -log.deducted or last.balance != stock.remaining:
+            return False
+        stock.remaining += log.deducted
+        stock.save(update_fields=["remaining", "updated_at"])
+        Refill.objects.create(inventory=stock, change=log.deducted, balance=stock.remaining, reason="correction")
+    log.delete()
+    reminder.status = "upcoming" if reminder.due > timezone.now() else "pending"
     reminder.save()
     return True
 

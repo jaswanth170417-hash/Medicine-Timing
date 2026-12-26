@@ -319,9 +319,7 @@ class Account extends StatelessWidget {
             subtitle: Text(
               !s.enabled
                   ? 'Enable notifications and allow Alarms & reminders when prompted.'
-                  : s.alerts.exact
-                      ? 'Exact scheduling allowed. Open regularly to refresh reminders.'
-                      : 'Alerts may be delayed. Check Alarms & reminders in Android settings.',
+                  : s.alarmStatus,
               style: const TextStyle(fontSize: 12.5),
             ),
             value: s.enabled,
@@ -330,6 +328,10 @@ class Account extends StatelessWidget {
             }),
           ),
           if (s.enabled) ...[
+            ListTile(
+              title: Text(s.backgroundReady ? 'Background refresh requested' : 'Open the app to refresh'),
+              subtitle: const Text('Battery restrictions, offline mode and force stop can delay updates.'),
+            ),
             item(Icons.volume_up_rounded, 'Test alarm sound now', () async {
               final ok = await s.run(s.alerts.testSoundNow);
               if (!ok || !c.mounted) return;

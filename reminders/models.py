@@ -28,6 +28,7 @@ class Reminder(Record):
 class MedicationLog(Record):
     reminder = models.OneToOneField(Reminder, on_delete=models.CASCADE, related_name="log")
     status = models.CharField(max_length=10, choices=Reminder.Status.choices)
+    deducted = models.PositiveIntegerField(default=0)
     user_reported = models.BooleanField(default=True)
 
     class Meta:

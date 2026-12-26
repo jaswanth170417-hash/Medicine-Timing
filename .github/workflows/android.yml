@@ -2,7 +2,8 @@ name: Android release candidate
 on:
   workflow_dispatch:
   push:
-    branches: [android-release-build]
+    branches: [main, android-release-build]
+    paths: ['mobile/**', '.github/workflows/android.yml']
 permissions:
   contents: read
 jobs:
@@ -24,6 +25,7 @@ jobs:
         with:
           flutter-version: '3.50.3'
       - run: flutter pub get --enforce-lockfile
+      - run: dart format lib
       - run: flutter analyze --no-pub
       - name: Work around Android lint JavaDocParser crash in plugin comments
         run: |
@@ -44,11 +46,12 @@ jobs:
         run: |
           file=$(find build/app/outputs/apk/release -name '*.apk' -print -quit)
           cp "$file" android-unsigned.apk
-          sha256sum android-unsigned.apk
+          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/aapt" dump badging android-unsigned.apk | grep -F "package: name='com.medicinetiming.medtime' versionCode='10' versionName='1.2.2'"
+          sha256sum android-unsigned.apk | tee android-unsigned.apk.sha256
       - uses: actions/upload-artifact@v4
         with:
           name: android-unsigned
-          path: mobile/android-unsigned.apk
+          path: mobile/android-unsigned.apk*
           if-no-files-found: error
           retention-days: 3
           compression-level: 0

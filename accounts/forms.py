@@ -3,7 +3,7 @@ from zoneinfo import available_timezones
 
 from django import forms
 from django.contrib.auth.forms import PasswordResetForm, UserCreationForm
-from django.core.validators import RegexValidator
+import phonenumbers
 from django.template.loader import render_to_string
 
 from accounts.models import Profile, User
@@ -13,13 +13,26 @@ from core.forms import PhotoField
 
 logger = logging.getLogger(__name__)
 
-phone = RegexValidator(r"^\+?[0-9 ()-]{7,24}$", "Enter a valid mobile number.")
+class MobileNumber(forms.CharField):
+    def to_python(self, value):
+        text = super().to_python(value)
+        if not text:
+            return text
+        try:
+            number = phonenumbers.parse(text, "IN")
+            if not number.extension and phonenumbers.is_valid_number(number):
+                return phonenumbers.format_number(number, phonenumbers.PhoneNumberFormat.E164)
+        except phonenumbers.NumberParseException:
+            pass
+        raise forms.ValidationError("Enter a valid mobile number with its country code.")
+
+
 TIMEZONE_CHOICES = tuple((z, z) for z in sorted(available_timezones()))
 
 class Registration(UserCreationForm):
     full_name = forms.CharField(max_length=150)
     email = forms.EmailField(max_length=150)
-    mobile = forms.CharField(max_length=24, validators=[phone])
+    mobile = MobileNumber(max_length=24)
     consent = forms.BooleanField(label="I agree to the Privacy Policy and Terms")
 
     class Meta:
@@ -51,7 +64,7 @@ class ProfileForm(forms.ModelForm):
     email = forms.EmailField(max_length=150)
     upload = PhotoField(required=False, label="Profile photograph")
     timezone = forms.ChoiceField(choices=TIMEZONE_CHOICES)
-    mobile = forms.CharField(max_length=24, validators=[phone])
+    mobile = MobileNumber(max_length=24)
     theme = forms.ChoiceField(choices=[("light","Light"),("dark","Dark")])
     private_alerts = forms.BooleanField(required=False, label="Hide details in email and browser alerts")
     email_alerts = forms.BooleanField(required=False)

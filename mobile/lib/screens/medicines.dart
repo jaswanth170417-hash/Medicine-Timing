@@ -31,6 +31,7 @@ Future<void> medicine(BuildContext c, [RowData? existing]) async {
           .map((t) => t['time'].toString().substring(0, 5))
           .join(', '),
       if (id == null) 'quantity': 0,
+      'units_per_dose': m['units_per_dose'] ?? '',
       'threshold': m['threshold'] ?? 0,
       'doctor': m['doctor'] ?? '',
       'instructions': (m['instructions'] ?? '').toString().replaceFirst(
@@ -56,7 +57,17 @@ Future<void> medicine(BuildContext c, [RowData? existing]) async {
     },
     photo: true,
   ).then((saved) async {
-    if (saved) await s.run(s.sync);
+    if (!saved) return;
+    await s.run(() async {
+      await s.sync();
+      if (!s.enabled && (await s.api.vault.read(key: 'alerts')) == null) {
+        await s.setReminders(true);
+      }
+    });
+    if (!c.mounted) return;
+    ScaffoldMessenger.of(c).showSnackBar(
+      SnackBar(content: Text(s.alarmStatus)),
+    );
   });
 }
 

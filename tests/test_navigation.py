@@ -1,6 +1,7 @@
 from html.parser import HTMLParser
 from urllib.parse import unquote, urljoin, urlsplit
 from uuid import uuid4
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.contrib.staticfiles import finders
@@ -56,7 +57,12 @@ class SiteNavigation(TestCase):
                     if full.fragment and target.headers.get("Content-Type", "").startswith("text/html"):
                         self.assertIn(unquote(full.fragment), PageLinks(target.content).anchors)
 
-    def test_public_member_and_admin_links(self):
+    @patch("requests.get")
+    def test_public_member_and_admin_links(self, upstream):
+        # The APK lives on GitHub. Exercise our streaming route offline.
+        upstream.return_value.status_code = 200
+        upstream.return_value.headers = {"Content-Length": "4"}
+        upstream.return_value.iter_content.return_value = [b"PK00"]
         self.assert_links(["/", "/privacy/", "/terms/", "/login/", "/register/", "/password/reset/"])
         self.client.force_login(self.user)
         self.assert_links([

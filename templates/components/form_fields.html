@@ -5,6 +5,7 @@
 <datalist id="medicine-frequencies">{% for frequency in form.frequencies %}<option value="{{ frequency }}"></option>{% endfor %}</datalist>
 {% endif %}
 {% for field in form %}
+{% if form.times and field.name == "upload" %}<details {% if form.errors %}open{% endif %}><summary>Optional photo, stock and notes</summary>{% endif %}
 {% if field.is_hidden %}{{ field }}{% else %}
 <div class="form-field{% if field.errors %} has-errors{% endif %}">
 {% if field.field.widget.input_type == "checkbox" and not field.field.widget.allow_multiple_selected %}
@@ -21,4 +22,5 @@
 {% if field.help_text and field.field.widget.input_type != "password" %}<div class="helptext"{% if field.auto_id %} id="{{ field.auto_id }}_helptext"{% endif %}>{{ field.help_text }}</div>{% endif %}
 </div>
 {% endif %}
+{% if form.times and form.category and forloop.last %}</details>{% endif %}
 {% endfor %}

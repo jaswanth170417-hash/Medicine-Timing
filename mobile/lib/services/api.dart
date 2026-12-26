@@ -10,6 +10,7 @@ const site = 'https://medicine-timing.onrender.com';
 
 class Api {
   bool remember = true;
+  bool background = false;
   final vault = const FlutterSecureStorage();
   final client = HttpClient()..connectionTimeout = const Duration(seconds: 20);
   final cookies = <String, String>{};
@@ -118,7 +119,7 @@ class Api {
       throw 'The server could not verify this sign-in request. Please try again.';
     }
     if (code == 403) {
-      await clear();
+      if (!background) await clear();
       throw 'Please sign in again.';
     }
     if (code == 204) return null;

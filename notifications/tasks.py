@@ -7,6 +7,7 @@ from django.conf import settings
 from django.core.mail import send_mail
 from django.db import transaction
 from django.utils import timezone
+from django.template.loader import render_to_string
 from pywebpush import WebPushException, webpush
 
 from core.email_backend import BrevoEmailBackend, brevo_enabled
@@ -57,7 +58,8 @@ def send(pk):
                     email_body = f"{subject}\n\n{body}\n\nOpen Medicine-Timing for details."
                 if brevo_enabled():
                     connection = BrevoEmailBackend()
-            item.email_sent = bool(send_mail(subject, email_body, None, [user.email], connection=connection))
+            html = render_to_string("notifications/email.html", {"subject": subject, "body": email_body})
+            item.email_sent = bool(send_mail(subject, email_body, None, [user.email], connection=connection, html_message=html))
         except Exception as error:
             logger.warning("Reminder email failed (%s)", type(error).__name__)
     if prefs.push and not item.push_sent and settings.VAPID_PRIVATE_KEY and settings.VAPID_SUBJECT:

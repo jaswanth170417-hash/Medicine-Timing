@@ -8,6 +8,7 @@ class Medicine(Record):
     name = models.CharField(max_length=160)
     photo = models.CharField(max_length=300, blank=True)
     category = models.CharField(max_length=80)
+    units_per_dose = models.PositiveSmallIntegerField(null=True, blank=True, help_text="Stock units to subtract when taken. Leave blank for no automatic deduction.")
     dosage = models.CharField(max_length=120)
     frequency = models.CharField(max_length=120)
     food = models.CharField(max_length=10, choices=[("before","Before food"),("after","After food"),("none","No instruction")], default="none")

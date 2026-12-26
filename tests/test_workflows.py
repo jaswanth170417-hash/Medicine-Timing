@@ -72,7 +72,7 @@ class Workflows(TestCase):
     def test_registration_login_logout_and_password_reset(self):
         self.client.logout()
         password = "harbor-butterfly-drift-739!"
-        response = self.client.post(reverse("register"),{"full_name":"New User","mobile":"1234567890",
+        response = self.client.post(reverse("register"),{"full_name":"New User","mobile":"9876543210",
              "email":"New@Example.com","password1":password,"password2":password,"consent":"on"})
         self.assertRedirects(response, reverse("dashboard"))
         self.assertEqual(get_user_model().objects.get(email="new@example.com").profile.full_name,"New User")

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/services.dart' show MethodChannel;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -11,6 +12,27 @@ import 'screens/medicines.dart';
 import 'screens/timeline.dart';
 import 'state/session.dart';
 import 'widgets/design_system.dart';
+
+@pragma('vm:entry-point')
+Future<void> refreshSchedule() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  tz.initializeTimeZones();
+  final session = Session();
+  final api = session.api;
+  try {
+    if (await api.vault.read(key: 'alerts') != 'true') return;
+    api.remember = false;
+    api.background = true;
+    await api.restore();
+    if (!api.signed) return;
+    await session.sync(background: true).timeout(const Duration(minutes: 2));
+  } catch (_) {
+    // Keep existing alarms during outages. JobScheduler retries next period.
+  } finally {
+    api.client.close(force: true);
+    await const MethodChannel('medicine/schedule').invokeMethod<void>('done');
+  }
+}
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();

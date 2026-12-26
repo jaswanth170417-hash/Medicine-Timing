@@ -31,14 +31,31 @@ class Timeline extends StatelessWidget {
   });
 
   Future<void> _markTaken(BuildContext c, Session s, Dose d) async {
-    if (await edit(
-      c,
-      'Mark taken',
-      {'units': 1},
-      (s, v, _) => s.api.post('reminders/${d.id}/taken/', v),
-    )) {
-      await s.run(s.sync);
-    }
+    await s.run(() async {
+      final result = await s.api.call(
+        'reminders/${d.id}/taken/?receipt=1',
+        method: 'POST',
+        body: {},
+      );
+      d.data['status'] = 'taken';
+      if (c.mounted) {
+        ScaffoldMessenger.of(c).showSnackBar(
+          SnackBar(
+            duration: const Duration(seconds: 15),
+            content: Text(result?['deducted'] == 0
+                ? (s.telugu ? 'నమోదైంది. నిల్వ మారలేదు.' : 'Taken. Stock unchanged. Check units per dose.')
+                : (s.telugu ? 'నమోదైంది' : 'Taken recorded')),
+            action: result == null ? null : SnackBarAction(
+              label: s.telugu ? 'రద్దు' : 'Undo',
+              onPressed: () async {
+                await s.undoDose(d.id, result['receipt']);
+              },
+            ),
+          ),
+        );
+      }
+      await s.sync();
+    });
   }
 
   Future<void> _skipDose(BuildContext c, Session s, Dose d) async {
@@ -193,7 +210,15 @@ class Timeline extends StatelessWidget {
               ),
             ),
           ),
-          if (!s.enabled)
+          if (s.enabled)
+            Card(child: ListTile(
+              leading: const Icon(Icons.alarm),
+              title: Text(s.alarmStatus),
+              subtitle: s.lastSync == null ? null : Text(
+                "${te ? 'చివరి సమకాలీకరణ' : 'Last sync'} · ${DateFormat.jm().format(s.lastSync!)}",
+              ),
+            )),
+          if (!s.enabled || !s.alerts.checked)
             Container(
               margin: const EdgeInsets.only(bottom: 14),
               decoration: BoxDecoration(

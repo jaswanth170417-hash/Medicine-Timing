@@ -15,6 +15,7 @@ class ResponseForm(forms.Form):
 
 @login_required
 def listing(request):
+    from datetime import timedelta
     now = timezone.now()
     reconcile_user_reminders(request.user, now)
     items = Reminder.objects.filter(medicine__user=request.user).select_related("medicine")
@@ -32,20 +33,38 @@ def listing(request):
     status = request.GET.get("status")
     if status in Reminder.Status.values:
         items = items.filter(status=status)
-    return render(request, "reminders/list.html", {"items":Paginator(items.order_by("-scheduled","id"),50).get_page(request.GET.get("page")), "statuses":Reminder.Status.choices, "now":now})
+    return render(request, "reminders/list.html", {"items":Paginator(items.order_by("-scheduled","id"),50).get_page(request.GET.get("page")), "statuses":Reminder.Status.choices, "undo_since":now - timedelta(seconds=60),"now":now})
 
 @login_required
 def detail(request, pk):
     item = get_object_or_404(Reminder.objects.select_related("medicine"), medicine__user=request.user, pk=pk)
-    form = ResponseForm(request.POST or None, initial={"units":1,"minutes":10})
+    form = ResponseForm(request.POST or None, initial={"units":item.medicine.units_per_dose,"minutes":10})
     can_respond = item.status in ACTIVE and item.scheduled <= timezone.now()
+    if request.method == "POST" and request.POST.get("action") == "undo":
+        from reminders.services import undo_taken
+        receipt = forms.UUIDField(required=False)
+        try:
+            token = receipt.clean(request.POST.get("receipt"))
+        except forms.ValidationError:
+            token = None
+        if token and undo_taken(request.user, pk, token):
+            messages.success(request, "Taken undone.")
+        else:
+            messages.error(request, "Undo expired or stock changed.")
+        return redirect("dashboard")
     if request.method == "POST" and form.is_valid():
         data = form.cleaned_data
-        success = respond(request.user, pk, data["action"], 1 if data["units"] is None else data["units"], data["minutes"] or 10)
+        success = respond(request.user, pk, data["action"], data["units"], data["minutes"] or 10)
         if success:
-            messages.success(request, "Reminder updated.")
+            if data["action"] == "taken":
+                messages.success(request, "Taken recorded." if item.log.deducted else
+                                 "Taken recorded. Stock unchanged. Check stock and units per dose.")
+            else:
+                messages.success(request, "Reminder updated.")
         else:
             messages.error(request, "This reminder can no longer be updated.")
+        if request.POST.get("next") == "dashboard":
+            return redirect("dashboard")
         if request.POST.get("next") == "list":
             return redirect("reminders")
         return redirect("reminder-detail", pk=pk)

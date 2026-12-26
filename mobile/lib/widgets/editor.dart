@@ -21,6 +21,7 @@ const labels = {
   'email_alerts': 'Email alerts',
   'times': 'Reminder times',
   'threshold': 'Low stock at',
+  'units_per_dose': 'Stock units per dose (blank keeps stock unchanged)',
   'quantity': 'Initial units',
   'units': 'Units',
   'mobile': 'Mobile with country code',
@@ -47,8 +48,7 @@ Future<bool> edit(
   final s = context.read<Session>();
   final values = Map<String, dynamic>.from(fields);
   String? path;
-  int step = 0;
-  bool stockDetails = title != 'Add medicine';
+  bool stockDetails = false;
   String tr(String en, String te) => s.telugu ? te : en;
   final selectionRevision = <String, int>{};
   const groups = [
@@ -62,7 +62,7 @@ Future<bool> edit(
       'interval_days',
       'times',
     ],
-    ['quantity', 'threshold', 'doctor', 'instructions', 'paused', 'archived'],
+    ['units_per_dose', 'quantity', 'threshold', 'doctor', 'instructions', 'paused', 'archived'],
   ];
   bool saving = false;
   final shown = <String>{};
@@ -72,37 +72,24 @@ Future<bool> edit(
       builder: (context) => StatefulBuilder(
         builder: (context, set) {
           Future<void> submit() async {
-            if (photo && step < 2) {
-              if (step == 1 &&
-                  values['recurrence'] == 'weekly' &&
+            if (photo) {
+              if (values['recurrence'] == 'weekly' &&
                   values['weekdays'].isEmpty) {
                 set(() => error = 'Select at least one weekday.');
                 return;
               }
               final interval =
                   int.tryParse(values['interval_days'].toString()) ?? 0;
-              if (step == 1 &&
-                  values['recurrence'] == 'custom' &&
+              if (values['recurrence'] == 'custom' &&
                   (interval < 1 || interval > 365)) {
                 set(() => error = 'Enter an interval of 1 to 365 days.');
                 return;
               }
-              if ((step == 0 ? groups.first : ['times']).any(
+              if ([...groups.first, 'times'].any(
                 (k) => values[k].toString().trim().isEmpty,
               )) {
-                set(
-                  () => error = step == 1
-                      ? 'Add at least one reminder time.'
-                      : 'Fill in the fields marked *.',
-                );
+                set(() => error = tr('Complete the required fields and reminder time.', 'తప్పనిసరి వివరాలు మరియు సమయం నమోదు చేయండి.'));
                 return;
-              }
-              if (step == 0 || stockDetails) {
-              set(() {
-                step++;
-                error = '';
-              });
-              return;
               }
             }
             if (photo && values['threshold'].toString().trim().isEmpty) {
@@ -397,6 +384,7 @@ Future<bool> edit(
               autocorrect: false,
               keyboardType:
                   [
+                    'units_per_dose',
                     'units',
                     'threshold',
                     'quantity',
@@ -510,27 +498,16 @@ Future<bool> edit(
                             const SizedBox(height: 26),
                           ],
                           if (photo) ...[
-                            Text(
-                              [
-                                tr('Medicine details', 'మందు వివరాలు'),
-                                tr('Reminder times', 'గుర్తు చేసే సమయాలు'),
-                                tr('Stock & notes', 'నిల్వ మరియు సూచనలు'),
-                              ][step],
-                              style: Theme.of(context).textTheme.titleLarge,
-                            ),
-                            const SizedBox(height: 12),
                             Text(tr('* Required', '* తప్పనిసరి')),
-                            LinearProgressIndicator(value: (step + 1) / (stockDetails ? 3 : 2)),
-                            const SizedBox(height: 20),
                           ],
-                          if (photo && step == 1 && title == 'Add medicine')
+                          if (photo)
                             SwitchListTile(
                               title: Text(tr('Add stock and notes', 'నిల్వ మరియు సూచనలు చేర్చండి')),
                               value: stockDetails,
                               onChanged: saving ? null : (v) => set(() => stockDetails = v),
                             ),
                           for (final k in values.keys)
-                            if (!photo || groups[step].contains(k))
+                            if (!photo || !groups.last.contains(k) || stockDetails)
                               if ((k != 'weekdays' ||
                                       values['recurrence'] == 'weekly') &&
                                   (k != 'interval_days' ||
@@ -553,7 +530,7 @@ Future<bool> edit(
                                   ),
                               ],
                             ),
-                          if (photo && step == 0)
+                          if (photo && stockDetails)
                             OutlinedButton.icon(
                               icon: const Icon(Icons.photo_outlined),
                               label: Text(
@@ -597,7 +574,7 @@ Future<bool> edit(
                               saving
                                   ? 'Please wait…'
                                   : photo
-                                  ? (step == 0 || (step == 1 && stockDetails) ? tr('Continue','కొనసాగించు') : tr('Save medicine','మందును సేవ్ చేయి'))
+                                  ? tr('Save Medicine & Set Alarm', 'మందును సేవ్ చేసి అలారం పెట్టండి')
                                   : title,
                             ),
                           ),
@@ -605,14 +582,8 @@ Future<bool> edit(
                             TextButton(
                               onPressed: saving
                                   ? null
-                                  : () {
-                                      if (step > 0) {
-                                        set(() => step--);
-                                      } else {
-                                        Navigator.pop(context);
-                                      }
-                                    },
-                              child: Text(step > 0 ? 'Back' : 'Cancel'),
+                                  : () => Navigator.pop(context),
+                              child: Text(tr('Cancel', 'రద్దు')),
                             ),
                         ],
                       ),
@@ -658,8 +629,9 @@ class _MobileField extends StatefulWidget {
 }
 
 class _MobileFieldState extends State<_MobileField> {
-  late final controller = TextEditingController(text: widget.initial);
-  final countries = CountryService().getAll();
+  late final controller = TextEditingController(text: widget.initial.isEmpty ? "+91 " : widget.initial);
+  final countries = CountryService().getAll()
+    ..sort((a, b) => a.name.compareTo(b.name));
   @override
   void dispose() {
     controller.dispose();
@@ -705,6 +677,9 @@ class _MobileFieldState extends State<_MobileField> {
                             itemBuilder: (_, i) {
                               final country = results[i];
                               return ListTile(
+                                leading: Text(String.fromCharCodes(
+                                  country.countryCode.toUpperCase().codeUnits.map((c) => c + 127397),
+                                )),
                                 title: Text(country.name),
                                 trailing: Text('+${country.phoneCode}'),
                                 onTap: () =>

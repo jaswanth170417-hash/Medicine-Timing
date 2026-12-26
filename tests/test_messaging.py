@@ -166,7 +166,7 @@ class MessagingIntegrationTests(TestCase):
         FAST2SMS_API_KEY="k",
         WHATSAPP_PROVIDER="meta",
         META_WA_TOKEN="tok",
-        META_WA_PHONE_NUMBER_ID="123",
+        META_WA_PHONE_NUMBER_ID="123", META_WA_TEMPLATE_NAME="reminder",
     )
     def test_manual_view_and_automatic_dispatch(self):
         self.client.force_login(self.user)

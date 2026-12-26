@@ -29,13 +29,14 @@ class MedicineForm(forms.ModelForm):
                                                coerce=int, required=False, widget=forms.CheckboxSelectMultiple)
     interval_days = forms.IntegerField(required=False, min_value=1, max_value=365,
                                        label="Days between reminders (Every N days only)")
+    units_per_dose = forms.IntegerField(required=False, min_value=1, max_value=1000, label="Stock units per dose", help_text="Leave blank to keep stock unchanged when marking Taken.")
     quantity = forms.IntegerField(min_value=0, max_value=1_000_000, initial=0, label="Initial quantity", required=False)
     threshold = forms.IntegerField(min_value=0, max_value=1_000_000, initial=0, label="Low-stock threshold")
 
     class Meta:
         model = Medicine
-        fields = ["name","upload","category","dosage","frequency","food","start","end","times","recurrence","weekdays","interval_days",
-                  "quantity","threshold","doctor","instructions"]
+        fields = ["name","category","dosage","frequency","food","start","end","times","recurrence","weekdays","interval_days",
+                  "upload","quantity","units_per_dose","threshold","doctor","instructions"]
         widgets = {name: forms.DateInput(attrs={"type":"date"}, format="%Y-%m-%d") for name in ("start","end")}
 
         labels = {"category": "Medicine type", "frequency": "Frequency as prescribed"}
@@ -94,8 +95,8 @@ def edit(request, pk=None):
         except MedicinePhotoError as exc:
             form.add_error("upload", str(exc))
         else:
-            messages.success(request, "Medicine saved.")
-            return redirect("medicine-detail", pk=item.pk)
+            messages.success(request, "Medicine saved. Check alarm status on your Android phone after sync.")
+            return redirect("dashboard")
     return render(request, "components/form.html", {"form": form, "title": "Edit medicine" if pk else "Add medicine"})
 
 @login_required

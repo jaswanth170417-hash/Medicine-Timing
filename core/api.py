@@ -24,7 +24,6 @@ from rest_framework.views import APIView
 from accounts.forms import Registration, ProfileForm
 from accounts.models import User, Preferences, Profile
 from accounts.views import create_account, save_profile
-from core.caching import get_cached, invalidate_user_cache, set_cached, user_cache_key
 from core.storage import remove
 from core.security import client_ip, login_limited, login_succeeded, over_limit
 from inventory.models import Inventory, Refill
@@ -145,7 +144,7 @@ class MedicationData(serializers.ModelSerializer):
     class Meta:
         model = Medicine
         fields = ("id","has_photo","name","category","dosage","frequency","food","start","end","doctor",
-                  "instructions","paused","archived","schedules","initial","remaining","threshold")
+                  "instructions","units_per_dose","paused","archived","schedules","initial","remaining","threshold")
 
 
 class Medications(APIView):
@@ -154,16 +153,10 @@ class Medications(APIView):
         if pk:
             return Response(MedicationData(get_object_or_404(items,pk=pk)).data)
         q = request.GET.get("q", "")[:150]
-        page_num = request.GET.get("page", "1")
-        cache_key = user_cache_key(request.user.pk, "meds", q, page_num)
-        cached = get_cached(cache_key)
-        if cached is not None:
-            return Response(cached)
         rows = items.filter(name__icontains=q).order_by("name", "id")
         pager = PageNumberPagination()
         pager.page_size = 30
         response = pager.get_paginated_response(MedicationData(pager.paginate_queryset(rows,request),many=True).data)
-        set_cached(cache_key, response.data, timeout=60)
         return response
 
     @transaction.atomic
@@ -210,7 +203,6 @@ class Medications(APIView):
             raise ValidationError({"upload": str(exc)}) from exc
         if item.paused or item.archived:
             item.reminders.filter(status__in=ACTIVE).update(status="cancelled")
-            invalidate_user_cache(request.user.pk)
         item = Medicine.objects.select_related("inventory").prefetch_related("schedules").get(pk=item.pk)
         return Response(MedicationData(item).data,status=200 if pk else 201)
 
@@ -239,9 +231,18 @@ class Events(APIView):
     @transaction.atomic
     def post(self, request, pk=None, action=None):
         if pk:
+            if action == "undo":
+                from reminders.services import undo_taken
+                receipt = serializers.UUIDField().run_validation(body(request, {"receipt"}).get("receipt"))
+                if not undo_taken(request.user, pk, receipt):
+                    return Response({"detail": "Undo expired or stock changed."}, status=409)
+                return Response(status=204)
             data = checked(ResponseForm({**body(request, {"minutes", "units"}),"action":action})).cleaned_data
-            if not respond(request.user,pk,action,1 if data["units"] is None else data["units"],data["minutes"] or 10):
+            if not respond(request.user,pk,action,data["units"],data["minutes"] or 10):
                 return Response({"detail":"Reminder unavailable."},status=409)
+            if action == "taken" and request.GET.get("receipt") == "1":
+                log = Reminder.objects.get(pk=pk).log
+                return Response({"receipt": log.pk, "deducted": log.deducted})
             return Response(status=204)
         form = EventInput(data=body(request, {"medicine", "scheduled"}))
         form.is_valid(raise_exception=True)
@@ -356,7 +357,7 @@ urlpatterns = [
     path("medications/<uuid:pk>/",Medications.as_view(http_method_names=["get","patch","delete","options","head"])),
     path("reminders/",Events.as_view()),
     *[path(f"reminders/<uuid:pk>/{action}/",Events.as_view(http_method_names=["post","options"]),{"action":action})
-      for action in ("taken","skipped","snooze")],
+      for action in ("taken","skipped","snooze","undo")],
     path("calendar/",Events.as_view(http_method_names=["get","options","head"])),
     path("dashboard/",Summary.as_view()),
     path("inventory/<uuid:pk>/add/",AddStock.as_view()),

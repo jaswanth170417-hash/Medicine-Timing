@@ -14,6 +14,9 @@ class Alerts {
   static final _insistentFlag = Int32List.fromList([4]); // FLAG_INSISTENT
 
   bool exact = false;
+  bool checked = false;
+  int count = 0;
+  DateTime? next;
   bool _initialized = false;
   final plugin = FlutterLocalNotificationsPlugin();
   final store = const FlutterSecureStorage();
@@ -75,6 +78,7 @@ class Alerts {
     }
     await store.write(key: 'alerts', value: on.toString());
     if (!on) {
+      checked = false;
       await plugin.cancelAll();
       await store.delete(key: 'low');
     }
@@ -143,6 +147,7 @@ class Alerts {
   }
 
   Future<void> sync(List<Dose> doses, List<RowData> meds, bool hide) async {
+    checked = false;
     await init();
     final android = plugin
         .resolvePlatformSpecificImplementation<
@@ -161,6 +166,18 @@ class Alerts {
         '${d.id}:${d.due.millisecondsSinceEpoch}:$hide:$exact': d,
     };
     final used = <int>{};
+    // Do not reuse an ID while a previous alarm is still visible.
+    final active = await plugin.getActiveNotifications();
+    for (final alert in active) {
+      final id = alert.id;
+      if (id == null || const [500, 501, 502].contains(id)) continue;
+      final owner = await store.read(key: 'dose:$id');
+      if (owner == null || doses.any((d) => d.id == owner && d.open && !d.due.isAfter(DateTime.now()))) {
+        used.add(id);
+      } else {
+        await plugin.cancel(id: id);
+      }
+    }
     for (final p in pending) {
       if (p.id == 501 && p.payload == 'test') continue;
       final d = wanted[p.payload];
@@ -171,6 +188,7 @@ class Alerts {
         await plugin.cancel(id: p.id);
       }
     }
+    used.addAll([500, 501, 502]);
     int id = 1;
     for (final e in wanted.entries) {
       while (used.contains(id)) {
@@ -178,7 +196,7 @@ class Alerts {
       }
       if (!e.value.due.isAfter(DateTime.now())) continue;
       await plugin.zonedSchedule(
-        id: id++,
+        id: id,
         title: 'Medicine Timing',
         body: hide ? 'Check your schedule' : e.value.label,
         scheduledDate: tz.TZDateTime.from(e.value.due, tz.UTC),
@@ -188,7 +206,18 @@ class Alerts {
             : AndroidScheduleMode.inexactAllowWhileIdle,
         payload: e.key,
       );
+      await store.write(key: 'dose:$id', value: e.value.id);
+      id++;
     }
+    final scheduled = await plugin.pendingNotificationRequests();
+    final expected = future.take(200).where((d) => d.due.isAfter(DateTime.now()));
+    final payloads = scheduled.map((p) => p.payload).toSet();
+    final confirmed = expected.where((d) => payloads.contains(
+      '${d.id}:${d.due.millisecondsSinceEpoch}:$hide:$exact',
+    ));
+    count = confirmed.length;
+    next = confirmed.firstOrNull?.due;
+    checked = count == expected.length;
     final prior = (await store.read(key: 'low') ?? '').split(',');
     final now = meds.where(low).map((m) => m['id'] as String).toList();
     if (now.any((id) => !prior.contains(id))) {

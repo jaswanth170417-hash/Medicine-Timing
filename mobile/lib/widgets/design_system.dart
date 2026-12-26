@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -6,22 +7,22 @@ import 'package:material_ui/material_ui.dart';
 class MedPalette {
   const MedPalette._();
 
-  static const deepTeal = Color(0xff0f3137);
-  static const primaryTeal = Color(0xff154850);
+  static const deepTeal = Color(0xff143e44);
+  static const primaryTeal = Color(0xff155158);
   static const midTeal = Color(0xff2d595e);
   static const mistTeal = Color(0xff84a1a4);
   static const mint = Color(0xff84dfcd);
   static const mintGlow = Color(0xffa7ebe0);
   static const lightMint = Color(0xffddf6f1);
-  static const lightBg = Color(0xfff1f5f6);
+  static const lightBg = Color(0xfff5faf9);
   static const lightTile = Color(0xfff4f7f8);
-  static const darkBg = Color(0xff091a1d);
+  static const darkBg = Color(0xff091e21);
   static const darkCard = Color(0xff112b30);
   static const darkTile = Color(0xff18383f);
   static const ink = Color(0xff0f272b);
   static const muted = Color(0xff6b7d81);
   static const darkMuted = Color(0xff9db7ba);
-  static const coral = Color(0xffe96e54);
+  static const coral = Color(0xffef675b);
 
   static bool isDark(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark;
@@ -30,7 +31,7 @@ class MedPalette {
       isDark(context) ? darkBg : lightBg;
 
   static Color cardBg(BuildContext context) =>
-      isDark(context) ? darkCard : Colors.white;
+      isDark(context) ? const Color(0xf5112b30) : const Color(0xf5ffffff);
 
   static Color tileBg(BuildContext context) =>
       isDark(context) ? darkTile : lightTile;
@@ -428,17 +429,25 @@ class FloatingPillNav extends StatelessWidget {
     final dark = MedPalette.isDark(context);
     return SafeArea(
       top: false,
-      minimum: const EdgeInsets.only(bottom: 14, left: 20, right: 20),
+      minimum: const EdgeInsets.only(bottom: 14, left: 6, right: 6),
       child: Center(
         heightFactor: 1,
-        child: Container(
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(36),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+            child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           decoration: BoxDecoration(
-            color: dark ? const Color(0xff13383f) : MedPalette.deepTeal,
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: dark
+                  ? const [Color(0xee28565d), Color(0xf0091a1d)]
+                  : const [Color(0xee28646a), Color(0xf00f3137)],
+            ),
             borderRadius: BorderRadius.circular(36),
-            border: dark
-                ? Border.all(color: const Color(0xff27555d))
-                : null,
+            border: Border.all(color: const Color(0x66ffffff)),
             boxShadow: const [
               BoxShadow(
                 color: Color(0x400f3137),
@@ -452,15 +461,17 @@ class FloatingPillNav extends StatelessWidget {
             children: [
               for (var i = 0; i < items.length; i++) ...[
                 if (i > 0) const SizedBox(width: 6),
-                _NavPillItem(
+                Expanded(child: _NavPillItem(
                   icon: items[i].$1,
                   selectedIcon: items[i].$2,
                   tooltip: items[i].$3,
                   active: i == selectedIndex,
                   onTap: () => onTap(i),
-                ),
+                )),
               ],
             ],
+          ),
+            ),
           ),
         ),
       ),
@@ -495,20 +506,23 @@ class _NavPillItem extends StatelessWidget {
           onTap: onTap,
           customBorder: const CircleBorder(),
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 220),
+            duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 220),
             curve: Curves.easeOutCubic,
-            width: 48,
-            height: 48,
+            constraints: const BoxConstraints(minHeight: 64, minWidth: 48),
             decoration: BoxDecoration(
               color: active ? Colors.white : Colors.transparent,
-              shape: BoxShape.circle,
+              borderRadius: BorderRadius.circular(22),
             ),
-            child: Icon(
-              active ? selectedIcon : icon,
-              size: 22,
-              color: active
-                  ? MedPalette.deepTeal
-                  : Colors.white.withValues(alpha: 0.78),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(active ? selectedIcon : icon, size: 22,
+                  color: active ? MedPalette.deepTeal : Colors.white),
+                const SizedBox(height: 3),
+                Text(tooltip, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600,
+                    color: active ? MedPalette.deepTeal : Colors.white)),
+              ],
             ),
           ),
         ),

@@ -25,10 +25,28 @@ class MedTime(TestCase):
     def send(self,path,data,method="post"):
         return getattr(self.client,method)(self.url+path,data,content_type="application/json",HTTP_X_CSRFTOKEN=self.token)
 
+    def test_receipt_is_single_use_and_stock_is_optional(self):
+        response = self.send("medications/", dict(name="Test", category="Tablet", dosage="As prescribed",
+            frequency="Daily", food="none", start=str(timezone.localdate()), times=["09:00"],
+            recurrence="daily", quantity=12, threshold=2))
+        pk = response.json()["id"]
+        event = Reminder.objects.create(medicine_id=pk, scheduled=timezone.now(), due=timezone.now())
+        base = f"reminders/{event.pk}/"
+        first = self.send(base+"taken/?receipt=1", {}).json()
+        self.assertEqual(first["deducted"], 0)
+        self.assertEqual(self.send(base+"undo/", {"receipt": first["receipt"]}).status_code, 204)
+        self.send(f"medications/{pk}/", {"units_per_dose": 3}, "patch")
+        second = self.send(base+"taken/?receipt=1", {}).json()
+        self.assertEqual(second["deducted"], 3)
+        self.assertEqual(self.send(base+"undo/", {"receipt": first["receipt"]}).status_code, 409)
+        self.assertEqual(self.send(base+"undo/", {"receipt": second["receipt"]}).status_code, 204)
+        self.assertEqual(self.send(base+"undo/", {"receipt": second["receipt"]}).status_code, 409)
+        self.assertEqual(event.medicine.inventory.remaining, 12)
+
     def test_events(self):
         response = self.send("medications/",dict(name="Record",category="Tablet",dosage="As prescribed",
             frequency="Daily",food="none",start=str(timezone.localdate()-timedelta(days=1)),times=["09:00"],
-            recurrence="daily",quantity=12,threshold=2))
+            recurrence="daily",quantity=12,threshold=2,units_per_dose=1))
         self.assertEqual(response.status_code,201,response.content)
         pk = response.json()["id"]
         path = "medications/"+pk+"/"

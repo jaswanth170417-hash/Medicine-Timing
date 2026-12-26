@@ -271,3 +271,42 @@ For website bugs and feature requests, open a [GitHub issue](https://github.com/
 Medicine-Timing records schedules and user-reported activity. It does not book clinic appointments, prescribe treatment, or provide emergency care.
 
 Regenerate the project manual with `python documentation/build_manual.py` from the repository root. The generated PDF stays in the local documentation folder.
+
+## 1.2.2+10 · Runtime-unverified preview source
+
+The website and Flutter client share the Django session and reminder API. Install
+requirements.txt, run python manage.py check, migrate and collectstatic --noinput
+on the existing Render deployment before using the new client. Preserve the
+existing database and secrets. Back up first. Medicines 0004 adds nullable
+units_per_dose and reminders 0004 records the amount deducted. No backfill.
+Roll back application code first, retaining these columns and data.
+
+Use stock units per dose only when known. Blank or insufficient stock records
+completion without deduction. Older clients can still provide explicit units.
+The Taken endpoint accepts ?receipt=1. POST its receipt to the same reminder's
+undo/ endpoint within 60 seconds. A later stock correction may block reversal.
+An already sent refill alert cannot be recalled.
+
+Android checks the next 14 days and queues up to 200 future doses. Allow
+notifications and exact alarms. Android may delay approximate alarms. For
+background updates keep a remembered session and device reminders enabled.
+JobScheduler requests a network refresh every 15 minutes, without Firebase.
+This is not a delivery deadline. Battery restrictions, session expiry, offline
+devices and force stop can prevent refresh. Open the app after web changes and
+check the count and next alarm, especially for imminent doses. Already queued
+alarms may remain stale until a successful sync. No device tests performed.
+
+Configure Redis via REDIS_URL and run the existing Celery worker and beat.
+Configure SMTP_HOST, SMTP_PORT, SMTP_SECURITY=starttls or ssl, SMTP_USER,
+SMTP_PASSWORD and SMTP_FROM. Set SMS_PROVIDER with matching provider credentials
+in the environment. For automatic Meta WhatsApp use WHATSAPP_PROVIDER=meta,
+META_WA_TOKEN, META_WA_PHONE_NUMBER_ID, META_WA_TEMPLATE_NAME and
+META_WA_TEMPLATE_LANG with an approved template. See .env.example for webhook
+secrets and alternatives. Keep channels off without explicit consent.
+
+The Android workflow on main prepares an unsigned artifact and checksum only.
+For release use the original upload.jks and private key.properties locally in
+mobile/android. From mobile run flutter pub get --enforce-lockfile, flutter
+analyze and flutter build apk --release. Verify with apksigner verify --verbose
+--print-certs against the previous signer and compute SHA-256 on the signed APK.
+Keep the previous download until signing and version checks pass.
