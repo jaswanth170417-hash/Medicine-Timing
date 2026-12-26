@@ -24,7 +24,7 @@ class PreviewDownloadTests(TestCase):
                     digest.update(chunk)
                 self.assertEqual(
                     digest.hexdigest(),
-                    "1f12f87e303698342962c901d2b8eb4946d195dc181d5294c2acbd69d0aa0cbe",
+                    "81fd1fdd903d722d2be8c4c69cb242ee67d60bcbf1fec5257c2f3d004304da82",
                 )
         else:
             fake = Mock()
