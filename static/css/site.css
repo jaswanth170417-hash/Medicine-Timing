@@ -228,3 +228,23 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{font-size: max(16px
     backdrop-filter: blur(12px);
   }
 }
+
+.admin-title .actions > a,
+.admin-overview .section-head > a,
+.admin-jump .section-head > a {
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+}
+.admin-overview .card,
+.admin-jump .card {
+  border-color: var(--line);
+  background: var(--surface);
+}
+@supports (backdrop-filter: blur(12px)) {
+  .admin-overview .card,
+  .admin-jump .card {
+    background: color-mix(in srgb, var(--surface) 94%, transparent);
+    backdrop-filter: blur(12px);
+  }
+}

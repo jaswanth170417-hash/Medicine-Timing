@@ -14,13 +14,13 @@
   </div>
   {% if not section and perms.administration.view_jobrun %}
   <div class="actions">
-    <a class="button outline compact" href="{% url 'admin-analytics' %}?period=daily">Daily report</a>
-    <a class="button outline compact" href="{% url 'admin-analytics' %}?period=weekly">Weekly report</a>
-    <a class="button outline compact" href="{% url 'admin-analytics' %}?period=monthly">Monthly report</a>
+    <a class="button outline compact" href="{% url 'admin-analytics' %}?period=daily">{% if lang == "te" %}రోజువారీ నివేదిక{% else %}Daily report{% endif %}</a>
+    <a class="button outline compact" href="{% url 'admin-analytics' %}?period=weekly">{% if lang == "te" %}వారపు నివేదిక{% else %}Weekly report{% endif %}</a>
+    <a class="button outline compact" href="{% url 'admin-analytics' %}?period=monthly">{% if lang == "te" %}నెలవారీ నివేదిక{% else %}Monthly report{% endif %}</a>
   </div>
   {% elif section == "accounts" and perms.accounts.add_user %}
   <div class="actions">
-    <a class="button" href="{% url 'admin-account-create' %}">{% include 'components/icon.html' with name='plus' only %} Add member</a>
+    <a class="button" href="{% url 'admin-account-create' %}">{% include 'components/icon.html' with name='plus' only %} {% if lang == "te" %}సభ్యుడిని చేర్చండి{% else %}Add member{% endif %}</a>
   </div>
   {% elif section == "audit" %}
   <div class="actions">
@@ -50,7 +50,7 @@
     {% if overview_chart %}
     <section class="card">
       <div class="section-head">
-        <h2>Weekly service activity</h2>
+        <h2>{% if lang == "te" %}వారపు సేవా కార్యకలాపాలు{% else %}Weekly service activity{% endif %}</h2>
         <a href="{% url 'admin-analytics' %}">Full reports &amp; exports →</a>
       </div>
       <div class="chart-box"><canvas id="admin-overview-chart" role="img" aria-label="7-day registrations, enquiries and notifications"></canvas></div>
@@ -60,7 +60,7 @@
   </div>
   <div class="stack">
     <section class="card">
-      <div class="section-head"><h2>Operational notifications</h2></div>
+      <div class="section-head"><h2>{% if lang == "te" %}సేవా నోటిఫికేషన్‌లు{% else %}Operational notifications{% endif %}</h2></div>
       {% if admin_notifications %}
       <div class="admin-alert-list">
         {% for alert in admin_notifications %}
@@ -68,7 +68,7 @@
         {% endfor %}
       </div>
       {% else %}
-      <p class="muted">No pending alerts right now.</p>
+      <p class="muted">{% if lang == "te" %}ప్రస్తుతం పెండింగ్ హెచ్చరికలు లేవు.{% else %}No pending alerts right now.{% endif %}</p>
       {% endif %}
     </section>
   </div>
@@ -78,7 +78,7 @@
   {% if recent_registrations %}
   <section class="card">
     <div class="section-head">
-      <h2>Recent registrations</h2>
+      <h2>{% if lang == "te" %}ఇటీవలి నమోదులు{% else %}Recent registrations{% endif %}</h2>
       <a href="{% url 'admin-accounts' %}">All accounts →</a>
     </div>
     {% for acct in recent_registrations %}
@@ -92,7 +92,7 @@
   {% if perms.administration.view_auditlog %}
   <section class="card">
     <div class="section-head">
-      <h2>Recent activities</h2>
+      <h2>{% if lang == "te" %}ఇటీవలి కార్యకలాపాలు{% else %}Recent activities{% endif %}</h2>
       <a href="{% url 'admin-audit' %}">Full audit log →</a>
     </div>
     {% for entry in audit|slice:":6" %}

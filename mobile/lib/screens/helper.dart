@@ -290,7 +290,7 @@ class _AiHelperState extends State<AiHelper> {
                 children: [
                   CircleHeaderButton(
                     icon: Icons.arrow_back_rounded,
-                    tooltip: 'Back to Home',
+                    tooltip: te ? 'హోమ్‌కు తిరిగి వెళ్ళండి' : 'Back to Home',
                     onPressed: widget.onBack,
                   ),
                   Expanded(
@@ -305,7 +305,7 @@ class _AiHelperState extends State<AiHelper> {
                     ),
                   ),
                   PopupMenuButton<String>(
-                    tooltip: 'More options',
+                    tooltip: te ? 'మరిన్ని ఎంపికలు' : 'More options',
                     onSelected: (v) async {
                       if (v == 'clear') {
                         setState(() {
@@ -318,9 +318,10 @@ class _AiHelperState extends State<AiHelper> {
                         showDialog<void>(
                           context: context,
                           builder: (ctx) => AlertDialog(
-                            title: const Text('About Medication Helper'),
-                            content: const Text(
-                              'This assistant summarizes the medicines, doses, reminders, and stock saved in your Medicine Timing account. It does not provide medical advice or replace your doctor.',
+                            title: Text(te ? 'మందుల సహాయకుడి గురించి' : 'About Medication Helper'),
+                            content: Text(te
+                              ? 'ఈ సహాయకుడు మీరు నమోదు చేసిన మందులు, మోతాదులు, రిమైండర్‌లు మరియు నిల్వ వివరాలను చూపుతుంది. వైద్య సలహా కోసం మీ వైద్యుడిని సంప్రదించండి.'
+                              : 'This assistant summarizes the medicines, doses, reminders, and stock saved in your Medicine Timing account. It does not provide medical advice or replace your doctor.',
                             ),
                             actions: [
                               TextButton(
@@ -333,22 +334,22 @@ class _AiHelperState extends State<AiHelper> {
                       }
                     },
                     itemBuilder: (_) => [
-                      const PopupMenuItem(
+                      PopupMenuItem(
                         value: 'clear',
-                        child: Text('Clear conversation'),
+                        child: Text(te ? 'సంభాషణను తొలగించండి' : 'Clear conversation'),
                       ),
                       PopupMenuItem(
                         value: 'lang',
                         child: Text(te ? 'Switch to English' : 'తెలుగుకు మార్చు'),
                       ),
-                      const PopupMenuItem(
+                      PopupMenuItem(
                         value: 'info',
-                        child: Text('Safety note'),
+                        child: Text(te ? 'భద్రతా సూచన' : 'Safety note'),
                       ),
                     ],
                     child: Container(
-                      width: 44,
-                      height: 44,
+                      width: 48,
+                      height: 48,
                       decoration: BoxDecoration(
                         color: dark ? MedPalette.darkCard : Colors.white,
                         shape: BoxShape.circle,
@@ -595,7 +596,7 @@ class _AiHelperState extends State<AiHelper> {
                       child: Row(
                         children: [
                           IconButton(
-                            tooltip: 'Pick a medicine',
+                            tooltip: te ? 'మందును ఎంచుకోండి' : 'Pick a medicine',
                             onPressed: () => _pickMedicineToAsk(s),
                             icon: Icon(
                               Icons.attach_file_rounded,
