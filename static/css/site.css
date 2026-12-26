@@ -204,3 +204,27 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{font-size: max(16px
 .record-row .actions button,.structured-form :is(button,input:not([type=checkbox]),select){min-height:48px;font-size:1rem}
 .record-row .actions {flex-wrap:wrap}
 @media (forced-colors:active){.card,.button{border:2px solid CanvasText}}
+
+.appointment-grid article,
+.report-filters,
+.upload-panel {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: 0 12px 32px #143e4414;
+}
+.appointment-grid article > a,
+.report-filters .actions > button {
+  min-height: 48px;
+}
+.appointment-grid article > a {
+  display: inline-flex;
+  align-items: center;
+}
+@supports (backdrop-filter: blur(12px)) {
+  .appointment-grid article,
+  .report-filters,
+  .upload-panel {
+    background: color-mix(in srgb, var(--surface) 94%, transparent);
+    backdrop-filter: blur(12px);
+  }
+}
