@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'package:flutter/services.dart' show MethodChannel;
 
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:timezone/data/latest.dart' as tz;
 
 import 'screens/account.dart';
+import 'screens/alarm.dart';
 import 'screens/guide.dart';
 import 'screens/helper.dart';
 import 'screens/medicines.dart';
@@ -146,10 +148,43 @@ class _ShellState extends State<Shell> {
   bool showHistory = false;
   late final AppLifecycleListener listener;
   late final Timer timer;
+  StreamSubscription<NotificationResponse>? alarmResponses;
+  bool alarmOpen = false;
+
+  Future<void> openAlarm(NotificationResponse response) async {
+    if (!mounted || alarmOpen) return;
+    final reference = AlarmReference.parse(response);
+    if (reference == null) return;
+    alarmOpen = true;
+    try {
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(builder: (_) => AlarmScreen(reference)),
+      );
+    } finally {
+      alarmOpen = false;
+    }
+  }
+
+  Future<void> connectAlarms() async {
+    final alerts = context.read<Session>().alerts;
+    alarmResponses = alerts.responses.stream.listen(openAlarm);
+    try {
+      final launch = await alerts.plugin.getNotificationAppLaunchDetails();
+      final response = launch?.notificationResponse;
+      if (launch?.didNotificationLaunchApp == true && response != null) {
+        await openAlarm(response);
+      }
+    } catch (_) {
+      // The schedule remains available if Android cannot supply launch details.
+    }
+  }
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(connectAlarms());
+    });
     listener = AppLifecycleListener(onResume: refresh);
     timer = Timer.periodic(const Duration(minutes: 1), (_) {
       if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed &&
@@ -164,6 +199,7 @@ class _ShellState extends State<Shell> {
   void dispose() {
     listener.dispose();
     timer.cancel();
+    unawaited(alarmResponses?.cancel());
     super.dispose();
   }
 

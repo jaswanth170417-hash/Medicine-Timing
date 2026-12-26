@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -17,6 +18,7 @@ class Alerts {
   bool checked = false;
   int count = 0;
   DateTime? next;
+  final responses = StreamController<NotificationResponse>.broadcast();
   bool _initialized = false;
   final plugin = FlutterLocalNotificationsPlugin();
   final store = const FlutterSecureStorage();
@@ -24,6 +26,7 @@ class Alerts {
   Future<void> init() async {
     if (_initialized) return;
     await plugin.initialize(
+      onDidReceiveNotificationResponse: responses.add,
       settings: const InitializationSettings(
         android: AndroidInitializationSettings('ic_alert'),
       ),
@@ -85,7 +88,10 @@ class Alerts {
     return on;
   }
 
-  NotificationDetails get details => NotificationDetails(
+  NotificationDetails get details => alarmDetails();
+
+  NotificationDetails alarmDetails({bool actions = false, bool telugu = false}) =>
+      NotificationDetails(
     android: AndroidNotificationDetails(
       alarmChannelId,
       'Medicine alarms',
@@ -102,6 +108,14 @@ class Alerts {
       visibility: NotificationVisibility.public,
       additionalFlags: _insistentFlag,
       autoCancel: true,
+      actions: actions ? [
+        AndroidNotificationAction('taken', telugu ? 'తీసుకున్నాను' : 'Taken',
+          showsUserInterface: true, cancelNotification: false),
+        AndroidNotificationAction('snooze', telugu ? 'వాయిదా' : 'Snooze',
+          showsUserInterface: true, cancelNotification: false),
+        AndroidNotificationAction('dismiss', telugu ? 'మూసివేయి' : 'Dismiss',
+          showsUserInterface: true),
+      ] : null,
     ),
   );
 
@@ -146,7 +160,7 @@ class Alerts {
     );
   }
 
-  Future<void> sync(List<Dose> doses, List<RowData> meds, bool hide) async {
+  Future<void> sync(List<Dose> doses, List<RowData> meds, bool hide, {bool telugu = false}) async {
     checked = false;
     await init();
     final android = plugin
@@ -163,7 +177,7 @@ class Alerts {
     final pending = await plugin.pendingNotificationRequests();
     final wanted = <String, Dose>{
       for (final d in future.take(200))
-        '${d.id}:${d.due.millisecondsSinceEpoch}:$hide:$exact': d,
+        '${d.id}:${d.due.millisecondsSinceEpoch}:$hide:$exact:$telugu:2': d,
     };
     final used = <int>{};
     // Do not reuse an ID while a previous alarm is still visible.
@@ -200,7 +214,7 @@ class Alerts {
         title: 'Medicine Timing',
         body: hide ? 'Check your schedule' : e.value.label,
         scheduledDate: tz.TZDateTime.from(e.value.due, tz.UTC),
-        notificationDetails: details,
+        notificationDetails: alarmDetails(actions: true, telugu: telugu),
         androidScheduleMode: exact
             ? AndroidScheduleMode.alarmClock
             : AndroidScheduleMode.inexactAllowWhileIdle,
@@ -213,7 +227,7 @@ class Alerts {
     final expected = future.take(200).where((d) => d.due.isAfter(DateTime.now()));
     final payloads = scheduled.map((p) => p.payload).toSet();
     final confirmed = expected.where((d) => payloads.contains(
-      '${d.id}:${d.due.millisecondsSinceEpoch}:$hide:$exact',
+      '${d.id}:${d.due.millisecondsSinceEpoch}:$hide:$exact:$telugu:2',
     ));
     count = confirmed.length;
     next = confirmed.firstOrNull?.due;

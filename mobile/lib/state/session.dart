@@ -163,7 +163,7 @@ class Session extends ChangeNotifier {
 
   Future<void> scheduleAlerts() async {
     await alerts.init();
-    await alerts.sync(doses, meds, profile['private_alerts'] ?? true);
+    await alerts.sync(doses, meds, profile['private_alerts'] ?? true, telugu: telugu);
   }
 
   Future<void> updateJob() async {
