@@ -253,32 +253,62 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{font-size: max(16px
   position: relative;
   margin-inline-start: auto;
 }
-.header-language summary,
+.header-language summary {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  min-block-size: 40px;
+  padding: .45rem .8rem;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: .9rem;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+.header-language summary::-webkit-details-marker { display: none; }
+.header-language summary svg { width: 16px; height: 16px; }
 .header-language button {
-  min-block-size: 44px;
-  padding: .55rem .8rem;
+  min-block-size: 42px;
+  padding: .5rem .85rem;
   color: var(--ink);
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: .65rem;
+  text-align: start;
+  cursor: pointer;
 }
-.header-language summary { cursor: pointer; }
 .header-language form {
   position: absolute;
-  z-index: 10;
+  z-index: 30;
   inset-inline-end: 0;
+  margin-top: .35rem;
   display: grid;
-  gap: .25rem;
-  min-inline-size: 9rem;
+  gap: .3rem;
+  min-inline-size: 11.5rem;
   padding: .45rem;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: .75rem;
-  box-shadow: 0 10px 24px #143e4426;
+  border-radius: .85rem;
+  box-shadow: 0 12px 28px #143e4426;
 }
 .header-language button[aria-current="true"] {
   color: #fff;
   background: #155158;
+  border-color: #155158;
+}
+.public-header .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+}
+.public-header .brand img {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  object-fit: contain;
 }
 
 .download-panel#android {

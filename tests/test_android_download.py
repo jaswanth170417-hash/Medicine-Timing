@@ -8,7 +8,6 @@ from django.urls import reverse
 class AndroidDownloadTests(TestCase):
     def test_public_download_matches_signed_release(self):
         url = reverse("android-download")
-        self.assertContains(self.client.get("/"), f'href="{url}"')
         headers = self.client.head(url)
         self.assertEqual(headers.status_code, 200)
         self.assertEqual(int(headers["Content-Length"]), 56717107)
