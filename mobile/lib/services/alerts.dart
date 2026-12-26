@@ -60,7 +60,7 @@ class Alerts {
     exact = await android?.canScheduleExactNotifications() == true;
     await plugin.zonedSchedule(
       id: 501,
-      title: 'Medicine-Timing',
+      title: 'Medicine Timing',
       body: 'Test reminder only. No action needed.',
       scheduledDate: tz.TZDateTime.now(tz.UTC).add(const Duration(minutes: 1)),
       notificationDetails: details,
@@ -105,7 +105,7 @@ class Alerts {
       if (!e.value.due.isAfter(DateTime.now())) continue;
       await plugin.zonedSchedule(
         id: id++,
-        title: 'Medicine-Timing',
+        title: 'Medicine Timing',
         body: hide ? 'Check your schedule' : e.value.label,
         scheduledDate: tz.TZDateTime.from(e.value.due, tz.UTC),
         notificationDetails: details,

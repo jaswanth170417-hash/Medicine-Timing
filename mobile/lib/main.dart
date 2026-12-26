@@ -101,7 +101,7 @@ class MedicineApp extends StatelessWidget {
     );
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Medicine-Timing',
+      title: 'Medicine Timing',
       theme: style(Brightness.light),
       darkTheme: style(Brightness.dark),
       themeMode: theme == null
@@ -204,7 +204,7 @@ class _ShellState extends State<Shell> {
         titleSpacing: 0,
         title: FittedBox(
           fit: BoxFit.scaleDown,
-          child: Text(s.signed && page != 0 ? names[page] : 'Medicine-Timing'),
+          child: Text(s.signed && page != 0 ? names[page] : 'Medicine Timing'),
         ),
         actions: [
           IconButton(

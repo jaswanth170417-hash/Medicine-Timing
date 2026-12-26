@@ -63,7 +63,7 @@ class Guide extends StatelessWidget {
         titleSpacing: 0,
         title: const FittedBox(
           fit: BoxFit.scaleDown,
-          child: Text('Medicine-Timing'),
+          child: Text('Medicine Timing'),
         ),
         actions: const [AppearanceButton()],
       ),
@@ -180,7 +180,7 @@ class Guide extends StatelessWidget {
                     '1. Create an account or sign in.\n2. Add your medicines and schedule.\n3. Enable reminders and review your day.',
                     style: TextStyle(height: 1.8),
                   ),
-                  heading('About Medicine-Timing'),
+                  heading('About Medicine Timing'),
                   const Text(
                     'A personal organizer for the care plan you already follow. It does not provide medical advice.',
                   ),
