@@ -27,6 +27,17 @@ REMINDER_SUBJECTS = {
 }
 
 
+def retry_ready(item, channel):
+    attempts = list(item.message_logs.filter(
+        channel=channel, is_automatic=True
+    ).values_list("status", "created_at")[:3])
+    if not attempts:
+        return True
+    if len(attempts) >= 3 or any(status != "failed" for status, _ in attempts):
+        return False
+    return attempts[0][1] <= timezone.now() - timedelta(minutes=2 ** len(attempts))
+
+
 @transaction.atomic
 def send(pk):
     item = (
@@ -45,6 +56,7 @@ def send(pk):
     if not prefs:
         return
     body = "Open Medicine-Timing to view your reminder." if not privacy or privacy.private_alerts else item.body
+    telugu = getattr(getattr(user, "profile", None), "language", "") == "te"
     if prefs.email and not item.email_sent:
         try:
             verified = getattr(user, "verified", None)
@@ -58,7 +70,14 @@ def send(pk):
                     email_body = f"{subject}\n\n{body}\n\nOpen Medicine-Timing for details."
                 if brevo_enabled():
                     connection = BrevoEmailBackend()
-            html = render_to_string("notifications/email.html", {"subject": subject, "body": email_body})
+            if telugu:
+                subject = "Medicine Timing గుర్తు చేసే సందేశం"
+                email_body = "వివరాల కోసం Medicine Timing తెరవండి."
+                if details_allowed:
+                    email_body = build_reminder_message(user, item.kind, item.title, item.body)
+            html = render_to_string("notifications/email.html", {
+                "subject": subject, "body": email_body, "telugu": telugu,
+            })
             item.email_sent = bool(send_mail(subject, email_body, None, [user.email], connection=connection, html_message=html))
         except Exception as error:
             logger.warning("Reminder email failed (%s)", type(error).__name__)
@@ -82,12 +101,12 @@ def send(pk):
             except Exception as error:
                 logger.warning("Browser notification failed (%s)", type(error).__name__)
     msg_text = build_reminder_message(user, item.kind, item.title, item.body)
-    if prefs.sms and not item.sms_sent and sms_enabled():
+    if prefs.sms and not item.sms_sent and sms_enabled() and retry_ready(item, "sms"):
         result = send_message(
             user, "sms", msg_text, kind=item.kind, notification=item, is_automatic=True
         )
         item.sms_sent = result.ok
-    if prefs.whatsapp and not item.whatsapp_sent and whatsapp_enabled():
+    if prefs.whatsapp and not item.whatsapp_sent and whatsapp_enabled() and retry_ready(item, "whatsapp"):
         result = send_message(
             user, "whatsapp", msg_text, kind=item.kind, notification=item, is_automatic=True
         )

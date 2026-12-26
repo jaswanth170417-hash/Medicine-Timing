@@ -118,8 +118,16 @@ def _truncate_message(text: str, limit: int = 480) -> str:
 def build_reminder_message(user, kind: str, title: str, body: str) -> str:
     """Build a dynamic, privacy-aware message from existing reminder/notification data."""
     privacy = getattr(user, "preferences", None)
+    telugu = getattr(getattr(user, "profile", None), "language", "") == "te"
     if not privacy or privacy.private_alerts:
-        return PRIVACY_FALLBACK
+        return "వివరాల కోసం Medicine Timing తెరవండి." if telugu else PRIVACY_FALLBACK
+    if telugu:
+        label = {
+            "medicine": "మందు సమయం", "appointment": "డాక్టర్ అపాయింట్‌మెంట్",
+            "followup": "తదుపరి సందర్శన", "refill": "మందుల నిల్వ చూడండి",
+            "missed": "మోతాదు నమోదు కాలేదు",
+        }.get(kind, "గుర్తు చేసే సందేశం")
+        return _truncate_message(f"Medicine Timing · {label} · {body}", limit=320)
     label = {
         "medicine": "Medicine reminder",
         "appointment": "Doctor appointment",
@@ -404,7 +412,7 @@ def send_message(
             else:
                 raise MessagingError("Unsupported WhatsApp provider.")
     except MessagingError as exc:
-        logger.warning("Outbound %s via %s failed: %s", channel, provider, exc)
+        logger.warning("Outbound %s via %s failed: %s", channel, provider, type(exc).__name__)
         return _log(MessageLog.Status.FAILED, target=normalized, error=str(exc))
     except Exception as exc:
         logger.warning("Unexpected %s error (%s)", channel, type(exc).__name__)

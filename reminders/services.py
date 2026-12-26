@@ -9,6 +9,7 @@ from django.utils import timezone
 from inventory.models import Inventory, Refill
 from medicines.models import Medicine
 from notifications.services import notify
+from notifications.models import Notification
 from reminders.models import MedicationLog, Reminder
 
 ACTIVE = [Reminder.Status.UPCOMING, Reminder.Status.PENDING]
@@ -111,6 +112,8 @@ def respond(user, pk, action, units=None, minutes=10):
     if reminder.due <= now - timedelta(minutes=settings.MISSED_AFTER_MINUTES):
         reconcile_reminder(pk, now)
         return False
+    # Prevent a queued delivery for the old due time after an action.
+    Notification.objects.filter(user=user, key__startswith=f"dose:{pk}:", dismissed=False).update(dismissed=True)
     if action == "snooze":
         reminder.due = now + timedelta(minutes=minutes)
         reminder.status = Reminder.Status.UPCOMING
@@ -150,10 +153,12 @@ def undo_taken(user, pk, receipt):
         last = stock.history.first()
         if not last or last.reason != "taken" or last.created_at < log.created_at or last.change != -log.deducted or last.balance != stock.remaining:
             return False
+        Notification.objects.filter(user=user, key=f"refill:{last.pk}").update(dismissed=True)
         stock.remaining += log.deducted
         stock.save(update_fields=["remaining", "updated_at"])
         Refill.objects.create(inventory=stock, change=log.deducted, balance=stock.remaining, reason="correction")
     log.delete()
+    Notification.objects.filter(user=user, key=f"dose:{pk}:{reminder.due.isoformat()}").update(dismissed=False)
     reminder.status = "upcoming" if reminder.due > timezone.now() else "pending"
     reminder.save()
     return True

@@ -198,6 +198,20 @@ class MessagingIntegrationTests(TestCase):
         self.assertTrue(note.sms_sent)
         self.assertTrue(note.whatsapp_sent)
 
+    def test_automatic_retry_backoff_and_limit(self):
+        from notifications.tasks import retry_ready
+        from datetime import timedelta
+
+        note = Notification.objects.create(user=self.user, key="retry", kind="medicine")
+        self.assertTrue(retry_ready(note, "sms"))
+        for attempt in range(3):
+            log = MessageLog.objects.create(user=self.user, notification=note, channel="sms",
+                is_automatic=True, status="failed")
+            self.assertFalse(retry_ready(note, "sms"))
+            MessageLog.objects.filter(pk=log.pk).update(created_at=timezone.now()-timedelta(minutes=10))
+            self.assertEqual(retry_ready(note, "sms"), attempt < 2)
+        self.assertTrue(retry_ready(note, "whatsapp"))
+
     @override_settings(TWILIO_AUTH_TOKEN="secret-token", META_WA_VERIFY_TOKEN="vt", META_WA_APP_SECRET="appsec")
     def test_delivery_webhooks_verify_signatures_and_update_status(self):
         log_tw = MessageLog.objects.create(
