@@ -44,7 +44,7 @@ INSTALLED_APPS = [
     "notifications", "reports", "administration", "dashboard", "calendar_module", "core",
 ]
 MIDDLEWARE = [
-    "django.middleware.security.SecurityMiddleware", "whitenoise.middleware.WhiteNoiseMiddleware", "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.security.SecurityMiddleware", "whitenoise.middleware.WhiteNoiseMiddleware", "django.middleware.gzip.GZipMiddleware", "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.locale.LocaleMiddleware", "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware", "django.contrib.auth.middleware.AuthenticationMiddleware",
     "core.security.BrowserSecurity", "administration.content.MaintenanceMode", "core.middleware.preferences", "django.contrib.messages.middleware.MessageMiddleware",
@@ -128,7 +128,7 @@ if os.getenv("RENDER_EXTERNAL_HOSTNAME"):
     ALLOWED_HOSTS.append(os.environ["RENDER_EXTERNAL_HOSTNAME"])
     CSRF_TRUSTED_ORIGINS.append("https://" + os.environ["RENDER_EXTERNAL_HOSTNAME"])
 
-WHITENOISE_MAX_AGE = 3600
+WHITENOISE_MAX_AGE = 0 if DEBUG else 31536000
 if not DEBUG:
     STORAGES = {
         "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
@@ -149,6 +149,32 @@ GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID","")
 TWILIO_ACCOUNT_SID = os.getenv("TWILIO_ACCOUNT_SID","")
 TWILIO_AUTH_TOKEN = os.getenv("TWILIO_AUTH_TOKEN","")
 TWILIO_VERIFY_SID = os.getenv("TWILIO_VERIFY_SID","")
+TWILIO_SMS_FROM = os.getenv("TWILIO_SMS_FROM", "").strip()
+TWILIO_WHATSAPP_FROM = os.getenv("TWILIO_WHATSAPP_FROM", "").strip()
+
+SMS_PROVIDER = os.getenv("SMS_PROVIDER", "").strip().lower()
+FAST2SMS_API_KEY = os.getenv("FAST2SMS_API_KEY", "").strip()
+FAST2SMS_ROUTE = os.getenv("FAST2SMS_ROUTE", "q").strip()
+FAST2SMS_SENDER_ID = os.getenv("FAST2SMS_SENDER_ID", "").strip()
+FAST2SMS_TEMPLATE_ID = os.getenv("FAST2SMS_TEMPLATE_ID", "").strip()
+MSG91_AUTH_KEY = os.getenv("MSG91_AUTH_KEY", "").strip()
+MSG91_TEMPLATE_ID = os.getenv("MSG91_TEMPLATE_ID", "").strip()
+MSG91_SENDER_ID = os.getenv("MSG91_SENDER_ID", "").strip()
+
+WHATSAPP_PROVIDER = os.getenv("WHATSAPP_PROVIDER", "").strip().lower()
+META_WA_TOKEN = os.getenv("META_WA_TOKEN", "").strip()
+META_WA_PHONE_NUMBER_ID = os.getenv("META_WA_PHONE_NUMBER_ID", "").strip()
+META_WA_API_VERSION = os.getenv("META_WA_API_VERSION", "v21.0").strip()
+META_WA_TEMPLATE_NAME = os.getenv("META_WA_TEMPLATE_NAME", "").strip()
+META_WA_TEMPLATE_LANG = os.getenv("META_WA_TEMPLATE_LANG", "en_US").strip()
+META_WA_VERIFY_TOKEN = os.getenv("META_WA_VERIFY_TOKEN", "").strip()
+META_WA_APP_SECRET = os.getenv("META_WA_APP_SECRET", "").strip()
+
+DEFAULT_COUNTRY_CODE = os.getenv("DEFAULT_COUNTRY_CODE", "+91").strip()
+MESSAGING_TIMEOUT = int(os.getenv("MESSAGING_TIMEOUT", "12"))
+MESSAGING_RATE_LIMIT_MANUAL = int(os.getenv("MESSAGING_RATE_LIMIT_MANUAL", "10"))
+MESSAGING_RATE_LIMIT_AUTO = int(os.getenv("MESSAGING_RATE_LIMIT_AUTO", "20"))
+MESSAGING_WEBHOOK_BASE_URL = os.getenv("MESSAGING_WEBHOOK_BASE_URL", "").rstrip("/")
 
 if not DEBUG:
     LOGGING = {

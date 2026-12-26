@@ -55,10 +55,21 @@ class ProfileForm(forms.ModelForm):
     theme = forms.ChoiceField(choices=[("light","Light"),("dark","Dark")])
     private_alerts = forms.BooleanField(required=False, label="Hide details in email and browser alerts")
     email_alerts = forms.BooleanField(required=False)
+    sms_alerts = forms.BooleanField(
+        required=False,
+        label="I consent to receive SMS medicine and appointment reminders",
+    )
+    whatsapp_alerts = forms.BooleanField(
+        required=False,
+        label="I consent to receive WhatsApp medicine and appointment reminders",
+    )
 
     class Meta:
         model = Profile
-        fields = ["full_name","email","mobile","upload","timezone","language","theme","private_alerts","email_alerts"]
+        fields = [
+            "full_name","email","mobile","upload","timezone","language","theme",
+            "private_alerts","email_alerts","sms_alerts","whatsapp_alerts",
+        ]
 
     def clean_email(self):
         email = self.cleaned_data["email"].lower()

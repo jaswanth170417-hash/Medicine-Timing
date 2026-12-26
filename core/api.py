@@ -24,6 +24,7 @@ from rest_framework.views import APIView
 from accounts.forms import Registration, ProfileForm
 from accounts.models import User, Preferences, Profile
 from accounts.views import create_account, save_profile
+from core.caching import get_cached, invalidate_user_cache, set_cached, user_cache_key
 from core.storage import remove
 from core.security import client_ip, login_limited, login_succeeded, over_limit
 from inventory.models import Inventory, Refill
@@ -152,10 +153,18 @@ class Medications(APIView):
         items = Medicine.objects.filter(user=request.user).select_related("inventory").prefetch_related("schedules")
         if pk:
             return Response(MedicationData(get_object_or_404(items,pk=pk)).data)
-        rows = items.filter(name__icontains=request.GET.get("q", "")[:150]).order_by("name", "id")
+        q = request.GET.get("q", "")[:150]
+        page_num = request.GET.get("page", "1")
+        cache_key = user_cache_key(request.user.pk, "meds", q, page_num)
+        cached = get_cached(cache_key)
+        if cached is not None:
+            return Response(cached)
+        rows = items.filter(name__icontains=q).order_by("name", "id")
         pager = PageNumberPagination()
         pager.page_size = 30
-        return pager.get_paginated_response(MedicationData(pager.paginate_queryset(rows,request),many=True).data)
+        response = pager.get_paginated_response(MedicationData(pager.paginate_queryset(rows,request),many=True).data)
+        set_cached(cache_key, response.data, timeout=60)
+        return response
 
     @transaction.atomic
     def delete(self, request, pk):
@@ -172,7 +181,7 @@ class Medications(APIView):
 
     @transaction.atomic
     def write(self, request, pk=None):
-        item = get_object_or_404(Medicine.objects.select_for_update(),user=request.user,pk=pk) if pk else Medicine(user=request.user)
+        item = get_object_or_404(Medicine.objects.select_related("inventory").select_for_update(of=("self",)),user=request.user,pk=pk) if pk else Medicine(user=request.user)
         data = model_to_dict(item)
         data.setdefault("threshold",0)
         data.setdefault("recurrence","daily")
@@ -201,7 +210,8 @@ class Medications(APIView):
             raise ValidationError({"upload": str(exc)}) from exc
         if item.paused or item.archived:
             item.reminders.filter(status__in=ACTIVE).update(status="cancelled")
-        item.refresh_from_db()
+            invalidate_user_cache(request.user.pk)
+        item = Medicine.objects.select_related("inventory").prefetch_related("schedules").get(pk=item.pk)
         return Response(MedicationData(item).data,status=200 if pk else 201)
 
 
@@ -312,24 +322,29 @@ class Settings(APIView):
         prefs = getattr(user, "preferences", None) or Preferences.objects.get_or_create(user=user)[0]
         channels = getattr(user, "channels", None) or ChannelPreference.objects.get_or_create(user=user)[0]
         return Response(dict(model_to_dict(profile,fields=["full_name","mobile","timezone","language"]),
-                             has_photo=bool(profile.photo),email=user.email,theme=prefs.theme,private_alerts=prefs.private_alerts,email_alerts=channels.email))
+                             has_photo=bool(profile.photo),email=user.email,theme=prefs.theme,private_alerts=prefs.private_alerts,
+                             email_alerts=channels.email,sms_alerts=channels.sms,whatsapp_alerts=channels.whatsapp))
 
     @transaction.atomic
     def patch(self,request):
         # Reload after obtaining the same lock as the web profile form.
-        user = get_object_or_404(User.objects.select_for_update(), pk=request.user.pk, is_active=True)
+        user = get_object_or_404(
+            User.objects.select_related("profile", "preferences", "channels").select_for_update(of=("self",)),
+            pk=request.user.pk, is_active=True,
+        )
         request.user = user
         data = self.get(request).data
         writable = set(ProfileForm.base_fields)
         if user.role == User.Role.CHILD:
-            writable -= {"email", "mobile", "email_alerts"}
+            writable -= {"email", "mobile", "email_alerts", "sms_alerts", "whatsapp_alerts"}
         data.update(body(request, writable))
         form = ProfileForm(data,request.FILES,instance=user.profile)
         if user.role == User.Role.CHILD:
-            for key in ("email","mobile","email_alerts"):
+            for key in ("email","mobile","email_alerts","sms_alerts","whatsapp_alerts"):
                 del form.fields[key]
         try:
-            save_profile(user,checked(form),user.preferences,ChannelPreference.objects.get(user=user))
+            channels = getattr(user, "channels", None) or ChannelPreference.objects.get(user=user)
+            save_profile(user,checked(form),user.preferences,channels)
         except IntegrityError:
             raise ValidationError("The contact details could not be saved.")
         return self.get(request)

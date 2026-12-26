@@ -1,2 +1,118 @@
-{% extends 'base.html' %}{% load i18n %}{% block content %}<header class="page-heading"><h1>{% translate "Notifications" %}</h1><p>Review medicine, appointment, and refill alerts.</p></header><div class="two"><section class="card"><div class="section-head"><h2>Notification history</h2><form method="post" id="read-all" action="{% url 'notification-change' %}">{% csrf_token %}<button class="button outline compact" name="action" value="read-all">{% include 'components/icon.html' with name='check-check' only %} Mark all as read</button></form></div><p id="read-feedback" role="status" aria-live="polite"></p>{% for item in items %}<article class="notice"><time>{{ item.created_at|date:"M j, Y · g:i A" }}</time><h3>{{ item.title }} {% if not item.read %}<span class="badge upcoming" data-unread>Unread</span>{% endif %}</h3><p>{{ item.body }}</p><form method="post" action="{% url 'notification-change' %}" class="actions">{% csrf_token %}<input type="hidden" name="id" value="{{ item.pk }}"><button class="button outline compact" name="action" value="open">{% include 'components/icon.html' with name='arrow-up-right' only %} Open</button><button class="quiet" name="action" value="delete">{% include 'components/icon.html' with name='trash-2' only %} Delete</button></form></article>{% empty %}<p>No notifications yet.</p>{% endfor %}</section>
-<section class="card"><h2>Browser notifications</h2><p> Alerts depend on browser support, permission, connectivity, and operating-system settings.</p>{% if vapid %}<form id="push-controls" data-key="{{ vapid }}" data-endpoint="{% url 'push-subscribe' %}">{% csrf_token %}<div class="actions"><button class="button" type="button" data-push="enable">{% include 'components/icon.html' with name='bell' only %} Enable on this browser</button><button class="button outline" type="button" data-push="disable">Disable</button></div><p id="push-status" role="status"></p></form>{% else %}<p>Browser delivery is unavailable on this installation.</p>{% endif %}<a href="{% url 'profile' %}#settings">Manage email and privacy preferences →</a></section></div>{% endblock %}
+{% extends 'base.html' %}{% load i18n %}{% block content %}
+<header class="page-heading">
+  <h1>{% translate "Notifications" %}</h1>
+  <p>Review medicine, appointment, and refill alerts, plus SMS and WhatsApp delivery.</p>
+</header>
+<div class="two">
+  <section class="card">
+    <div class="section-head">
+      <h2>Notification history</h2>
+      <form method="post" id="read-all" action="{% url 'notification-change' %}">
+        {% csrf_token %}
+        <button class="button outline compact" name="action" value="read-all">{% include 'components/icon.html' with name='check-check' only %} Mark all as read</button>
+      </form>
+    </div>
+    <p id="read-feedback" role="status" aria-live="polite"></p>
+    {% for item in items %}
+      <article class="notice">
+        <time>{{ item.created_at|date:"M j, Y · g:i A" }}</time>
+        <h3>{{ item.title }} {% if not item.read %}<span class="badge upcoming" data-unread>Unread</span>{% endif %}</h3>
+        <p>{{ item.body }}</p>
+        <form method="post" action="{% url 'notification-change' %}" class="actions">
+          {% csrf_token %}
+          <input type="hidden" name="id" value="{{ item.pk }}">
+          <button class="button outline compact" name="action" value="open">{% include 'components/icon.html' with name='arrow-up-right' only %} Open</button>
+          <button class="quiet" name="action" value="delete">{% include 'components/icon.html' with name='trash-2' only %} Delete</button>
+        </form>
+      </article>
+    {% empty %}
+      <p>No notifications yet.</p>
+    {% endfor %}
+  </section>
+
+  <div>
+    <section class="card">
+      <h2>Browser notifications</h2>
+      <p>Alerts depend on browser support, permission, connectivity, and operating-system settings.</p>
+      {% if vapid %}
+        <form id="push-controls" data-key="{{ vapid }}" data-endpoint="{% url 'push-subscribe' %}">
+          {% csrf_token %}
+          <div class="actions">
+            <button class="button" type="button" data-push="enable">{% include 'components/icon.html' with name='bell' only %} Enable on this browser</button>
+            <button class="button outline" type="button" data-push="disable">Disable</button>
+          </div>
+          <p id="push-status" role="status"></p>
+        </form>
+      {% else %}
+        <p>Browser delivery is unavailable on this installation.</p>
+      {% endif %}
+      <a href="{% url 'profile' %}#settings">Manage email, SMS, WhatsApp, and privacy preferences →</a>
+    </section>
+
+    <section class="card">
+      <h2>SMS &amp; WhatsApp alerts</h2>
+      <p>
+        <strong>SMS:</strong>
+        {% if sms_enabled %}Available ({{ sms_provider|upper }}){% else %}Not configured{% endif %} ·
+        {% if channels.sms %}<span class="badge taken">Opted in</span>{% else %}<span class="badge missed">Off</span>{% endif %}
+      </p>
+      <p>
+        <strong>WhatsApp:</strong>
+        {% if whatsapp_enabled %}Available ({{ whatsapp_provider|upper }}){% else %}Not configured{% endif %} ·
+        {% if channels.whatsapp %}<span class="badge taken">Opted in</span>{% else %}<span class="badge missed">Off</span>{% endif %}
+      </p>
+      {% if user.role != "child" %}
+        <form method="post" action="{% url 'send-message' %}">
+          {% csrf_token %}
+          <p>
+            <label for="msg-channel">Channel</label>
+            <select id="msg-channel" name="channel" required>
+              <option value="sms">SMS</option>
+              <option value="whatsapp">WhatsApp</option>
+            </select>
+          </p>
+          <p>
+            <label for="msg-source">Message from your records</label>
+            <select id="msg-source" name="source">
+              <option value="test">Test connectivity message</option>
+              <option value="refills">Low-stock refill summary</option>
+              {% for med in medicines %}
+                <option value="medicine:{{ med.pk }}">Medicine: {{ med.name }} ({{ med.dosage }})</option>
+              {% endfor %}
+              {% for appt in appointments %}
+                <option value="appointment:{{ appt.pk }}">Appointment: {{ appt.doctor.name }} ({{ appt.at|date:"M j, g:i A" }})</option>
+              {% endfor %}
+              <option value="custom">Custom reminder note</option>
+            </select>
+          </p>
+          <p>
+            <label for="msg-note">Custom note (only used for Custom reminder note)</label>
+            <input id="msg-note" name="message" type="text" maxlength="300" placeholder="Example: Remember to carry your prescription.">
+          </p>
+          <button class="button outline compact" type="submit">Send now</button>
+        </form>
+      {% endif %}
+      <p><small>Recipient consent is required in <a href="{% url 'profile' %}#settings">My Profile</a> before any SMS or WhatsApp message is sent. Rate limits apply to prevent spam.</small></p>
+    </section>
+
+    <section class="card">
+      <h2>SMS &amp; WhatsApp history</h2>
+      {% for log in message_logs %}
+        <article class="notice">
+          <time>{{ log.created_at|date:"M j, Y · g:i A" }} · {{ log.get_channel_display }}{% if log.provider %} ({{ log.provider|upper }}){% endif %}</time>
+          <h3>
+            {{ log.masked_recipient }}
+            <span class="badge {% if log.status == 'sent' or log.status == 'delivered' %}taken{% elif log.status == 'failed' %}missed{% else %}upcoming{% endif %}">
+              {{ log.get_status_display }}
+            </span>
+          </h3>
+          <p>{{ log.body }}</p>
+          {% if log.error %}<p><small>{{ log.error }}</small></p>{% endif %}
+        </article>
+      {% empty %}
+        <p>No SMS or WhatsApp messages sent yet.</p>
+      {% endfor %}
+    </section>
+  </div>
+</div>
+{% endblock %}

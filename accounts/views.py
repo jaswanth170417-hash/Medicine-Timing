@@ -170,10 +170,17 @@ def profile(request):
             )[0]
             prefs = getattr(user, "preferences", None) or Preferences.objects.get_or_create(user=user)[0]
             channels = getattr(user, "channels", None) or ChannelPreference.objects.get_or_create(user=user)[0]
-            initial = {"email": user.email, "theme": prefs.theme, "private_alerts": prefs.private_alerts, "email_alerts": channels.email}
+            initial = {
+                "email": user.email,
+                "theme": prefs.theme,
+                "private_alerts": prefs.private_alerts,
+                "email_alerts": channels.email,
+                "sms_alerts": channels.sms,
+                "whatsapp_alerts": channels.whatsapp,
+            }
             form = ProfileForm(request.POST, request.FILES, instance=profile, initial=initial)
             if user.role == User.Role.CHILD:
-                for field in ("email", "mobile", "email_alerts"):
+                for field in ("email", "mobile", "email_alerts", "sms_alerts", "whatsapp_alerts"):
                     del form.fields[field]
             if form.is_valid():
                 try:
@@ -190,10 +197,17 @@ def profile(request):
     )[0]
     prefs = getattr(user, "preferences", None) or Preferences.objects.get_or_create(user=user)[0]
     channels = getattr(user, "channels", None) or ChannelPreference.objects.get_or_create(user=user)[0]
-    initial = {"email": user.email, "theme": prefs.theme, "private_alerts": prefs.private_alerts, "email_alerts": channels.email}
+    initial = {
+        "email": user.email,
+        "theme": prefs.theme,
+        "private_alerts": prefs.private_alerts,
+        "email_alerts": channels.email,
+        "sms_alerts": channels.sms,
+        "whatsapp_alerts": channels.whatsapp,
+    }
     form = ProfileForm(None, instance=profile, initial=initial)
     if user.role == User.Role.CHILD:
-        for field in ("email", "mobile", "email_alerts"):
+        for field in ("email", "mobile", "email_alerts", "sms_alerts", "whatsapp_alerts"):
             del form.fields[field]
     return render(request, "accounts/profile.html", {"form": form, "profile": profile})
 
@@ -223,6 +237,7 @@ def export(request):
         "appointments.Appointment":"user", "appointments.AppointmentReminder":"appointment__user",
         "inventory.Inventory":"medicine__user", "inventory.Refill":"inventory__medicine__user",
         "notifications.Notification":"user", "notifications.ChannelPreference":"user",
+        "notifications.MessageLog":"user",
         "reports.GeneratedReport":"user",
     }
     for model, owner in relations.items():
@@ -297,4 +312,16 @@ def save_profile(user, form, prefs, channels):
     prefs.private_alerts = form.cleaned_data["private_alerts"]
     prefs.save()
     channels.email = form.cleaned_data.get("email_alerts", False)
+    sms_on = False if child else bool(form.cleaned_data.get("sms_alerts", False))
+    wa_on = False if child else bool(form.cleaned_data.get("whatsapp_alerts", False))
+    if sms_on and not channels.sms:
+        channels.sms_consent_at = timezone.now()
+    elif not sms_on:
+        channels.sms_consent_at = None
+    if wa_on and not channels.whatsapp:
+        channels.whatsapp_consent_at = timezone.now()
+    elif not wa_on:
+        channels.whatsapp_consent_at = None
+    channels.sms = sms_on
+    channels.whatsapp = wa_on
     channels.save()
