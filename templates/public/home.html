@@ -32,9 +32,24 @@
 {% if not page or page == "features" %}<section class="wrap public-section" id="features">{% if page %}<h1>One place for your health routines</h1>{% else %}<h2>One place for your health routines</h2>{% endif %}<div class="three"><article class="card feature"><b aria-hidden="true">{% include 'components/icon.html' with name='clock-3' only %}</b><h3>Medicine reminders</h3><p>Enter your prescribed schedule, record doses, and track your remaining supply.</p></article><article class="card feature"><b aria-hidden="true">{% include 'components/icon.html' with name='stethoscope' only %}</b><h3>Doctor appointments</h3><p>Keep visits and follow-ups in one calendar and choose when to get reminders.</p></article><article class="card feature"><b aria-hidden="true">{% include 'components/icon.html' with name='chart-column' only %}</b><h3>Reports and history</h3><p>Review your records and download a report to bring to your next appointment.</p></article></div></section>
 {% endif %}{% if not page or page == "how-it-works" %}<section class="public-section tinted" id="how-it-works"><div class="wrap">{% if page %}<h1>How it works</h1>{% else %}<h2>How it works</h2>{% endif %}<div class="three"><div><h3>Create an account</h3><p>Set your time zone and alert preferences.</p></div><div><h3>Add your schedule</h3><p>Enter prescribed medicines and booked visits.</p></div><div><h3>Review your activity</h3><p>Check your calendar and medication history.</p></div></div></div></section>
 {% endif %}{% if not page or page == "faq" %}<section class="wrap public-section" id="faq">{% if page %}<h1>Frequently asked questions</h1>{% else %}<h2>Frequently asked questions</h2>{% endif %}<details><summary>Can I book a doctor appointment here?</summary><p>Book visits through your doctor or clinic, then record them here.</p></details><details><summary>How do browser notifications work?</summary><p>Browser alerts depend on browser support, permissions, connectivity, and operating-system settings.</p></details><details><summary>What should I do after a missed dose?</summary><p>Follow your healthcare professional’s instructions. Medicine-Timing provides personal reminders and tracking. It cannot provide diagnosis, treatment, or emergency medical care.</p></details>{% for faq in site_faqs %}<details><summary>{{ faq.title }}</summary>{{ faq.body|linebreaks }}</details>{% endfor %}</section>
-{% endif %}{% if not page %}<section class="wrap download-panel" id="android">
-<div><span class="care-label">{% include 'components/icon.html' with name='pill' only %} Android 7+</span><h2>Take your schedule with you</h2><p>Sign in with your website account. Allow notifications and alarm access, then try the one-minute reminder test in Profile.</p></div>
-<div class="downloads"><a class="button" href="{% url 'android-preview' %}" download="Medicine-Timing-1.2.4.apk">{% include 'components/icon.html' with name='download' only %} Download Medicine Timing · 1.2.4 (57.8 MB)</a>
-<small>Signed preview. Device testing is pending. Installs separately from the original 1.0.1 app. Enable reminders in only one app to avoid duplicate alerts. <a href="https://github.com/jaswanth170417-hash/Medicine-Timing/releases/download/v1.2.4/Medicine-Timing-1.2.4.apk" rel="noopener">Direct download link</a></small>
-<a href="{% url 'android-download' %}" download="Medicine-Timing-1.0.1.apk">Original Android app · 1.0.1 (54.1 MB)</a></div></section>{% endif %}
+{% endif %}{% if not page %}<section class="wrap download-panel" id="android" aria-labelledby="android-title">
+  <div class="download-copy">
+    <h2 id="android-title">Medicine Timing for Android</h2>
+    <p>Signed preview for Android 7 and later. Device testing is pending.</p>
+  </div>
+  <div class="downloads">
+    <a class="button" href="{% url 'android-preview' %}" download="Medicine-Timing-1.2.4.apk">
+      {% include 'components/icon.html' with name='download' only %}
+      <span>Download 1.2.4 <small>57.8 MB</small></span>
+    </a>
+    <details class="download-options">
+      <summary>Other download options</summary>
+      <div>
+        <a href="https://github.com/jaswanth170417-hash/Medicine-Timing/releases/download/v1.2.4/Medicine-Timing-1.2.4.apk" rel="noopener">GitHub download</a>
+        <a href="{% url 'android-download' %}" download="Medicine-Timing-1.0.1.apk">Original Android app · 1.0.1 (54.1 MB)</a>
+        <p>The preview installs separately from the original app. Enable reminders in only one app to avoid duplicate alerts.</p>
+      </div>
+    </details>
+  </div>
+</section>{% endif %}
 {% if not page or page == "contact" %}<section class="public-section tinted" id="contact"><div class="wrap two"><div>{% if page %}<h1>Contact support</h1>{% else %}<h2>Contact support</h2>{% endif %}<p>Ask for help with your account or report a website issue. Keep medical details out of your message.</p>{% if site_contact %}<h2>{{ site_contact.title }}</h2>{{ site_contact.body|linebreaks }}{% endif %}{% if website_settings.contact_email %}<p><a href="mailto:{{ website_settings.contact_email }}">{{ website_settings.contact_email }}</a></p>{% endif %}{% if website_settings.phone %}<p>{{ website_settings.phone }}</p>{% endif %}{% if website_settings.address %}<address>{{ website_settings.address|linebreaksbr }}</address>{% endif %}</div><form class="card" method="post" action="#contact">{% csrf_token %}{{ form.as_p }}<button class="button">Send message</button></form></div></section>{% endif %}{% endblock %}

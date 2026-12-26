@@ -280,3 +280,46 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{font-size: max(16px
   color: #fff;
   background: #155158;
 }
+
+.download-panel#android {
+  width: min(55rem, calc(100% - 2rem));
+  margin-block: 1.25rem 1.75rem;
+  padding: clamp(.9rem, 2.5vw, 1.5rem);
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: .75rem 1.25rem;
+  border-radius: 18px;
+}
+#android .download-copy h2 {
+  margin: 0 0 .25rem;
+  font-size: clamp(1.2rem, 2.5vw, 1.55rem);
+}
+#android .download-copy p,
+#android .download-options p {
+  margin: 0;
+  font-size: .9rem;
+  color: #ddf6f1;
+}
+#android .downloads {
+  justify-items: start;
+  gap: .25rem;
+  text-align: start;
+}
+#android .downloads .button small {
+  margin-inline-start: .35em;
+  color: inherit;
+  white-space: nowrap;
+}
+#android .download-options summary {
+  padding-block: .6rem;
+  cursor: pointer;
+  font-size: .9rem;
+}
+#android .download-options > div {
+  display: grid;
+  gap: .65rem;
+  max-inline-size: 24rem;
+}
+#android .download-options a { text-decoration: underline; }
+@media (max-width: 540px) {
+  .download-panel#android { grid-template-columns: minmax(0, 1fr); }
+}
