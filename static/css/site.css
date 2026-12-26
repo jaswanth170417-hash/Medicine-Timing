@@ -248,3 +248,19 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{font-size: max(16px
     backdrop-filter: blur(12px);
   }
 }
+
+.public-header .header-medicine-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 40px;
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: 12px;
+  color: #fff;
+  background: #155158;
+  border: 1px solid #84dfcd;
+}
+.public-header .header-medicine-icon .ui-icon {
+  inline-size: 23px;
+  block-size: 23px;
+}
