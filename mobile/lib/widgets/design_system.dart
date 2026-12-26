@@ -457,7 +457,7 @@ class FloatingPillNav extends StatelessWidget {
             ],
           ),
           child: Row(
-            mainAxisSize: MainAxisSize.min,
+            mainAxisSize: MainAxisSize.max,
             children: [
               for (var i = 0; i < items.length; i++) ...[
                 if (i > 0) const SizedBox(width: 6),
@@ -508,12 +508,13 @@ class _NavPillItem extends StatelessWidget {
           child: AnimatedContainer(
             duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 220),
             curve: Curves.easeOutCubic,
-            constraints: const BoxConstraints(minHeight: 64, minWidth: 48),
+            constraints: const BoxConstraints(minHeight: 56, minWidth: 48),
             decoration: BoxDecoration(
               color: active ? Colors.white : Colors.transparent,
               borderRadius: BorderRadius.circular(22),
             ),
             child: Column(
+              mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Icon(active ? selectedIcon : icon, size: 22,
