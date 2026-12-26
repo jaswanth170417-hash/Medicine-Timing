@@ -25,6 +25,17 @@ class MedTime(TestCase):
     def send(self,path,data,method="post"):
         return getattr(self.client,method)(self.url+path,data,content_type="application/json",HTTP_X_CSRFTOKEN=self.token)
 
+    def test_language_only_update_supports_legacy_contact_data(self):
+        user = User.objects.get(email=self.data["email"])
+        user.profile.mobile = "legacy"
+        user.profile.save(update_fields=["mobile"])
+        response = self.send("profile/", {"language": "te"}, "patch")
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(self.client.get(self.url + "profile/").json()["language"], "te")
+        user.profile.refresh_from_db()
+        self.assertEqual(user.profile.mobile, "legacy")
+        self.assertEqual(self.send("profile/", {"language": "invalid"}, "patch").status_code, 400)
+
     def test_receipt_is_single_use_and_stock_is_optional(self):
         response = self.send("medications/", dict(name="Test", category="Tablet", dosage="As prescribed",
             frequency="Daily", food="none", start=str(timezone.localdate()), times=["09:00"],

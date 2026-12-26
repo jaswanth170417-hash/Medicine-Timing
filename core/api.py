@@ -338,7 +338,16 @@ class Settings(APIView):
         writable = set(ProfileForm.base_fields)
         if user.role == User.Role.CHILD:
             writable -= {"email", "mobile", "email_alerts", "sms_alerts", "whatsapp_alerts"}
-        data.update(body(request, writable))
+        changes = body(request, writable)
+        if set(changes) == {"language"}:
+            # A language-only update must also work for profiles with legacy contact data.
+            field = Profile._meta.get_field("language")
+            language = serializers.ChoiceField(choices=field.choices).run_validation(changes["language"])
+            profile = get_object_or_404(Profile, user=user)
+            profile.language = language
+            profile.save(update_fields=["language", "updated_at"])
+            return self.get(request)
+        data.update(changes)
         form = ProfileForm(data,request.FILES,instance=user.profile)
         if user.role == User.Role.CHILD:
             for key in ("email","mobile","email_alerts","sms_alerts","whatsapp_alerts"):

@@ -160,6 +160,9 @@ class Alerts {
     );
   }
 
+  String privateBody(bool telugu) =>
+      telugu ? 'మీ షెడ్యూల్ చూడండి' : 'Check your schedule';
+
   Future<void> sync(List<Dose> doses, List<RowData> meds, bool hide, {bool telugu = false}) async {
     checked = false;
     await init();
@@ -195,7 +198,7 @@ class Alerts {
     for (final p in pending) {
       if (p.id == 501 && p.payload == 'test') continue;
       final d = wanted[p.payload];
-      if (d != null && p.body == (hide ? 'Check your schedule' : d.label)) {
+      if (d != null && p.body == (hide ? privateBody(telugu) : d.label)) {
         used.add(p.id);
         wanted.remove(p.payload);
       } else {
@@ -212,7 +215,7 @@ class Alerts {
       await plugin.zonedSchedule(
         id: id,
         title: 'Medicine Timing',
-        body: hide ? 'Check your schedule' : e.value.label,
+        body: hide ? privateBody(telugu) : e.value.label,
         scheduledDate: tz.TZDateTime.from(e.value.due, tz.UTC),
         notificationDetails: alarmDetails(actions: true, telugu: telugu),
         androidScheduleMode: exact

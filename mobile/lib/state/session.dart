@@ -87,9 +87,26 @@ class Session extends ChangeNotifier {
 
   bool telugu = false;
   Future<void> changeLanguage(bool value) async {
-    await api.vault.write(key: 'telugu', value: value.toString());
+    if (!signed) {
+      await rememberLanguage(value);
+      notifyListeners();
+      return;
+    }
+    await run(() async {
+      final RowData updated = await api.call(
+        'profile/',
+        method: 'PATCH',
+        body: {'language': value ? 'te' : 'en'},
+      );
+      profile['language'] = updated['language'];
+      await rememberLanguage(updated['language'] == 'te');
+      if (enabled) await scheduleAlerts();
+    });
+  }
+
+  Future<void> rememberLanguage(bool value) async {
     telugu = value;
-    notifyListeners();
+    await api.vault.write(key: 'telugu', value: value.toString());
   }
 
   Future<void> boot() async {
@@ -113,6 +130,14 @@ class Session extends ChangeNotifier {
 
   Future<void> sync({bool background = false}) async {
     final RowData p = await api.call('profile/');
+    if (p['language'] is String) {
+      final value = p['language'] == 'te';
+      if (background) {
+        telugu = value;
+      } else if (telugu != value) {
+        await rememberLanguage(value);
+      }
+    }
     zone = tz.getLocation(p['timezone']);
     enabled = await api.vault.read(key: 'alerts') == 'true';
     final start = day(today);

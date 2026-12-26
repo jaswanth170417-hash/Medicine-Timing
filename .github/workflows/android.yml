@@ -46,7 +46,7 @@ jobs:
         run: |
           file=$(find build/app/outputs/apk/release -name '*.apk' -print -quit)
           cp "$file" android-unsigned.apk
-          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/aapt" dump badging android-unsigned.apk | grep -F "package: name='com.medicinetiming.medtime' versionCode='11' versionName='1.2.3'"
+          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/aapt" dump badging android-unsigned.apk | grep -F "package: name='com.medicinetiming.medtime' versionCode='12' versionName='1.2.4'"
           sha256sum android-unsigned.apk | tee android-unsigned.apk.sha256
       - uses: actions/upload-artifact@v4
         with:
