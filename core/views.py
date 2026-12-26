@@ -36,16 +36,16 @@ def android_download(request):
     )
 
 
-ANDROID_PREVIEW_FILENAME = "Medicine-Timing-1.2.0.apk"
+ANDROID_PREVIEW_FILENAME = "Medicine-Timing-1.2.4.apk"
 ANDROID_PREVIEW_URL = (
     "https://github.com/jaswanth170417-hash/Medicine-Timing/releases/download/"
-    f"v1.2.0/{ANDROID_PREVIEW_FILENAME}"
+    f"v1.2.4/{ANDROID_PREVIEW_FILENAME}"
 )
 
 
 @require_safe
 def android_preview(request):
-    """Stream the v1.2.0 APK from our own origin so mobile browsers download reliably."""
+    """Stream the v1.2.4 APK from our own origin so mobile browsers download reliably."""
     import requests
 
     local_apk = settings.BASE_DIR / "downloads" / ANDROID_PREVIEW_FILENAME
