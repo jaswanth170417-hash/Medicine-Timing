@@ -447,14 +447,34 @@ Future<bool> edit(
           return PopScope(
             canPop: !saving,
             child: Scaffold(
-              appBar: AppBar(title: Text(title)),
+              appBar: AppBar(
+                title: Text(title),
+                backgroundColor: Theme.of(context).brightness == Brightness.dark
+                    ? const Color(0xff091a1d)
+                    : const Color(0xfff1f5f6),
+              ),
               body: SafeArea(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(20),
+                  padding: const EdgeInsets.all(18),
                   child: Center(
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 560),
-                      child: Column(
+                      child: Container(
+                        padding: const EdgeInsets.all(20),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).brightness == Brightness.dark
+                              ? const Color(0xff112b30)
+                              : Colors.white,
+                          borderRadius: BorderRadius.circular(28),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Color(0x140f3137),
+                              blurRadius: 24,
+                              offset: Offset(0, 10),
+                            ),
+                          ],
+                        ),
+                        child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           if (title == 'Sign in' ||
@@ -595,6 +615,7 @@ Future<bool> edit(
                               child: Text(step > 0 ? 'Back' : 'Cancel'),
                             ),
                         ],
+                      ),
                       ),
                     ),
                   ),

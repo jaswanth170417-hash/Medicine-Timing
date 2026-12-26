@@ -1,13 +1,14 @@
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-import 'package:google_sign_in/google_sign_in.dart';
-
-import '../state/session.dart';
-
 import 'package:url_launcher/url_launcher.dart';
 
 import '../services/api.dart';
+import '../state/session.dart';
+import '../widgets/appearance.dart';
+import '../widgets/design_system.dart';
 import '../widgets/editor.dart';
+import '../widgets/insights.dart';
 
 Future<void> verify(BuildContext c, String kind) async {
   final s = c.read<Session>();
@@ -60,12 +61,12 @@ class Welcome extends StatelessWidget {
               icon: Icon(register ? Icons.person_add_alt : Icons.login),
               style: register
                   ? FilledButton.styleFrom(
-                      backgroundColor: Theme.of(c)
-                          .colorScheme
-                          .secondaryContainer,
-                      foregroundColor: Theme.of(c)
-                          .colorScheme
-                          .onSecondaryContainer,
+                      backgroundColor: MedPalette.isDark(c)
+                          ? MedPalette.darkTile
+                          : MedPalette.lightMint,
+                      foregroundColor: MedPalette.isDark(c)
+                          ? MedPalette.mint
+                          : MedPalette.deepTeal,
                     )
                   : null,
               onPressed: () => edit(
@@ -82,28 +83,27 @@ class Welcome extends StatelessWidget {
                     'remember': true,
                 },
                 (s, d, _) async {
-                  {
-                    if (d['email'].toString().trim().isEmpty ||
-                        d['password'].toString().isEmpty) {
-                      throw 'Enter your email and password.';
-                    }
-                    if (register && d['password'] != d['confirm_password']) {
-                      throw 'Passwords must match.';
-                    }
-                    if (register && d['password'] != d['password'].toString().trim()) {
-                      throw 'Remove spaces at the start or end of your new password.';
-                    }
-                    final payload = {...d}
-                      ..remove('confirm_password')
-                      ..remove('remember');
-                    s.api.remember = register || d['remember'] == true;
-                    await s.api.clear();
-                    await s.api.init();
-                    await s.api.post(
-                      register ? 'auth/register/' : 'auth/login/',
-                      payload,
-                    );
+                  if (d['email'].toString().trim().isEmpty ||
+                      d['password'].toString().isEmpty) {
+                    throw 'Enter your email and password.';
                   }
+                  if (register && d['password'] != d['confirm_password']) {
+                    throw 'Passwords must match.';
+                  }
+                  if (register &&
+                      d['password'] != d['password'].toString().trim()) {
+                    throw 'Remove spaces at the start or end of your new password.';
+                  }
+                  final payload = {...d}
+                    ..remove('confirm_password')
+                    ..remove('remember');
+                  s.api.remember = register || d['remember'] == true;
+                  await s.api.clear();
+                  await s.api.init();
+                  await s.api.post(
+                    register ? 'auth/register/' : 'auth/login/',
+                    payload,
+                  );
                   try {
                     await s.sync();
                   } catch (_) {
@@ -174,155 +174,300 @@ class Account extends StatelessWidget {
   Widget build(BuildContext c) {
     final s = c.watch<Session>();
     final p = s.profile;
-    Widget item(IconData icon, String text, VoidCallback tap) => ListTile(
-      leading: Container(
-        width: 40,
-        height: 40,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          color: icon == Icons.delete_outline
-              ? Theme.of(c).colorScheme.errorContainer
-              : Theme.of(c).colorScheme.primaryContainer,
-        ),
-        child: Icon(
-          icon,
-          color: icon == Icons.delete_outline
-              ? Theme.of(c).colorScheme.onErrorContainer
-              : Theme.of(c).colorScheme.onPrimaryContainer,
-        ),
-      ),
-      title: Text(text),
-      onTap: tap,
-      trailing: const Icon(Icons.chevron_right),
-    );
-    return Column(
-      children: [
+    final te = s.telugu;
+
+    Widget item(
+      IconData icon,
+      String text,
+      VoidCallback tap, {
+      bool danger = false,
+      Widget? trailing,
+    }) =>
         ListTile(
-          title: Text(p['full_name']),
-          subtitle: Text("${p['email']}\n${p['timezone']}"),
-          leading: const CircleAvatar(child: Icon(Icons.person_outline)),
-        ),
-        item(
-          Icons.manage_accounts_outlined,
-          'Edit profile & privacy',
-          () => edit(
-            c,
-            'Save profile',
-            {
-              for (final k in [
-                'full_name',
-                'email',
-                'mobile',
-                'timezone',
-                'private_alerts',
-                'email_alerts',
-                'theme',
-              ])
-                k: p[k],
-              'current_password': '',
-            },
-            (s, d, _) async {
-              if (d['current_password'] == '') d.remove('current_password');
-              await s.api.call('profile/', method: 'PATCH', body: d);
-              await s.sync();
-            },
-          ),
-        ),
-        SwitchListTile(
-          title: const Text('Device reminders'),
-          subtitle: Text(
-            !s.enabled
-                ? 'Enable notifications and allow Alarms & reminders when prompted.'
-                : s.alerts.exact
-                ? 'Exact scheduling allowed. Open regularly to refresh reminders.'
-                : 'Alerts may be delayed. Check Alarms & reminders in Android settings.',
-          ),
-          value: s.enabled,
-          onChanged: (v) => s.run(() async {
-            await s.setReminders(v);
-          }),
-        ),
-        if (s.enabled)
-          item(Icons.alarm, 'Test reminder in 1 minute', () async {
-            final ok = await s.run(s.alerts.testReminder);
-            if (!ok || !c.mounted) return;
-            ScaffoldMessenger.of(c).showSnackBar(
-              SnackBar(
-                content: Text(
-                  s.alerts.exact
-                      ? 'Test scheduled. Lock your phone and check in one minute.'
-                      : 'Test scheduled. Android may delay it without alarm access.',
-                ),
-              ),
-            );
-          }),
-        item(
-          Icons.language,
-          'Website sign-in',
-          () => launchUrl(Uri.parse('$site/login/')),
-        ),
-        item(
-          Icons.mark_email_read_outlined,
-          'Verify email',
-          () => verify(c, 'email'),
-        ),
-        if (s.api.options['sms_enabled'] == true)
-          item(Icons.sms_outlined, 'Verify mobile', () => verify(c, 'mobile')),
-        item(
-          Icons.lock_outline,
-          'Change password',
-          () => edit(
-            c,
-            'Change password',
-            {'old_password': '', 'new_password1': '', 'new_password2': ''},
-            (s, d, _) => s.api.submit(
-              'password/change/',
-              d.cast<String, String>(),
-              '/profile/',
+          leading: Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(13),
+              color: danger
+                  ? const Color(0xffffece8)
+                  : MedPalette.tileBg(c),
+            ),
+            child: Icon(
+              icon,
+              size: 20,
+              color: danger
+                  ? MedPalette.coral
+                  : MedPalette.primaryText(c),
             ),
           ),
+          title: Text(
+            text,
+            style: TextStyle(
+              fontWeight: FontWeight.w600,
+              color: danger ? MedPalette.coral : MedPalette.primaryText(c),
+            ),
+          ),
+          onTap: tap,
+          trailing: trailing ?? const Icon(Icons.chevron_right_rounded),
+        );
+
+    Widget group(List<Widget> children) => Container(
+          margin: const EdgeInsets.only(bottom: 14),
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          decoration: BoxDecoration(
+            color: MedPalette.cardBg(c),
+            borderRadius: BorderRadius.circular(26),
+            boxShadow: MedPalette.softShadow(c),
+          ),
+          child: Column(children: children),
+        );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Header row matching Settings aesthetic
+        Padding(
+          padding: const EdgeInsets.only(top: 6, bottom: 16),
+          child: Row(
+            children: [
+              Text(
+                te ? 'సెట్టింగ్స్' : 'Settings',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 25,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: -0.4,
+                ),
+              ),
+              const Spacer(),
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.16),
+                  shape: BoxShape.circle,
+                ),
+                child: const IconTheme(
+                  data: IconThemeData(color: Colors.white, size: 20),
+                  child: AppearanceButton(),
+                ),
+              ),
+            ],
+          ),
         ),
-        item(
-          Icons.policy_outlined,
-          'Privacy policy',
-          () => launchUrl(Uri.parse('$site/privacy/')),
+        // Elevated user profile card
+        Container(
+          margin: const EdgeInsets.only(bottom: 16),
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: MedPalette.cardBg(c),
+            borderRadius: BorderRadius.circular(28),
+            boxShadow: MedPalette.softShadow(c),
+          ),
+          child: Row(
+            children: [
+              Portrait(p, radius: 28),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      (p['full_name'] ?? 'Member').toString(),
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: MedPalette.primaryText(c),
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      "${p['email'] ?? ''}\n${p['timezone'] ?? ''}",
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        height: 1.4,
+                        color: MedPalette.secondaryText(c),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
-        item(
-          Icons.help_outline,
-          'Help & support',
-          () => launchUrl(Uri.parse('$site/#contact')),
-        ),
-        item(
-          Icons.logout,
-          'Sign out',
-          () => s.run(() async {
-            try {
-              await s.api.post('auth/logout/', {});
-            } finally {
-              await s.forget();
-            }
-          }),
-        ),
-        item(Icons.delete_outline, 'Delete account', () async {
-          if (await confirm(
-                c,
-                'Permanently delete your website account and all records?',
-              ) &&
-              c.mounted) {
-            await edit(c, 'Delete permanently', {'password': ''}, (
-              s,
-              d,
-              _,
-            ) async {
-              await s.api.submit(
-                'profile/delete/',
-                d.cast<String, String>(),
-                '/',
+        // Reminders & Preferences card
+        group([
+          SwitchListTile(
+            secondary: Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(13),
+                color: MedPalette.lightMint,
+              ),
+              child: const Icon(
+                Icons.notifications_active_outlined,
+                color: MedPalette.deepTeal,
+                size: 20,
+              ),
+            ),
+            title: Text(
+              te ? 'పరికర అలారాలు' : 'Device reminders',
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+            subtitle: Text(
+              !s.enabled
+                  ? 'Enable notifications and allow Alarms & reminders when prompted.'
+                  : s.alerts.exact
+                      ? 'Exact scheduling allowed. Open regularly to refresh reminders.'
+                      : 'Alerts may be delayed. Check Alarms & reminders in Android settings.',
+              style: const TextStyle(fontSize: 12.5),
+            ),
+            value: s.enabled,
+            onChanged: (v) => s.run(() async {
+              await s.setReminders(v);
+            }),
+          ),
+          if (s.enabled)
+            item(Icons.alarm_rounded, 'Test reminder in 1 minute', () async {
+              final ok = await s.run(s.alerts.testReminder);
+              if (!ok || !c.mounted) return;
+              ScaffoldMessenger.of(c).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    s.alerts.exact
+                        ? 'Test scheduled. Lock your phone and check in one minute.'
+                        : 'Test scheduled. Android may delay it without alarm access.',
+                  ),
+                ),
               );
-              await s.forget();
-            });
-          }
-        }),
+            }),
+          item(
+            Icons.language_rounded,
+            te ? 'భాష: తెలుగు' : 'Language: English',
+            () => s.changeLanguage(!s.telugu),
+            trailing: Text(
+              te ? 'English' : 'తెలుగు',
+              style: const TextStyle(
+                color: MedPalette.primaryTeal,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ]),
+        // Account settings group
+        group([
+          item(
+            Icons.manage_accounts_outlined,
+            'Edit profile & privacy',
+            () => edit(
+              c,
+              'Save profile',
+              {
+                for (final k in [
+                  'full_name',
+                  'email',
+                  'mobile',
+                  'timezone',
+                  'private_alerts',
+                  'email_alerts',
+                  'theme',
+                ])
+                  k: p[k],
+                'current_password': '',
+              },
+              (s, d, _) async {
+                if (d['current_password'] == '') d.remove('current_password');
+                await s.api.call('profile/', method: 'PATCH', body: d);
+                await s.sync();
+              },
+            ),
+          ),
+          item(
+            Icons.open_in_browser_rounded,
+            'Website sign-in',
+            () => launchUrl(Uri.parse('$site/login/')),
+          ),
+          item(
+            Icons.mark_email_read_outlined,
+            'Verify email',
+            () => verify(c, 'email'),
+          ),
+          if (s.api.options['sms_enabled'] == true)
+            item(
+              Icons.sms_outlined,
+              'Verify mobile',
+              () => verify(c, 'mobile'),
+            ),
+          item(
+            Icons.lock_outline_rounded,
+            'Change password',
+            () => edit(
+              c,
+              'Change password',
+              {
+                'old_password': '',
+                'new_password1': '',
+                'new_password2': '',
+              },
+              (s, d, _) => s.api.submit(
+                'password/change/',
+                d.cast<String, String>(),
+                '/profile/',
+              ),
+            ),
+          ),
+        ]),
+        // Support & Danger zone
+        group([
+          item(
+            Icons.policy_outlined,
+            'Privacy policy',
+            () => launchUrl(Uri.parse('$site/privacy/')),
+          ),
+          item(
+            Icons.help_outline_rounded,
+            'Help & support',
+            () => launchUrl(Uri.parse('$site/#contact')),
+          ),
+          item(
+            Icons.logout_rounded,
+            'Sign out',
+            () => s.run(() async {
+              try {
+                await s.api.post('auth/logout/', {});
+              } finally {
+                await s.forget();
+              }
+            }),
+          ),
+          item(
+            Icons.delete_outline_rounded,
+            'Delete account',
+            () async {
+              if (await confirm(
+                    c,
+                    'Permanently delete your website account and all records?',
+                  ) &&
+                  c.mounted) {
+                await edit(c, 'Delete permanently', {'password': ''}, (
+                  s,
+                  d,
+                  _,
+                ) async {
+                  await s.api.submit(
+                    'profile/delete/',
+                    d.cast<String, String>(),
+                    '/',
+                  );
+                  await s.forget();
+                });
+              }
+            },
+            danger: true,
+          ),
+        ]),
       ],
     );
   }
