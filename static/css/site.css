@@ -177,3 +177,24 @@ form[aria-busy=true] [data-submit-status]{animation:loading 1.4s linear infinite
 .admin-overview .chart-box{padding-top:1rem}
 .workspace .admin-title .actions a{flex:1 1 auto}
 @media(max-width:550px){.workspace .page-heading.split{align-items:stretch;flex-direction:column}.workspace form.actions>label:has(input,select){flex-basis:100%}}
+
+/* Accessible frosted glass refresh */
+body .landing, .workspace .content {
+ background-image:radial-gradient(ellipse at 90% 0%,color-mix(in srgb,var(--mint) 24%,transparent),transparent 48%),radial-gradient(ellipse at 0% 65%,color-mix(in srgb,var(--soft) 65%,transparent),transparent 55%);
+}
+.landing .home-preview-card,.landing .feature,.workspace .medicine-tile,.day-panel>div:not(.progress-tile),.landing details:not(.public-mobile-nav){
+ background:var(--surface);border:1px solid var(--line);box-shadow:0 12px 32px #143e4414;
+}
+@supports (backdrop-filter:blur(16px)){
+ .landing .home-preview-card,.landing .feature,.workspace .medicine-tile,.day-panel>div:not(.progress-tile),.landing details:not(.public-mobile-nav){
+ background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(16px) saturate(115%);
+ }
+ .dock{background:#143e44ed;backdrop-filter:blur(18px);border:1px solid #ffffff55}
+}
+.button,button:not(.icon-button),.dock a{min-height:44px}
+input:not([type=checkbox]):not([type=radio]),select,textarea{font-size: max(16px,1rem)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.dock a:focus-visible{outline-color:white;outline-offset:-3px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+@media(max-width:600px){.workspace .record-row .actions{width:100%}.workspace .record-row .actions>.button{flex:1 1 auto}.workspace .dashboard-shortcuts strong{font-size:.85rem}}
+@media print{.landing .home-preview-card,.workspace .medicine-tile{backdrop-filter:none;box-shadow:none}}
