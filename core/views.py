@@ -36,6 +36,13 @@ def android_download(request):
     )
 
 
+@require_safe
+def android_preview(request):
+    apk = settings.BASE_DIR / "downloads" / "MedTime-Preview-1.1.0.apk"
+    return FileResponse(apk.open("rb"), as_attachment=True, filename=apk.name,
+                        content_type="application/vnd.android.package-archive")
+
+
 def home(request, page=None):
     form = ContactForm(request.POST or None)
     if request.method == "POST" and form.is_valid():

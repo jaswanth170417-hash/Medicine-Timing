@@ -19,7 +19,7 @@ def index(request):
     today = timezone.localdate()
     now = timezone.now()
     events = Reminder.objects.filter(medicine__user=request.user).exclude(status="cancelled").select_related("medicine","log")
-    today_items = list(scheduled_between(events, today, today))
+    today_items = list(scheduled_between(events, today, today).order_by("due"))
     taken = sum(1 for item in today_items if item.status == "taken")
     missed = sum(1 for item in today_items if item.status == "missed")
     skipped = sum(1 for item in today_items if item.status == "skipped")
@@ -42,9 +42,13 @@ def index(request):
     chart = {"labels":[day.strftime("%a") for day in labels], "datasets":[
         {"label":label, "data":[week.get((day, status), 0)
                                 for day in labels], "backgroundColor":color}
-        for status,label,color in [("taken","Taken","#059669"),("missed","Missed","#fb7185"),("skipped","Skipped","#fbbf24")]
+        for status,label,color in [("taken","Taken","#208e7d"),("missed","Missed","#ff847c"),("skipped","Skipped","#d7a34f")]
     ]}
     return render(request, "dashboard/index.html", {
+        "today": today,
+        "days": [today + timedelta(days=i - today.weekday()) for i in range(7)],
+        "taken_today": taken,
+        "progress": round(100 * taken / len(today_items)) if today_items else 0,
         "now":now,"today_items":today_items,"chart":chart,"month":month,
         "counts":[("Scheduled today",len(today_items)),("Taken",taken),
                   ("Missed",missed),("Skipped",skipped)],

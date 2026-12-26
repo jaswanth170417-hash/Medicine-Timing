@@ -2,7 +2,7 @@
 {% block title %}{{ page_title|default:"Admin Dashboard" }} | Medicine-Timing{% endblock %}
 {% block head %}{% if overview_chart %}{% include 'components/charts.html' %}{% endif %}{% endblock %}
 {% block content %}
-<header class="page-heading split">
+<header class="page-heading split admin-title">
   <div>
     <h1>{% include 'components/icon.html' with name='shield-check' only %} {{ page_title|default:"Admin Dashboard" }}</h1>
     <p>{% if section == "accounts" %}Search, filter, create, enable/block, reset passwords, and manage user accounts.
@@ -45,7 +45,7 @@
 {% endif %}
 
 {% if not section %}
-<div class="dashboard-grid">
+<div class="dashboard-grid admin-overview">
   <div class="stack">
     {% if overview_chart %}
     <section class="card">

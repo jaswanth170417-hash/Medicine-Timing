@@ -287,3 +287,40 @@ function setupDoseTimes(source) {
   });
 }
 document.querySelectorAll('form.structured-form input#id_times').forEach(setupDoseTimes);
+
+document.querySelectorAll('[data-preview]').forEach(button => {
+  button.addEventListener('click', () => {
+    const done = button.getAttribute('aria-pressed') !== 'true';
+    button.setAttribute('aria-pressed', String(done));
+    button.closest('.home-preview-card').querySelector('li small').textContent = done ? 'Taken' : 'Scheduled reminder';
+    button.querySelector('span').textContent = done ? 'Undo example' : 'Mark example dose as taken';
+  });
+});
+document.querySelectorAll('.messages p').forEach(message => {
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.setAttribute('aria-label', 'Dismiss message');
+  close.textContent = '×';
+  close.addEventListener('click', () => message.remove());
+  message.append(close);
+});
+
+// Show a placeholder only for slow, same-window navigation.
+let skeletonTimer;
+function endNavigation() {
+  clearTimeout(skeletonTimer);
+  document.body.classList.remove('changing-page');
+}
+window.addEventListener('pageshow', endNavigation);
+document.addEventListener('click', event => {
+  const link = event.target.closest('a[href]');
+  if (!link || event.defaultPrevented || event.button || event.ctrlKey || event.metaKey ||
+      event.shiftKey || event.altKey || link.target || link.hasAttribute('download') ||
+      link.origin !== location.origin || link.pathname === location.pathname ||
+      !link.matches('[data-nav],.dock a,.week-strip a')) return;
+  endNavigation();
+  skeletonTimer = setTimeout(() => {
+    document.body.classList.add('changing-page');
+    skeletonTimer = setTimeout(endNavigation, 4000);
+  }, 320);
+});

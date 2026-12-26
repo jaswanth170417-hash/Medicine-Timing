@@ -13,11 +13,13 @@ import '../widgets/insights.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 class Timeline extends StatelessWidget {
+  final ValueChanged<DateTime>? onDay;
   final bool past;
   final bool calendar, alerts;
   const Timeline(
     this.past, {
     super.key,
+    this.onDay,
     this.calendar = false,
     this.alerts = false,
   });
@@ -68,6 +70,37 @@ class Timeline extends StatelessWidget {
               s.profile['full_name'] ?? '',
               style: Theme.of(c).textTheme.titleLarge,
             ),
+          ),
+        if (onDay != null)
+          Row(
+            children: [
+              for (var i = 0; i < 7; i++)
+                Expanded(child: Builder(builder: (context) {
+                  final date = DateTime(s.today.year, s.today.month,
+                      s.today.day - s.today.weekday + 1 + i);
+                  final active = day(date) == day(s.today);
+                  return Tooltip(
+                    message: DateFormat.yMMMMEEEEd().format(date),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(24),
+                      onTap: () => onDay!(date),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        decoration: BoxDecoration(
+                          color: active ? const Color(0xff155158) : null,
+                          borderRadius: BorderRadius.circular(24),
+                        ),
+                        child: Text(
+                          DateFormat('EEEEE\\nd').format(date),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(height: 1.6, fontWeight: FontWeight.w600,
+                              color: active ? Colors.white : null),
+                        ),
+                      ),
+                    ),
+                  );
+                })),
+            ],
           ),
         if (past && s.busy && rows.isEmpty)
           for (int i = 0; i < 2; i++)
@@ -159,7 +192,7 @@ class Timeline extends StatelessWidget {
             margin: const EdgeInsets.symmetric(vertical: 12),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(24),
-              color: const Color(0xff142d4e),
+              color: const Color(0xff143e44),
             ),
             child: DefaultTextStyle(
               style: const TextStyle(color: Colors.white, fontSize: 17),

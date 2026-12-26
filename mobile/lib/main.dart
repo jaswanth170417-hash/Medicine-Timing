@@ -32,61 +32,61 @@ class MedicineApp extends StatelessWidget {
     );
     ThemeData style(Brightness b) => ThemeData(
       colorScheme: ColorScheme.fromSeed(
-        seedColor: const Color(0xff2563eb),
+        seedColor: const Color(0xff155158),
         brightness: b,
         primary: b == Brightness.light
-            ? const Color(0xff005aab)
-            : const Color(0xff93caff),
+            ? const Color(0xff155158)
+            : const Color(0xff84dfcd),
         onPrimary: b == Brightness.light
             ? Colors.white
-            : const Color(0xff06203b),
+            : const Color(0xff143e44),
       ),
       navigationBarTheme: NavigationBarThemeData(
         height: 72,
         elevation: 0,
         backgroundColor: b == Brightness.light
             ? Colors.white
-            : const Color(0xff11253b),
+            : const Color(0xff102f31),
         indicatorColor: b == Brightness.light
-            ? const Color(0xffdceeff)
-            : const Color(0xff164979),
+            ? const Color(0xffddf6f1)
+            : const Color(0xff155158),
       ),
       appBarTheme: AppBarTheme(
         backgroundColor: b == Brightness.light
-            ? const Color(0xfff8fafc)
-            : const Color(0xff0b192e),
+            ? const Color(0xfff3f8f8)
+            : const Color(0xff091e21),
         centerTitle: false,
         titleTextStyle: TextStyle(
-          color: b == Brightness.light ? const Color(0xff102f52) : Colors.white,
+          color: b == Brightness.light ? const Color(0xff143e44) : Colors.white,
           fontSize: 20,
           fontWeight: FontWeight.bold,
         ),
       ),
       scaffoldBackgroundColor: b == Brightness.light
-          ? const Color(0xfff8fafc)
-          : const Color(0xff0b192e),
+          ? const Color(0xfff3f8f8)
+          : const Color(0xff091e21),
       inputDecorationTheme: const InputDecorationTheme(
         filled: true,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.all(Radius.circular(10)),
+          borderRadius: BorderRadius.all(Radius.circular(18)),
           borderSide: BorderSide.none,
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.all(Radius.circular(10)),
-          borderSide: BorderSide(color: Color(0xff2879cd), width: 2),
+          borderRadius: BorderRadius.all(Radius.circular(18)),
+          borderSide: BorderSide(color: Color(0xff155158), width: 2),
         ),
       ),
       cardTheme: CardThemeData(
         elevation: 2,
         shadowColor: const Color(0x25112f50),
-        color: b == Brightness.light ? Colors.white : const Color(0xff142d4e),
+        color: b == Brightness.light ? Colors.white : const Color(0xff143e44),
         margin: const EdgeInsets.symmetric(vertical: 6),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(24),
           side: BorderSide(
             color: b == Brightness.light
-                ? const Color(0xffdce7ef)
-                : const Color(0xff304455),
+                ? const Color(0xffdcecea)
+                : const Color(0xff315055),
           ),
         ),
       ),
@@ -94,7 +94,7 @@ class MedicineApp extends StatelessWidget {
         style: FilledButton.styleFrom(
           minimumSize: const Size(70, 52),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(18),
           ),
         ),
       ),
@@ -144,6 +144,16 @@ class _ShellState extends State<Shell> {
     super.dispose();
   }
 
+  void openDay(DateTime date) {
+    final session = context.read<Session>();
+    if (session.busy) return;
+    setState(() => page = 2);
+    session.selected = date;
+    session.filter = null;
+    session.history = [];
+    session.run(session.past);
+  }
+
   Future<void> refresh() async {
     final s = context.read<Session>();
     if (!s.signed) {
@@ -167,6 +177,7 @@ class _ShellState extends State<Shell> {
       return const Guide();
     }
     const names = ['Home', 'Medicines', 'Calendar', 'History', 'Profile'];
+    const destinations = [0, 1, -1, 2, 4];
     const selectedIcons = [
       Icons.home_rounded,
       Icons.medication_rounded,
@@ -196,6 +207,17 @@ class _ShellState extends State<Shell> {
           child: Text(s.signed && page != 0 ? names[page] : 'Medicine-Timing'),
         ),
         actions: [
+          IconButton(
+            tooltip: 'History',
+            icon: const Icon(Icons.history_rounded),
+            onPressed: s.busy ? null : () {
+              setState(() => page = 3);
+              s.selected = null;
+              s.filter = null;
+              s.history = [];
+              s.run(s.past);
+            },
+          ),
           const AppearanceButton(),
           if (s.signed)
             IconButton(
@@ -240,15 +262,22 @@ class _ShellState extends State<Shell> {
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.all(16),
                     children: [
+                      if (page == 0 && !s.enabled)
+                        ListTile(
+                          leading: const Icon(Icons.notifications_off_outlined),
+                          title: const Text('Device reminders are off'),
+                          subtitle: const Text('Tap to enable Android notifications and request alarm access.'),
+                          onTap: () => s.run(() => s.setReminders(true)),
+                        ),
                       Center(
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: 680),
-                          child: const [
-                            Timeline(false),
-                            Medicines(),
-                            Timeline(true, calendar: true),
-                            Timeline(true),
-                            Account(),
+                          child: [
+                            Timeline(false, onDay: openDay),
+                            const Medicines(),
+                            const Timeline(true, calendar: true),
+                            const Timeline(true),
+                            const Account(),
                           ][page],
                         ),
                       ),
@@ -263,12 +292,17 @@ class _ShellState extends State<Shell> {
       bottomNavigationBar: !s.signed
           ? null
           : NavigationBar(
-              selectedIndex: page,
+              selectedIndex: page == 3 ? 3 : destinations.indexOf(page),
               labelBehavior: MediaQuery.sizeOf(c).width < 480
                   ? NavigationDestinationLabelBehavior.onlyShowSelected
                   : NavigationDestinationLabelBehavior.alwaysShow,
-              onDestinationSelected: (i) {
+              onDestinationSelected: (index) {
                 if (s.busy) return;
+                final i = destinations[index];
+                if (i == -1) {
+                  medicine(c);
+                  return;
+                }
                 setState(() => page = i);
                 if (i == 2 || i == 3) {
                   s.selected = i == 2 ? s.today : null;
@@ -278,7 +312,13 @@ class _ShellState extends State<Shell> {
                 }
               },
               destinations: [
-                for (int i = 0; i < 5; i++)
+                for (final i in destinations)
+                  if (i == -1)
+                    const NavigationDestination(
+                      icon: CircleAvatar(backgroundColor: Color(0xff84dfcd), child: Icon(Icons.add, color: Color(0xff143e44))),
+                      label: "Add",
+                    )
+                  else
                   NavigationDestination(
                     icon: Icon(icons[i]),
                     selectedIcon: Icon(selectedIcons[i]),

@@ -1,5 +1,5 @@
 if (window.Chart) Chart.defaults.animation = false;
-const colors = ["#059669","#0284c7","#e11d48","#d97706","#7c3aed","#64748b"];
+const colors = ["#218b7b","#548d99","#ff847c","#d7a34f","#799c8f","#526b70"];
 const weekly = document.querySelector("#weekly-data");
 if (weekly && window.Chart) {
 new Chart(document.querySelector("#weekly-chart"), {type:"bar",data:JSON.parse(weekly.textContent),
@@ -16,7 +16,7 @@ document.getElementById(id).replaceWith(fallback);
 continue;
 }
 new Chart(document.getElementById(id), {type:data.type,data:{labels:data.labels,datasets:[
-{label:data.title,data:data.values,backgroundColor:colors,borderColor:"#059669",tension:.23},
+{label:data.title,data:data.values,backgroundColor:colors,borderColor:"#218b7b",tension:.23},
 ]},options:{maintainAspectRatio:false,plugins:{legend:{display:data.type==="doughnut"}},
 ...(data.type==="doughnut" ? {} : {scales:{y:{beginAtZero:true,ticks:{precision:0}}}})}});
 }
@@ -58,3 +58,20 @@ chart.update("none");
 }
 updateChartTheme();
 document.addEventListener("themechange", updateChartTheme);
+
+if (window.Chart) {
+  function recolorCharts() {
+    const ink = getComputedStyle(document.documentElement).getPropertyValue('--muted').trim();
+    for (const chart of Object.values(Chart.instances)) {
+      const legend = chart.options.plugins.legend;
+      if (legend && legend.labels) legend.labels.color = ink;
+      for (const scale of Object.values(chart.options.scales || {})) {
+        if (scale.ticks) scale.ticks.color = ink;
+        if (scale.grid) scale.grid.color = ink + '30';
+      }
+      chart.update('none');
+    }
+  }
+  recolorCharts();
+  new MutationObserver(recolorCharts).observe(document.documentElement, {attributes:true,attributeFilter:['data-theme']});
+}

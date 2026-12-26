@@ -18,7 +18,11 @@ class DailyCard extends StatelessWidget {
       margin: const EdgeInsets.symmetric(vertical: 12),
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: const Color(0xff102f52),
+        gradient: const LinearGradient(
+          colors: [Color(0xff143e44), Color(0xff155158)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
         borderRadius: BorderRadius.circular(24),
         boxShadow: const [
           BoxShadow(
@@ -42,7 +46,7 @@ class DailyCard extends StatelessWidget {
                       Text(
                         DateFormat('EEE, d MMM').format(today),
                         style: const TextStyle(
-                          color: Color(0xffbed9f7),
+                          color: Color(0xffddf6f1),
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -77,7 +81,7 @@ class DailyCard extends StatelessWidget {
                             value: v,
                             strokeWidth: 7,
                             strokeCap: StrokeCap.round,
-                            color: const Color(0xff63e6bf),
+                            color: const Color(0xff84dfcd),
                             backgroundColor: Colors.white24,
                           ),
                         ),
@@ -100,7 +104,7 @@ class DailyCard extends StatelessWidget {
             if (next != null)
               Row(
                 children: [
-                  const Icon(Icons.alarm_rounded, color: Color(0xff63e6bf)),
+                  const Icon(Icons.alarm_rounded, color: Color(0xff84dfcd)),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
@@ -122,7 +126,7 @@ class DailyCard extends StatelessWidget {
                 for (final state in ['skipped', 'missed'])
                   Text(
                     '${doses.where((d) => d.data["status"] == state).length} $state',
-                    style: const TextStyle(color: Color(0xffbed9f7)),
+                    style: const TextStyle(color: Color(0xffddf6f1)),
                   ),
               ],
             ),
@@ -158,11 +162,11 @@ class DoseStamp extends StatelessWidget {
         Icons.notifications_active_outlined,
       ),
       'skipped' => (
-        const Color(0xff475569),
-        const Color(0xffedf1f7),
+        const Color(0xff526b70),
+        const Color(0xfff3f8f8),
         Icons.skip_next,
       ),
-      _ => (const Color(0xff194eb0), const Color(0xffe6efff), Icons.schedule),
+      _ => (const Color(0xff155158), const Color(0xffddf6f1), Icons.schedule),
     };
     return Wrap(
       spacing: 12,
@@ -214,10 +218,10 @@ class MedicineArt extends CustomPainter {
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
         colors: [
-          Color(0xffc7d7ed),
+          Color(0xffb3e6de),
           Colors.white,
-          Color(0xffd3e1f5),
-          Color(0xff98b4d9),
+          Color(0xffddf6f1),
+          Color(0xff84dfcd),
         ],
       ).createShader(const Rect.fromLTWH(-24, -12, 48, 24));
     final blue = Paint()
@@ -225,24 +229,24 @@ class MedicineArt extends CustomPainter {
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
         colors: [
-          Color(0xff2351bb),
-          Color(0xff65afff),
-          Color(0xff2464dc),
-          Color(0xff12378d),
+          Color(0xff155158),
+          Color(0xff84dfcd),
+          Color(0xff21827c),
+          Color(0xff143e44),
         ],
       ).createShader(const Rect.fromLTWH(-24, -12, 48, 24));
     if (category.contains('tablet')) {
       canvas.drawCircle(
         const Offset(0, 3),
         18,
-        Paint()..color = const Color(0xff92adcf),
+        Paint()..color = const Color(0xff8abebb),
       );
       canvas.drawCircle(Offset.zero, 18, pale);
       canvas.drawLine(
         const Offset(-16, 0),
         const Offset(16, 0),
         Paint()
-          ..color = const Color(0xff98b4d9)
+          ..color = const Color(0xff84dfcd)
           ..strokeWidth = 2,
       );
     } else {

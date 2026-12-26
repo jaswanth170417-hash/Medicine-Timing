@@ -71,7 +71,7 @@ class _PortraitState extends State<Portrait> {
     future: photo,
     builder: (c, v) => CircleAvatar(
       radius: 24,
-      backgroundColor: const Color(0xffeff6ff),
+      backgroundColor: const Color(0xffddf6f1),
       child: photo != null && v.hasData
           ? ClipOval(
               child: Image.memory(
@@ -91,7 +91,7 @@ class _PortraitState extends State<Portrait> {
                       ?.toUpperCase() ??
                   'M',
               style: const TextStyle(
-                color: Color(0xff194eb0),
+                color: Color(0xff155158),
                 fontWeight: FontWeight.bold,
                 fontSize: 21,
               ),

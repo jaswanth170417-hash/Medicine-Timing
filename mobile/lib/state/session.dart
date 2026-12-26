@@ -54,12 +54,13 @@ class Session extends ChangeNotifier {
     month = {};
     enabled = false;
     await api.clear();
+    await alerts.init();
     await alerts.enable(false);
   }
 
   Future<void> boot() async {
     await run(() async {
-      await alerts.init();
+      // Notification setup must not block authentication.
       localTheme = await api.vault.read(key: 'appearance');
       await api.restore();
       await api.init();
@@ -112,12 +113,23 @@ class Session extends ChangeNotifier {
     profile = p;
     if (enabled) {
       try {
-        await alerts.sync(doses, meds, p['private_alerts']);
+        await scheduleAlerts();
       } catch (_) {
         error =
             'Could not schedule device alerts. Check notification settings.';
       }
     }
+  }
+
+  Future<void> scheduleAlerts() async {
+    await alerts.init();
+    await alerts.sync(doses, meds, profile['private_alerts']);
+  }
+
+  Future<void> setReminders(bool on) async {
+    await alerts.init();
+    enabled = await alerts.enable(on);
+    if (enabled) await scheduleAlerts();
   }
 
   Future<void> past() async {

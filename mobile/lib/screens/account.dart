@@ -90,6 +90,9 @@ class Welcome extends StatelessWidget {
                     if (register && d['password'] != d['confirm_password']) {
                       throw 'Passwords must match.';
                     }
+                    if (register && d['password'] != d['password'].toString().trim()) {
+                      throw 'Remove spaces at the start or end of your new password.';
+                    }
                     final payload = {...d}
                       ..remove('confirm_password')
                       ..remove('remember');
@@ -101,7 +104,14 @@ class Welcome extends StatelessWidget {
                       payload,
                     );
                   }
-                  await s.sync();
+                  try {
+                    await s.sync();
+                  } catch (_) {
+                    if (!s.api.signed) rethrow;
+                    throw register
+                        ? 'Account created. Sync failed. Sign in with the same email and password.'
+                        : 'Signed in, but sync failed. Check your connection and retry.';
+                  }
                 },
               ),
               label: Text(register ? 'Create account' : 'Sign in'),
@@ -220,14 +230,36 @@ class Account extends StatelessWidget {
         ),
         SwitchListTile(
           title: const Text('Device reminders'),
-          subtitle: const Text(
-            'Open regularly to update the next 14 days. Android may delay alerts.',
+          subtitle: Text(
+            !s.enabled
+                ? 'Enable notifications and allow Alarms & reminders when prompted.'
+                : s.alerts.exact
+                ? 'Exact scheduling allowed. Open regularly to refresh reminders.'
+                : 'Alerts may be delayed. Check Alarms & reminders in Android settings.',
           ),
           value: s.enabled,
           onChanged: (v) => s.run(() async {
-            s.enabled = await s.alerts.enable(v);
-            await s.sync();
+            await s.setReminders(v);
           }),
+        ),
+        if (s.enabled)
+          item(Icons.alarm, 'Test reminder in 1 minute', () async {
+            final ok = await s.run(s.alerts.testReminder);
+            if (!ok || !c.mounted) return;
+            ScaffoldMessenger.of(c).showSnackBar(
+              SnackBar(
+                content: Text(
+                  s.alerts.exact
+                      ? 'Test scheduled. Lock your phone and check in one minute.'
+                      : 'Test scheduled. Android may delay it without alarm access.',
+                ),
+              ),
+            );
+          }),
+        item(
+          Icons.language,
+          'Website sign-in',
+          () => launchUrl(Uri.parse('$site/login/')),
         ),
         item(
           Icons.mark_email_read_outlined,

@@ -81,7 +81,7 @@ class Guide extends StatelessWidget {
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(24),
                       gradient: const LinearGradient(
-                        colors: [Color(0xff141354), Color(0xff164593)],
+                        colors: [Color(0xff143e44), Color(0xff155158)],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                       ),
@@ -101,7 +101,7 @@ class Guide extends StatelessWidget {
                         const Text(
                           'Plan your doses, track refills and remember appointments.',
                           style: TextStyle(
-                            color: Color(0xffdeeaff),
+                            color: Color(0xffddf6f1),
                             height: 1.4,
                             fontSize: 16,
                           ),
