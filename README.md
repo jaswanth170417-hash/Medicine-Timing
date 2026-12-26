@@ -2,7 +2,7 @@
 
 Manage medication schedules, dose history, refill alerts and appointments with Django and PostgreSQL.
 
-[Open the web app](https://medicine-timing.onrender.com/) · [Mobile preview](documentation/screenshots/mobile-dashboard.png) · [API guide](documentation/MedTime.md)
+[Open the web app](https://medicine-timing.onrender.com/) · [Download Android APK v1.2.0](https://github.com/jaswanth170417-hash/Medicine-Timing/releases/tag/v1.2.0) · [Mobile preview](documentation/screenshots/mobile-dashboard.png) · [API guide](documentation/MedTime.md)
 
 ![Earlier development screenshot of the Medicine-Timing dashboard](documentation/screenshots/dashboard.png)
 
@@ -21,6 +21,21 @@ Manage medication schedules, dose history, refill alerts and appointments with D
 Medicine-Timing helps users organize prescribed medicines and appointments already booked with a clinic. Members can track their own care, and administrators can manage accounts and service activity through a custom dashboard.
 
 Built by **Jaswanth Kommoju** using Django, with Neon PostgreSQL support through DATABASE_URL. See [Medicine-Timing setup and API](documentation/MedTime.md).
+
+## 📱 Android Mobile App (v1.2.0)
+
+Medicine-Timing includes a native **Flutter** Android client (`mobile/`, package `com.medicinetiming.medtime`) connected to the same Django backend and account login.
+
+- **[Download Medicine Timing v1.2.0 APK (54.9 MB)](https://github.com/jaswanth170417-hash/Medicine-Timing/releases/tag/v1.2.0)** · Also available at [medicine-timing.onrender.com/#android](https://medicine-timing.onrender.com/#android)
+- **SHA-256:** `00975ce062542fb3d425a0233df6497831b6bbb18c73d66b6d80d502e325a5f1`
+- **What's new in v1.2.0:**
+  - Deep-teal & mint UI redesign with elevated rounded cards and a floating pill bottom navigation bar (**Home**, **Calendar**, **Medicines**, **AI helper**, **Settings**)
+  - Illustrated **Onboarding / Welcome** screen with quick language (**English / తెలుగు**) and light/dark theme toggles
+  - **Home Timeline** with a 7-day strip (diagonal-hatched past days, active day highlight), featured active dose card (**Taken**, **Skip**, **Snooze 10m**), and 3-column **Dose Schedule** cards
+  - On-device **AI Helper** with category pills, animated mint glass orb, medicine picker, and instant summaries powered by your synced account data *(does not provide medical advice)*
+  - Exact Android alarm scheduling support, device reminder toggle, and one-minute test reminder in **Settings**
+
+> Preview APKs are signed with a separate test key and install alongside the original `1.0.1` app. Enable reminders in only one app to avoid duplicate alerts. See [mobile/README.md](mobile/README.md) for local Flutter build and signing instructions.
 
 ## ✨ Features
 
@@ -81,6 +96,7 @@ Medicine-Timing/
 ├── dashboard/            # Personal care overview
 ├── inventory/            # Medicine stock and refill history
 ├── medicines/            # Medicines and recurring schedules
+├── mobile/               # Flutter Android app (v1.2.0 redesigned UI)
 ├── notifications/        # In-app, email, and push notification handling
 ├── reminders/            # Dose reminders and reconciliation
 ├── reports/              # Analytics, exports, and private document uploads
