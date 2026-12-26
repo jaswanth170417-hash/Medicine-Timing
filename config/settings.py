@@ -16,13 +16,22 @@ DATABASES = {"default": dj_database_url.parse(
     os.getenv("DATABASE_URL", f"sqlite:///{BASE_DIR / 'development.sqlite3'}") if DEBUG else os.environ["DATABASE_URL"],
     conn_health_checks=True, conn_max_age=60,
 )}
-REPORT_ENCRYPTION_KEY = os.getenv("REPORT_ENCRYPTION_KEY") or SECRET_KEY
+REPORT_ENCRYPTION_KEY = os.getenv("REPORT_ENCRYPTION_KEY") or (SECRET_KEY if DEBUG else "")
+# Optional read-only fallback for reports encrypted with the previous effective key.
+REPORT_LEGACY_ENCRYPTION_KEY = os.getenv("REPORT_LEGACY_ENCRYPTION_KEY", "")
+SIGNUP_BOT_PROTECTION = not DEBUG or os.getenv("SIGNUP_BOT_PROTECTION") == "1"
+TURNSTILE_SITE_KEY = os.getenv("TURNSTILE_SITE_KEY", "").strip()
+TURNSTILE_SECRET_KEY = os.getenv("TURNSTILE_SECRET_KEY", "").strip()
 TRUST_PROXY_IP = os.getenv("TRUST_PROXY_IP") == "1"
 if not DEBUG:
     if len(SECRET_KEY) < 50 or len(set(SECRET_KEY)) < 5 or SECRET_KEY.startswith("django-insecure-"):
         raise ImproperlyConfigured("Configure a strong, unique DJANGO_SECRET_KEY.")
-    if len(REPORT_ENCRYPTION_KEY) < 32:
-        raise ImproperlyConfigured("Use a long random REPORT_ENCRYPTION_KEY.")
+    if (len(REPORT_ENCRYPTION_KEY) < 32 or len(set(REPORT_ENCRYPTION_KEY)) < 5
+            or REPORT_ENCRYPTION_KEY == SECRET_KEY):
+        raise ImproperlyConfigured("Set an independent, long random REPORT_ENCRYPTION_KEY; see the security rollout notes.")
+    if REPORT_LEGACY_ENCRYPTION_KEY and (len(REPORT_LEGACY_ENCRYPTION_KEY) < 32
+                                         or REPORT_LEGACY_ENCRYPTION_KEY == REPORT_ENCRYPTION_KEY):
+        raise ImproperlyConfigured("Configure the previous effective report key only when it differs from the current key.")
     explicit_hosts = os.getenv("DJANGO_ALLOWED_HOSTS") and ALLOWED_HOSTS
     if not (explicit_hosts or os.getenv("RENDER_EXTERNAL_HOSTNAME")) or "*" in ALLOWED_HOSTS:
         raise ImproperlyConfigured("Set explicit production hosts.")

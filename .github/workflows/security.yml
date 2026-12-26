@@ -1,0 +1,129 @@
+name: Prelaunch security checks
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    - cron: '23 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: ci-only-postgres-password
+          POSTGRES_DB: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 15
+    env:
+      DJANGO_DEBUG: '1'
+      DATABASE_URL: postgresql://medtime_ci:ci-only-django-password@127.0.0.1:5432/medtime_ci
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt
+      - name: Create isolated CI database and client roles
+        env:
+          PGPASSWORD: ci-only-postgres-password
+        run: |
+          psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE anon NOLOGIN;
+          CREATE ROLE authenticated NOLOGIN;
+          CREATE ROLE medtime_ci LOGIN CREATEDB PASSWORD 'ci-only-django-password';
+          CREATE DATABASE medtime_ci OWNER medtime_ci;
+          SQL
+      - run: python manage.py check
+      - run: python manage.py makemigrations --check --dry-run
+      - run: python manage.py test tests.test_prelaunch_security tests.test_security_audit --verbosity 2
+      - name: Verify production configuration without connecting to any service
+        env:
+          DJANGO_DEBUG: '0'
+          DJANGO_ALLOWED_HOSTS: security-ci.example.test
+          DJANGO_TRUSTED_ORIGINS: https://security-ci.example.test
+          DATABASE_URL: postgresql://medtime_ci:ci-only-django-password@127.0.0.1:5432/medtime_ci?sslmode=require
+          REDIS_URL: redis://127.0.0.1:6379/0
+        run: |
+          export DJANGO_SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(64))')"
+          export REPORT_ENCRYPTION_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
+          export TURNSTILE_SITE_KEY=ci-only-site-key
+          export TURNSTILE_SECRET_KEY=ci-only-secret-key
+          python manage.py check --deploy
+          python manage.py verify_security --configuration-only
+
+  python-security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pip-audit bandit
+      - name: Python dependency advisory scan
+        run: pip-audit --strict -r requirements.txt
+      - name: Static security analysis
+        if: always()
+        run: bandit -r accounts administration appointments calendar_module config core dashboard inventory medicines notifications reminders reports -ll -ii
+
+  flutter-and-vendored-dependencies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Download verified OSV Scanner release
+        run: |
+          curl --fail --silent --show-error --location https://github.com/google/osv-scanner/releases/download/v2.8.1/osv-scanner_linux_amd64 -o /tmp/osv-scanner
+          echo '57f5f728d1d2e5fe74c38e9e900d3ce707316b206360cfc3a798eb997d183b1f  /tmp/osv-scanner' | sha256sum --check
+          chmod +x /tmp/osv-scanner
+      - name: Scan Flutter dependency lockfile
+        run: /tmp/osv-scanner scan source --lockfile=mobile/pubspec.lock
+      - name: Scan vendored Chart.js version
+        if: always()
+        run: |
+          python - <<'PY'
+          import json, re, pathlib
+          source = pathlib.Path("static/js/chart.umd.js").read_text()
+          version = re.search(r"Chart\.js v([0-9]+\.[0-9]+\.[0-9]+)", source).group(1)
+          sbom = {"bomFormat": "CycloneDX", "specVersion": "1.5", "version": 1,
+                  "components": [{"type": "library", "name": "chart.js", "version": version,
+                                  "purl": f"pkg:npm/chart.js@{version}"}]}
+          pathlib.Path("/tmp/chart.cdx.json").write_text(json.dumps(sbom))
+          PY
+          /tmp/osv-scanner scan source --lockfile=/tmp/chart.cdx.json
+
+  secret-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Download verified Gitleaks release
+        run: |
+          curl --fail --silent --show-error --location https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz -o /tmp/gitleaks.tar.gz
+          echo '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  /tmp/gitleaks.tar.gz' | sha256sum --check
+          tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
+      - name: Scan tracked current source, not historical commits
+        run: |
+          mkdir -p /tmp/scan-source
+          git archive HEAD | tar -x -C /tmp/scan-source
+          /tmp/gitleaks dir --redact=100 --no-banner /tmp/scan-source

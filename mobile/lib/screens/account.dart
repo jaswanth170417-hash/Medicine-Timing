@@ -69,7 +69,21 @@ class Welcome extends StatelessWidget {
                           : MedPalette.deepTeal,
                     )
                   : null,
-              onPressed: () => edit(
+              onPressed: register && s.api.options['signup_browser_required'] != false
+                  ? () async {
+                      final opened = await launchUrl(
+                        Uri.parse('$site/register/'),
+                        mode: LaunchMode.externalApplication,
+                      );
+                      if (c.mounted) {
+                        ScaffoldMessenger.of(c).showSnackBar(SnackBar(
+                          content: Text(opened
+                              ? 'Create your account in the browser, then return here to sign in.'
+                              : 'Open the website registration page in your browser.'),
+                        ));
+                      }
+                    }
+                  : () => edit(
                 c,
                 register ? 'Create account' : 'Sign in',
                 {

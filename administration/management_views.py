@@ -1,4 +1,5 @@
 import csv
+import unicodedata
 from io import BytesIO
 
 from django.conf import settings
@@ -55,6 +56,7 @@ from appointments.models import Appointment
 from core.email_backend import brevo_enabled, reset_sender_is_test_only
 from core.forms import store_photo
 from core.storage import serve
+from core.security import over_limit
 from medicines.models import Medicine, Schedule
 from notifications.models import ChannelPreference, Notification
 from reminders.models import Reminder
@@ -851,6 +853,14 @@ def email_management(request):
     if request.method == "POST":
         require_permission(request, "administration.change_emailtemplate")
         if test_form.is_valid():
+            recipient = unicodedata.normalize("NFKC", test_form.cleaned_data["recipient"]).casefold()
+            # Shared cache: failed deliveries count, too. Never log raw cache identities.
+            if (over_limit("admin-test-email-actor", request.user.pk, 5, 600)
+                    or over_limit("admin-test-email-recipient", recipient, 3, 600)
+                    or over_limit("admin-test-email-global", "all", 50, 3600)):
+                response = HttpResponse("Test email limit reached. Try again later.", status=429)
+                response["Retry-After"] = "3600"
+                return response
             ok = send_logged_email(
                 test_form.cleaned_data["recipient"],
                 test_form.cleaned_data["subject"],

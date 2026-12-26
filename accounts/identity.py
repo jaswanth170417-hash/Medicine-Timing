@@ -24,6 +24,7 @@ from accounts.models import User, VerifiedContact
 
 def options(request):
     return {"google_id":settings.GOOGLE_CLIENT_ID,
+            "signup_browser_required": settings.SIGNUP_BOT_PROTECTION,
             "sms_enabled":all((settings.TWILIO_VERIFY_SID,settings.TWILIO_ACCOUNT_SID,settings.TWILIO_AUTH_TOKEN))}
 
 

@@ -20,6 +20,7 @@ from accounts.models import Preferences, Profile, User
 import unicodedata
 
 from core.security import login_limited, login_succeeded
+from accounts.signup import verify_signup
 from core.forms import store_photo
 from core.storage import remove, serve
 from notifications.models import ChannelPreference
@@ -147,17 +148,34 @@ def register(request):
         return sign_in_destination(request.user, "")
     form = Registration(request.POST if request.method == "POST" else None)
     if request.method == "POST" and form.is_valid():
-        try:
-            with transaction.atomic():
-                user = create_account(form)
-        except IntegrityError:
-            form.add_error("email", "This email already has an account.")
+        if not verify_signup(request, request.POST.get("cf-turnstile-response")):
+            form.add_error(None, "Complete the security check and try again.")
         else:
-            login(request, user, backend="accounts.backends.CareBackend")
-            request.session.set_expiry(0)
-            return sign_in_destination(user, "")
-    title = "Create account"
-    return render(request, "components/form.html", {"form": form, "title": title, "registration": True})
+            return _register_valid(request, form)
+    return _registration_page(request, form)
+
+
+def _register_valid(request, form):
+    try:
+        with transaction.atomic():
+            user = create_account(form)
+    except IntegrityError:
+        form.add_error("email", "This email already has an account.")
+    else:
+        login(request, user, backend="accounts.backends.CareBackend")
+        request.session.set_expiry(0)
+        return sign_in_destination(user, "")
+    return _registration_page(request, form)
+
+
+def _registration_page(request, form):
+    from django.conf import settings
+    return render(request, "components/form.html", {
+        "form": form, "title": "Create account", "registration": True,
+        "signup_protected": settings.SIGNUP_BOT_PROTECTION,
+        "turnstile_site_key": settings.TURNSTILE_SITE_KEY,
+    })
+
 
 @login_required
 def profile(request):
