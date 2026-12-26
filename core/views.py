@@ -36,11 +36,15 @@ def android_download(request):
     )
 
 
+ANDROID_PREVIEW_URL = (
+    "https://github.com/jaswanth170417-hash/Medicine-Timing/releases/download/"
+    "v1.2.0/Medicine-Timing-1.2.0.apk"
+)
+
+
 @require_safe
 def android_preview(request):
-    apk = settings.BASE_DIR / "downloads" / "Medicine-Timing-1.1.2.apk"
-    return FileResponse(apk.open("rb"), as_attachment=True, filename=apk.name,
-                        content_type="application/vnd.android.package-archive")
+    return redirect(ANDROID_PREVIEW_URL)
 
 
 def home(request, page=None):
