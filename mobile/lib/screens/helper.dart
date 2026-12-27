@@ -308,10 +308,10 @@ class _AiHelperState extends State<AiHelper> {
                       ListTile(title: Text(source.$1), trailing: const Icon(Icons.open_in_new),
                         onTap: () async {
                           try {
-                            if (await launchUrl(Uri.parse(source.$2), mode: LaunchMode.inAppBrowserView)) return;
+                            if (await launchUrl(Uri.parse(source.$2), mode: LaunchMode.inAppBrowserView)) { return; }
                           } catch (_) {}
-                          if (ctx.mounted) ScaffoldMessenger.of(ctx).showSnackBar(
-                            const SnackBar(content: Text('Unable to open source. Try again.')));
+                          if (ctx.mounted) { ScaffoldMessenger.of(ctx).showSnackBar(
+                            const SnackBar(content: Text('Unable to open source. Try again.'))); }
                         }),
                   ])),
                 ),
