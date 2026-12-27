@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -332,6 +333,12 @@ class Account extends StatelessWidget {
               title: Text(s.backgroundReady ? 'Background refresh requested' : 'Open the app to refresh'),
               subtitle: const Text('Battery restrictions, offline mode and force stop can delay updates.'),
             ),
+            item(Icons.music_note_rounded, te ? 'అలారం శబ్దం' : 'Custom alarm sound', () async {
+              await s.run(() async {
+                await s.alerts.init();
+                await const MethodChannel('medicine/alarm_settings').invokeMethod<void>('open');
+              });
+            }),
             item(Icons.volume_up_rounded, 'Test alarm sound now', () async {
               final ok = await s.run(s.alerts.testSoundNow);
               if (!ok || !c.mounted) return;
