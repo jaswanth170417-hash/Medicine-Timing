@@ -3,6 +3,7 @@ from django.apps import apps
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.db import connection
+from core.storage_security import storage_origin
 
 
 def managed_tables():
@@ -71,8 +72,15 @@ def configuration_findings():
         "require", "verify-ca", "verify-full"
     }:
         findings.append("Database TLS mode is not configured.")
-    if settings.SUPABASE_URL and not settings.SUPABASE_URL.startswith("https://"):
-        findings.append("Storage URL must use HTTPS.")
+    if not settings.ADMIN_MFA_REQUIRED:
+        findings.append("Production administrator verification must be mandatory.")
+    if settings.SUPABASE_URL:
+        try:
+            storage_origin(settings.SUPABASE_URL, settings.SUPABASE_STORAGE_TRUSTED_HOST)
+        except ValueError:
+            findings.append("Private storage requires a trusted HTTPS origin.")
+        if not settings.SUPABASE_STORAGE_KEY:
+            findings.append("Private storage credential is missing.")
     if settings.SMTP_HOST and settings.SMTP_SECURITY == "none" and not settings.RESEND_API_KEY:
         findings.append("SMTP transport is configured without TLS.")
     return findings

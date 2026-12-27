@@ -123,6 +123,8 @@ urlpatterns = [
     path("admin-dashboard/tickets/<uuid:pk>/",administration.ticket_status,name="admin-ticket-status"),
     path("admin-dashboard/announcements/add/",administration.announcement_create,name="admin-announcement-create"),
     path("admin-dashboard/announcements/<uuid:pk>/publish/",administration.announcement_publish,name="admin-announcement-publish"),
+    # Django admin's password-only view must never be an independent login path.
+    path("django-admin/login/",accounts.sign_in,{"portal": "admin"},name="django-admin-login"),
     path("django-admin/operations/",admin.site.admin_view(administration.operations),name="admin-operations"),
     path("django-admin/",admin.site.urls),
 ]

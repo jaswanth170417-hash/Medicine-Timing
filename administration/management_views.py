@@ -689,7 +689,8 @@ def website_settings_view(request):
     return render(
         request,
         "administration/settings.html",
-        {"form": form, "settings_obj": settings_obj, "can_edit": can_edit},
+        {"form": form, "settings_obj": settings_obj, "can_edit": can_edit,
+         "admin_mfa_required": settings.ADMIN_MFA_REQUIRED or settings_obj.require_admin_2fa},
         status=status_code,
     )
 

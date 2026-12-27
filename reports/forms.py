@@ -30,7 +30,7 @@ class ReportUploadForm(forms.Form):
             file.safe_type = "application/pdf"
         elif suffix in {".jpg", ".jpeg", ".png"}:
             try:
-                image = Image.open(BytesIO(data))
+                image = Image.open(BytesIO(data), formats=("JPEG", "PNG"))
                 if image.width * image.height > 25000000:
                     raise ValueError()
                 image.verify()

@@ -1,8 +1,7 @@
-import json
-
 from django.templatetags.static import static
 from django.urls import reverse
-from django.utils.safestring import mark_safe
+from django.utils.html import format_html, json_script
+from django.utils.safestring import SafeString
 
 from administration.content import site_settings
 
@@ -34,9 +33,16 @@ PUBLIC_PAGES = ("home", "features", "about", "how-it-works", "faq", "contact", "
 INDEXABLE_PAGES = ("home", "features", "about", "how-it-works", "faq", "contact", "privacy", "terms")
 
 
-def _safe_json_ld(payload):
-    raw = json.dumps(payload, ensure_ascii=False)
-    return mark_safe(raw.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026"))
+def _safe_json_ld(payload, nonce):
+    # Django's json_script escapes HTML-significant characters in JSON data.
+    # Reuse its trusted output, changing only the fixed opening tag for JSON-LD.
+    script = json_script(payload)
+    opening = '<script type="application/json">'
+    if not script.startswith(opening):
+        raise ValueError("Unexpected JSON script format")
+    # The remainder is solely framework-escaped JSON and its closing script tag.
+    return format_html('<script type="application/ld+json" nonce="{}">{}',
+                       nonce, SafeString(script[len(opening):]))  # nosec B703
 
 
 def page_metadata(request):
@@ -82,7 +88,7 @@ def page_metadata(request):
                 },
             ]
             if route == "home":
-                metadata["json_ld"] = _safe_json_ld(graph)
+                metadata["json_ld"] = _safe_json_ld(graph, getattr(request, "csp_nonce", ""))
             else:
                 metadata["json_ld"] = _safe_json_ld(
                     {
@@ -92,6 +98,6 @@ def page_metadata(request):
                         "url": canonical,
                         "description": description,
                         "isPartOf": {"@type": "WebSite", "name": brand, "url": home_url},
-                    }
+                    }, getattr(request, "csp_nonce", "")
                 )
     return {"metadata": metadata}

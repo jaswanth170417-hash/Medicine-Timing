@@ -20,6 +20,8 @@ REPORT_ENCRYPTION_KEY = os.getenv("REPORT_ENCRYPTION_KEY") or (SECRET_KEY if DEB
 # Optional read-only fallback for reports encrypted with the previous effective key.
 REPORT_LEGACY_ENCRYPTION_KEY = os.getenv("REPORT_LEGACY_ENCRYPTION_KEY", "")
 SIGNUP_BOT_PROTECTION = not DEBUG or os.getenv("SIGNUP_BOT_PROTECTION") == "1"
+# Mandatory in production. Development may exercise the same flow via the site setting.
+ADMIN_MFA_REQUIRED = not DEBUG
 TURNSTILE_SITE_KEY = os.getenv("TURNSTILE_SITE_KEY", "").strip()
 TURNSTILE_SECRET_KEY = os.getenv("TURNSTILE_SECRET_KEY", "").strip()
 TRUST_PROXY_IP = os.getenv("TRUST_PROXY_IP") == "1"
@@ -128,6 +130,15 @@ if RESEND_API_KEY:
 MISSED_AFTER_MINUTES = int(os.getenv("MISSED_AFTER_MINUTES", "120"))
 SUPABASE_URL = os.getenv("SUPABASE_URL", "").rstrip("/")
 SUPABASE_STORAGE_KEY = os.getenv("SUPABASE_STORAGE_KEY", "")
+SUPABASE_STORAGE_TRUSTED_HOST = os.getenv("SUPABASE_STORAGE_TRUSTED_HOST", "").strip()
+if SUPABASE_URL:
+    from core.storage_security import storage_origin
+    try:
+        SUPABASE_URL = storage_origin(SUPABASE_URL, SUPABASE_STORAGE_TRUSTED_HOST)
+    except ValueError as exc:
+        raise ImproperlyConfigured(str(exc)) from None
+    if not SUPABASE_STORAGE_KEY:
+        raise ImproperlyConfigured("Private storage credential is missing.")
 VAPID_PUBLIC_KEY = os.getenv("VAPID_PUBLIC_KEY", "")
 VAPID_PRIVATE_KEY = os.getenv("VAPID_PRIVATE_KEY", "")
 VAPID_SUBJECT = os.getenv("VAPID_SUBJECT", "")

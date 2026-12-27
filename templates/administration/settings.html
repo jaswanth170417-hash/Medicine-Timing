@@ -29,7 +29,7 @@
       <dt>Google Analytics ID</dt><dd>{{ settings_obj.analytics_id|default:"Not configured" }}</dd>
       <dt>Search Console tag</dt><dd>{{ settings_obj.google_site_verification|yesno:"Configured,Not set" }}</dd>
       <dt>Admin idle timeout</dt><dd>{{ settings_obj.admin_idle_timeout_minutes|default:30 }} minutes</dd>
-      <dt>Admin 2FA (email OTP)</dt><dd>{{ settings_obj.require_admin_2fa|yesno:"Required,Optional (off)" }}</dd>
+      <dt>Admin 2FA (email OTP)</dt><dd>{{ admin_mfa_required|yesno:"Required,Optional (off)" }}</dd>
       <dt>Logo preview</dt><dd>{% if settings_obj.logo_url %}<img class="photo" src="{{ settings_obj.logo_url }}" alt="Website logo preview">{% else %}<span class="muted">Using default Medicine-Timing mark</span>{% endif %}</dd>
       <dt>Favicon preview</dt><dd>{% if settings_obj.favicon_url %}<img class="photo" src="{{ settings_obj.favicon_url }}" alt="Favicon preview">{% else %}<span class="muted">Using default Medicine-Timing favicon</span>{% endif %}</dd>
       <dt>Maintenance status</dt><dd><span class="badge {% if settings_obj.maintenance %}missed{% else %}taken{% endif %}">{{ settings_obj.maintenance|yesno:"Maintenance Active,Live" }}</span></dd>
