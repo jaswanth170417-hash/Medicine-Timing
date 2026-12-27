@@ -343,13 +343,13 @@ class _ShellState extends State<Shell> {
                 ),
               Expanded(
                 child: AbsorbPointer(
-                  absorbing: s.busy,
+                  absorbing: false,
                   child: RefreshIndicator(
                     onRefresh: refresh,
                     child: ListView(
                       key: ValueKey('$page-$showHistory'),
                       physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(18, 8, 18, 110),
+                      padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
                       children: [
                         Center(
                           child: ConstrainedBox(
@@ -369,7 +369,8 @@ class _ShellState extends State<Shell> {
     }
 
     return Scaffold(
-      extendBody: true,
+      extendBody: false,
+      resizeToAvoidBottomInset: true,
       backgroundColor: MedPalette.pageBg(c),
       body: body,
       bottomNavigationBar: FloatingPillNav(
