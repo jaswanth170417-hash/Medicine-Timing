@@ -73,6 +73,11 @@ Health checks do not send test notifications to patients.
   pg_dump restoration into a disposable database, Django readiness, dependency,
   static and redacted current-tree/history secret scans. Android analysis,
   navigation/pagination tests and unsigned APK build run for relevant PRs.
+  The existing one-time preview publication workflow is now manual/main-only,
+  requires explicit confirmation and backend tests/scans, and cannot commit a
+  website change directly to main. It was not executed; its published link is
+  retained. A future production APK requires a stable signing key and a new
+  separately approved release; the existing preview tag is not reused.
 - After approval, make these GitHub checks required on main; disable automatic
   deploys that bypass required checks or configure Render to deploy only after CI
   passes. This is an external repository/hosting setting and has NOT been changed.
