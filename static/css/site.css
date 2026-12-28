@@ -354,10 +354,11 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{font-size: max(16px
   .download-panel#android { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* Medicine-Timing black and gold theme */
-:root{--bg:#faf6ee;--surface:#fffdf7;--ink:#201a12;--muted:#65573f;--line:#e5d6b8;--accent:#77551a;--soft:#f6e9ca;--mint:#efca76;--deep:#17140f}
-[data-theme=dark]{--bg:#10100f;--surface:#191817;--ink:#fff7e9;--muted:#d7c8aa;--line:#57482e;--accent:#efca76;--soft:#332814;--deep:#100e0a}
-body :is(.sidebar,.hero){background:#17140f;color:#fff7e9}
-body .hero :is(h1,h2,p){color:#fff7e9}
-body .hero strong{color:#efca76}
-body :is(a.button,button.button){background:#efca76;color:#221909;border-color:#d6ac54}
+/* Keep gold as an accent and use theme text colors on each surface. */
+:root{--bg:#f7f9f8;--surface:#fff;--ink:#162a28;--muted:#465b56;--line:#d4ded9;--accent:#13584c;--soft:#e7f2ed;--mint:#e9c879}
+[data-theme=dark]{--bg:#101b19;--surface:#182825;--ink:#f4faf7;--muted:#c0d1c9;--line:#40564f;--accent:#a9e3cd;--soft:#243d36;--mint:#e9c879}
+.landing .home-hero :is(h1,h2){color:var(--ink)}
+.landing .home-hero .intro{color:var(--muted)}
+.landing .home-hero h1 em{color:var(--accent)}
+.download-panel .button{background:#e9c879;color:#211909;border-color:#e9c879}
+.download-panel .button:hover{background:#f4d992;color:#211909}
