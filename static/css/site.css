@@ -158,11 +158,11 @@ form[aria-busy=true] [data-submit-status]{animation:loading 1.4s linear infinite
 }
 @media print{.dock,.add-float,[data-preview]{display:none}}
 
-.page-skeleton{display:none}
-.changing-page .page-skeleton{display:grid;position:fixed;inset:80px 0 0;z-index:10;gap:1rem;align-content:start;padding:5vw;background:var(--bg);pointer-events:none}
-.page-skeleton i{display:block;border-radius:22px;height:120px;background:linear-gradient(110deg,var(--soft),var(--surface),var(--soft));background-size:200% 100%}
-.page-skeleton i:first-child{height:36px;width:45%}
-@media(prefers-reduced-motion:no-preference){.page-skeleton i{animation:loading 1.4s linear infinite}}
+
+
+
+
+@media(prefers-reduced-motion:no-preference){}
 .workspace form.actions{align-items:end;gap:1rem;margin-block:1rem}
 .workspace form.actions>label:has(input,select){flex:1 1 10rem;min-width:0}
 .workspace .medicine-tile{display:flex;flex-direction:column;gap:.65rem}

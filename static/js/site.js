@@ -305,27 +305,6 @@ document.querySelectorAll('.messages p').forEach(message => {
   message.append(close);
 });
 
-// Show a placeholder only for slow, same-window navigation.
-let skeletonTimer;
-function endNavigation() {
-  clearTimeout(skeletonTimer);
-  document.body.classList.remove('changing-page');
-}
-window.addEventListener('pageshow', endNavigation);
-document.addEventListener('click', event => {
-  const link = event.target.closest('a[href]');
-  if (!link || event.defaultPrevented || event.button || event.ctrlKey || event.metaKey ||
-      event.shiftKey || event.altKey || link.target || link.hasAttribute('download') ||
-      link.origin !== location.origin || link.pathname === location.pathname ||
-      !link.matches('[data-nav],.dock a,.week-strip a')) return;
-  endNavigation();
-  skeletonTimer = setTimeout(() => {
-    document.body.classList.add('changing-page');
-    skeletonTimer = setTimeout(endNavigation, 4000);
-  }, 320);
-});
-
-
 // Calling codes from phonenumberslite. Keep the region as the option value
 // because several countries share the same international prefix.
 for (const phone of document.querySelectorAll('input[name="mobile"]')) {
