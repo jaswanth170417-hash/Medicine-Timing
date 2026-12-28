@@ -57,13 +57,13 @@ class _AiHelperState extends State<AiHelper> {
       _thinking = true;
       _input.clear();
     });
-    await Future<void>.delayed(const Duration(milliseconds: 220));
+    await Future<void>.delayed(Duration.zero);
     if (!mounted) return;
     String reply;
     try {
       reply = _buildRealReply(s, query, category: category);
     } catch (_) {
-      reply = 'Unable to read the saved schedule. Refresh and try again.';
+      reply = s.telugu ? 'షెడ్యూల్ చదవలేకపోయాము. మళ్లీ ప్రయత్నించండి.' : 'Unable to read the saved schedule. Refresh and try again.';
     }
     setState(() {
       _messages.add(_HelperMessage(fromUser: false, text: reply));
@@ -123,7 +123,7 @@ class _AiHelperState extends State<AiHelper> {
       }
       final lines = matches.map((m) {
         final times = (m['schedules'] as List? ?? [])
-            .map((t) => t['time'].toString().substring(0, 5))
+            .map((t) => (t['time'] ?? '').toString().split(':').take(2).join(':'))
             .join(', ');
         return '• ${m['name']} (${m['dosage']}) — ${food(m)}${times.isNotEmpty ? ' · $times' : ''} · ${m['remaining']} left';
       }).join('\n');
@@ -135,7 +135,7 @@ class _AiHelperState extends State<AiHelper> {
       final name = (m['name'] ?? '').toString();
       if (name.length >= 3 && q.contains(name.toLowerCase())) {
         final times = (m['schedules'] as List? ?? [])
-            .map((t) => t['time'].toString().substring(0, 5))
+            .map((t) => (t['time'] ?? '').toString().split(':').take(2).join(':'))
             .join(', ');
         final next = nextDose(s, m);
         return '$name\n'
@@ -329,7 +329,7 @@ class _AiHelperState extends State<AiHelper> {
                   ),
                   Expanded(
                     child: Text(
-                      te ? 'మందుల సహాయకుడు' : 'AI helper',
+                      te ? 'మందుల సహాయకుడు' : 'Schedule helper',
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         color: Colors.white,
