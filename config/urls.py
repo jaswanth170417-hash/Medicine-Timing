@@ -8,6 +8,7 @@ from accounts.forms import AccountPasswordResetForm
 from appointments import views as appointments
 from calendar_module.views import index as calendar
 from core import views as core
+from core import health
 from core.email_backend import reset_sender_is_test_only
 from administration import views as administration
 from administration import management_views, reports as admin_reports
@@ -29,6 +30,8 @@ def auth_form(view,title,success,**kwargs):
                         success_url=reverse_lazy(success),**kwargs)
 
 urlpatterns = [
+    path("health/ready/", health.ready, name="health-ready"),
+    path("health/reminders/", health.reminders_ready, name="health-reminders"),
     path("i18n/", include("django.conf.urls.i18n")),
     path("favicon.ico", RedirectView.as_view(url=lazy(static, str)("images/medicine-timing.ico"))),
     path("api/v1/", include("core.api")),
@@ -123,6 +126,8 @@ urlpatterns = [
     path("admin-dashboard/tickets/<uuid:pk>/",administration.ticket_status,name="admin-ticket-status"),
     path("admin-dashboard/announcements/add/",administration.announcement_create,name="admin-announcement-create"),
     path("admin-dashboard/announcements/<uuid:pk>/publish/",administration.announcement_publish,name="admin-announcement-publish"),
+    # Django admin's password-only view must never be an independent login path.
+    path("django-admin/login/",accounts.sign_in,{"portal": "admin"},name="django-admin-login"),
     path("django-admin/operations/",admin.site.admin_view(administration.operations),name="admin-operations"),
     path("django-admin/",admin.site.urls),
 ]

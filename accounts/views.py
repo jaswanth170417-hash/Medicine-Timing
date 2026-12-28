@@ -1,4 +1,4 @@
-import hashlib
+import re
 import json
 import secrets
 from urllib.parse import urlsplit
@@ -12,6 +12,9 @@ from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.crypto import constant_time_compare
+from django.core.validators import validate_email
+from django.core.exceptions import ValidationError
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_http_methods, require_POST
 
@@ -19,7 +22,10 @@ from accounts.forms import ProfileForm, Registration
 from accounts.models import Preferences, Profile, User
 import unicodedata
 
-from core.security import login_limited, login_succeeded
+from core.security import login_limited, login_succeeded, over_limit
+from accounts.admin_security import (admin_mfa_required, otp_digest, VERIFIED_SESSION,
+                                     PENDING_SESSION, CHALLENGE_TTL)
+from accounts.signup import verify_signup
 from core.forms import store_photo
 from core.storage import remove, serve
 from notifications.models import ChannelPreference
@@ -29,7 +35,7 @@ from notifications.models import ChannelPreference
 @require_http_methods(["GET", "POST", "HEAD"])
 def sign_in(request, *, portal=User.Role.MEMBER):
     destination = request.POST.get("next", "") if request.method == "POST" else request.GET.get("next", "")
-    login_paths = {reverse(name) for name in ("login", "admin-login")}
+    login_paths = {reverse(name) for name in ("login", "admin-login", "django-admin-login", "admin-verify-2fa")}
     if (not url_has_allowed_host_and_scheme(destination, {request.get_host()}, require_https=request.is_secure())
             or urlsplit(destination).path in login_paths):
         destination = ""
@@ -41,7 +47,7 @@ def sign_in(request, *, portal=User.Role.MEMBER):
 
     identifier = ""
     if request.method == "POST":
-        identifier = unicodedata.normalize("NFKC", request.POST.get("email", "")).strip().lower()
+        identifier = unicodedata.normalize("NFKC", request.POST.get("email", request.POST.get("username", ""))).strip().lower()
         if login_limited(request, identifier):
             response = render(request, "public/error.html", {
                 "code": 429, "title": "Too many login attempts. Try again shortly."
@@ -54,30 +60,41 @@ def sign_in(request, *, portal=User.Role.MEMBER):
             return redirect("admin-login")
         allowed = user and (user.is_staff if portal == "admin" else not user.is_staff)
         if allowed:
-            login_succeeded(identifier)
             if portal == "admin":
-                from administration.models import AuditLog, SiteSettings
+                from administration.content import site_settings
+                from administration.models import AuditLog
 
-                site_cfg = SiteSettings.objects.filter(pk=1).first()
-                if site_cfg and site_cfg.require_admin_2fa and user.email:
+                if admin_mfa_required(site_settings(request)):
+                    # Account-level issuance limits remain in force even after a valid password.
+                    if over_limit("admin-otp-send", user.pk, 3, 600):
+                        response = render(request, "public/error.html", {
+                            "code": 429, "title": "Too many verification requests. Try again later."
+                        }, status=429)
+                        response["Retry-After"] = "600"
+                        return response
+                    try:
+                        validate_email(user.email)
+                    except ValidationError:
+                        messages.error(request, "Administrator verification is unavailable. Contact the service owner.")
+                        return render(request, "accounts/login.html",
+                                      {"next": destination, "portal": portal, "identifier": identifier}, status=403)
                     from administration.services import send_logged_email
 
+                    previous = request.session.pop(PENDING_SESSION, None)
+                    if previous:
+                        cache.delete(f"admin2fa:{previous}")
+                    request.session.cycle_key()
                     code = f"{secrets.randbelow(1_000_000):06d}"
                     token = secrets.token_urlsafe(24)
-                    code_hash = hashlib.sha256(code.encode()).hexdigest()
-                    cache.set(
-                        f"admin2fa:{token}",
-                        {
-                            "user_id": str(user.pk),
-                            "backend": getattr(user, "backend", "accounts.backends.CareBackend"),
-                            "destination": destination,
-                            "code_hash": code_hash,
-                            "attempts": 0,
-                        },
-                        timeout=300,
-                    )
-                    request.session["_pending_admin_2fa"] = token
-                    send_logged_email(
+                    payload = {
+                        "user_id": str(user.pk), "backend": user.backend,
+                        "identifier": identifier, "destination": destination,
+                        "code_hash": otp_digest(token, code),
+                        "auth_hash": user.get_session_auth_hash(),
+                        "email": user.email,
+                    }
+                    cache.set(f"admin2fa:{token}", payload, timeout=CHALLENGE_TTL)
+                    sent = send_logged_email(
                         user.email,
                         "Medicine-Timing administrator verification code",
                         f"Your 6-digit administrator sign-in verification code is: {code}\n\nThis code expires in 5 minutes.",
@@ -85,11 +102,19 @@ def sign_in(request, *, portal=User.Role.MEMBER):
                         sent_by=user,
                         fail_silently=True,
                     )
+                    if not sent:
+                        cache.delete(f"admin2fa:{token}")
+                        messages.error(request, "Verification email could not be sent. Try again later.")
+                        return render(request, "accounts/login.html",
+                                      {"next": destination, "portal": portal, "identifier": identifier}, status=503)
+                    request.session[PENDING_SESSION] = token
                     return redirect("admin-verify-2fa")
                 login(request, user)
+                request.session.pop(VERIFIED_SESSION, None)
                 AuditLog.objects.create(actor=user, action="Signed in to Medicine-Timing administration")
             else:
                 login(request, user)
+            login_succeeded(identifier)
             remember = portal == User.Role.MEMBER and request.POST.get("remember")
             request.session.set_expiry(60 * 60 * 24 * 30 if remember else 0)
             return sign_in_destination(user, destination)
@@ -112,32 +137,42 @@ def sign_in_destination(user, destination):
 
 @require_http_methods(["GET", "POST"])
 def admin_verify_2fa(request):
-    token = request.session.get("_pending_admin_2fa")
-    payload = cache.get(f"admin2fa:{token}") if token else None
+    if request.user.is_authenticated:
+        return sign_in_destination(request.user, "")
+    token = request.session.get(PENDING_SESSION)
+    key = f"admin2fa:{token}"
+    payload = cache.get(key) if token else None
     if not payload:
+        request.session.pop(PENDING_SESSION, None)
         messages.error(request, "Verification session expired. Sign in again.")
         return redirect("admin-login")
     if request.method == "POST":
-        code = request.POST.get("code", "").strip()
-        payload["attempts"] = payload.get("attempts", 0) + 1
-        if payload["attempts"] > 5:
-            cache.delete(f"admin2fa:{token}")
-            request.session.pop("_pending_admin_2fa", None)
+        # Atomic shared-cache counter: concurrent guesses cannot reset attempts.
+        if over_limit("admin-otp-attempts", token, 5, CHALLENGE_TTL):
+            cache.delete(key)
+            request.session.pop(PENDING_SESSION, None)
             messages.error(request, "Too many verification attempts. Sign in again.")
             return redirect("admin-login")
-        if hashlib.sha256(code.encode()).hexdigest() == payload["code_hash"]:
-            cache.delete(f"admin2fa:{token}")
-            request.session.pop("_pending_admin_2fa", None)
+        code = request.POST.get("code", "").strip()
+        if re.fullmatch(r"[0-9]{6}", code) and constant_time_compare(otp_digest(token, code), payload["code_hash"]):
+            # A single worker can consume a successful challenge.
+            if not cache.add(f"admin2fa-used:{token}", True, timeout=CHALLENGE_TTL):
+                return redirect("admin-login")
+            cache.delete(key)
+            request.session.pop(PENDING_SESSION, None)
             user = User.objects.filter(pk=payload["user_id"], is_active=True, is_staff=True).first()
-            if not user:
+            if (not user or user.email != payload["email"] or
+                    not constant_time_compare(user.get_session_auth_hash(), payload["auth_hash"])):
                 return redirect("admin-login")
             login(request, user, backend=payload["backend"])
+            request.session[VERIFIED_SESSION] = str(user.pk)
             request.session.set_expiry(0)
+            login_succeeded(payload["identifier"])
             from administration.models import AuditLog
 
             AuditLog.objects.create(actor=user, action="Signed in to Medicine-Timing administration (2FA verified)")
             return sign_in_destination(user, payload.get("destination", ""))
-        cache.set(f"admin2fa:{token}", payload, timeout=300)
+        # Do not write the challenge back or extend its original expiry.
         messages.error(request, "Invalid verification code.")
     return render(request, "accounts/admin_2fa.html")
 
@@ -147,17 +182,34 @@ def register(request):
         return sign_in_destination(request.user, "")
     form = Registration(request.POST if request.method == "POST" else None)
     if request.method == "POST" and form.is_valid():
-        try:
-            with transaction.atomic():
-                user = create_account(form)
-        except IntegrityError:
-            form.add_error("email", "This email already has an account.")
+        if not verify_signup(request, request.POST.get("cf-turnstile-response")):
+            form.add_error(None, "Complete the security check and try again.")
         else:
-            login(request, user, backend="accounts.backends.CareBackend")
-            request.session.set_expiry(0)
-            return sign_in_destination(user, "")
-    title = "Create account"
-    return render(request, "components/form.html", {"form": form, "title": title, "registration": True})
+            return _register_valid(request, form)
+    return _registration_page(request, form)
+
+
+def _register_valid(request, form):
+    try:
+        with transaction.atomic():
+            user = create_account(form)
+    except IntegrityError:
+        form.add_error("email", "This email already has an account.")
+    else:
+        login(request, user, backend="accounts.backends.CareBackend")
+        request.session.set_expiry(0)
+        return sign_in_destination(user, "")
+    return _registration_page(request, form)
+
+
+def _registration_page(request, form):
+    from django.conf import settings
+    return render(request, "components/form.html", {
+        "form": form, "title": "Create account", "registration": True,
+        "signup_protected": settings.SIGNUP_BOT_PROTECTION,
+        "turnstile_site_key": settings.TURNSTILE_SITE_KEY,
+    })
+
 
 @login_required
 def profile(request):

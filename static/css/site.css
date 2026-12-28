@@ -353,3 +353,9 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{font-size: max(16px
 @media (max-width: 540px) {
   .download-panel#android { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Pagination stays reachable on compact screens and under increased text size. */
+.list-pagination{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.75rem;margin:1rem 0}
+.list-pagination a{min-height:44px;display:inline-flex;align-items:center}
+.list-pagination span{font-variant-numeric:tabular-nums}
+@media(max-width:390px){.list-pagination{gap:.5rem}.workspace .record-row{min-width:0;overflow-wrap:anywhere}.workspace .card{min-width:0}}

@@ -9,6 +9,7 @@ import '../widgets/daily_card.dart';
 import '../widgets/design_system.dart';
 import '../widgets/editor.dart';
 import '../widgets/insights.dart';
+import '../widgets/paged_column.dart';
 import 'medicines.dart';
 
 class Timeline extends StatelessWidget {
@@ -485,7 +486,7 @@ class Timeline extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          if (todayDoses.isEmpty)
+          if (todayDoses.isEmpty && !s.busy)
             Container(
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
@@ -504,7 +505,7 @@ class Timeline extends StatelessWidget {
                   Text(
                     te
                         ? 'ఈ రోజుకు మందుల షెడ్యూల్ లేదు.'
-                        : 'No doses scheduled for today.',
+                        : 'No doses scheduled for today. Add a medicine to create a schedule.',
                     style: TextStyle(
                       color: MedPalette.secondaryText(c),
                       fontWeight: FontWeight.w500,
@@ -514,8 +515,10 @@ class Timeline extends StatelessWidget {
               ),
             )
           else
-            for (var i = 0; i < todayDoses.length; i++)
-              DoseScheduleCard(
+            PagedColumn(
+              key: ValueKey(day(s.today)),
+              count: todayDoses.length,
+              itemBuilder: (context, i) => DoseScheduleCard(
                 dose: todayDoses[i],
                 medicine: meds[todayDoses[i].data['medicine_id']] ?? const {},
                 index: i,
@@ -525,6 +528,7 @@ class Timeline extends StatelessWidget {
                 onSkip: () => _skipDose(c, s, todayDoses[i]),
                 onSnooze: () => _snoozeDose(s, todayDoses[i]),
               ),
+            ),
           for (final m in s.meds.where(low))
             Container(
               margin: const EdgeInsets.only(bottom: 10),
@@ -843,7 +847,7 @@ class Timeline extends StatelessWidget {
             ),
           ),
         ),
-        if (rows.isEmpty)
+        if (rows.isEmpty && !s.busy)
           Container(
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
@@ -855,12 +859,14 @@ class Timeline extends StatelessWidget {
               children: [
                 Icon(Icons.event_available_outlined, size: 42),
                 SizedBox(height: 10),
-                Text('No doses scheduled for this period.'),
+                Text('No doses scheduled for this period. Change the date or add a medicine schedule.'),
               ],
             ),
           ),
-        for (var i = 0; i < rows.length; i++)
-          DoseScheduleCard(
+        PagedColumn(
+          key: ValueKey('$past:$alerts:$calendar:${s.period}:${s.selected}:${s.filter}'),
+          count: rows.length,
+          itemBuilder: (context, i) => DoseScheduleCard(
             dose: rows[i],
             medicine: meds[rows[i].data['medicine_id']] ?? const {},
             index: i,
@@ -870,6 +876,7 @@ class Timeline extends StatelessWidget {
             onSkip: () => _skipDose(c, s, rows[i]),
             onSnooze: () => _snoozeDose(s, rows[i]),
           ),
+        ),
         if (!calendar && !alerts) ...[
           const SizedBox(height: 8),
           Trends(past),

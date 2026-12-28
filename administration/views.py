@@ -221,11 +221,11 @@ def dashboard_context(request, section=None):
         from administration.management_views import ticket_query
 
         tickets = ticket_query(request)
-        context["tickets"] = Paginator(tickets, 10).get_page(request.GET.get("ticket_page"))
+        context["tickets"] = Paginator(tickets, 20).get_page(request.GET.get("ticket_page"))
 
     if user.has_perm("administration.view_announcement") and section in (None, "announcements"):
         announcements = Announcement.objects.order_by("published", "-created_at", "pk")
-        context["announcements"] = Paginator(announcements, 10).get_page(request.GET.get("announcement_page"))
+        context["announcements"] = Paginator(announcements, 20).get_page(request.GET.get("announcement_page"))
         context["announcement_form"] = AnnouncementForm()
 
     jobs_list = None
@@ -255,7 +255,7 @@ def dashboard_context(request, section=None):
 
     if user.has_perm("administration.view_auditlog") and section in (None, "audit"):
         audit = audit_query(request)
-        context["audit"] = Paginator(audit, 25).get_page(request.GET.get("audit_page"))
+        context["audit"] = Paginator(audit, 20).get_page(request.GET.get("audit_page"))
         if section == "audit":
             from administration.content import site_settings
 

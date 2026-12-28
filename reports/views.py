@@ -2,9 +2,10 @@ import csv
 from collections import Counter
 from datetime import timedelta
 from io import BytesIO
-from xml.sax.saxutils import escape
+from html import escape
 
 from django import forms
+from django.core.paginator import Paginator
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, render, redirect
@@ -167,7 +168,7 @@ def index(request):
         messages.success(request, "Report uploaded privately to your account.")
         return redirect("reports")
     form = Filters(request.POST if request.method=="POST" else request.GET or None, user=request.user)
-    query = {"upload_form":upload_form,"uploads":UploadedReport.objects.filter(user=request.user).defer("content").order_by("-created_at"),"form":form, "saved":GeneratedReport.objects.filter(user=request.user).defer("content").order_by("-created_at")[:10]}
+    query = {"upload_form":upload_form,"uploads":Paginator(UploadedReport.objects.filter(user=request.user).defer("content").order_by("-created_at","pk"), 20).get_page(request.GET.get("upload_page")),"form":form, "saved":Paginator(GeneratedReport.objects.filter(user=request.user).defer("content").order_by("-created_at","pk"), 20).get_page(request.GET.get("saved_page"))}
     if not form.is_bound or form.is_valid():
         data = form.cleaned_data if form.is_bound else {
             "start":timezone.localdate().replace(day=1),"end":timezone.localdate(),"status":"","module":"combined","medicine":None,"doctor":None}
@@ -185,7 +186,7 @@ def index(request):
             writer.writerow(HEADERS)
             writer.writerows([spreadsheet_cell(str(cell)) for cell in row] for row in rows)
             return response
-        query.update(rows=rows,charts=charts,percent=percent,headers=HEADERS)
+        query.update(rows=Paginator(rows, 20).get_page(request.GET.get("page")),charts=charts,percent=percent,headers=HEADERS)
     return render(request,"reports/index.html",query)
 
 @login_required

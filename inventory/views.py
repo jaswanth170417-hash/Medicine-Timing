@@ -2,6 +2,7 @@ from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
+from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
 
 from inventory.models import Inventory, Refill
@@ -14,8 +15,8 @@ class StockForm(forms.Form):
 
 @login_required
 def listing(request):
-    items = Inventory.objects.filter(medicine__user=request.user).select_related("medicine").order_by("medicine__name")
-    return render(request, "inventory/list.html", {"items":items})
+    items = Inventory.objects.filter(medicine__user=request.user).select_related("medicine").order_by("medicine__name","pk")
+    return render(request, "inventory/list.html", {"items": Paginator(items, 20).get_page(request.GET.get("page"))})
 
 @login_required
 @transaction.atomic

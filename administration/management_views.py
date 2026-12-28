@@ -1,4 +1,6 @@
 import csv
+from html import escape
+import unicodedata
 from io import BytesIO
 
 from django.conf import settings
@@ -55,6 +57,7 @@ from appointments.models import Appointment
 from core.email_backend import brevo_enabled, reset_sender_is_test_only
 from core.forms import store_photo
 from core.storage import serve
+from core.security import over_limit
 from medicines.models import Medicine, Schedule
 from notifications.models import ChannelPreference, Notification
 from reminders.models import Reminder
@@ -438,7 +441,7 @@ def ticket_export(request):
         styles = getSampleStyleSheet()
         table_rows = [[Paragraph(cell, styles["BodyText"]) for cell in headers]]
         for row in rows:
-            table_rows.append([Paragraph(str(cell)[:300], styles["BodyText"]) for cell in row])
+            table_rows.append([Paragraph(escape(str(cell)[:300]), styles["BodyText"]) for cell in row])
         table = Table(table_rows, colWidths=[115, 130, 120, 240, 60, 50], repeatRows=1)
         table.setStyle(
             TableStyle(
@@ -543,7 +546,7 @@ def content_list(request):
         request,
         "administration/content.html",
         {
-            "entries": Paginator(entries, 15).get_page(request.GET.get("page")),
+            "entries": Paginator(entries, 20).get_page(request.GET.get("page")),
             "form": form,
             "kinds": SiteContent.Kind.choices,
             "selected_kind": kind,
@@ -687,7 +690,8 @@ def website_settings_view(request):
     return render(
         request,
         "administration/settings.html",
-        {"form": form, "settings_obj": settings_obj, "can_edit": can_edit},
+        {"form": form, "settings_obj": settings_obj, "can_edit": can_edit,
+         "admin_mfa_required": settings.ADMIN_MFA_REQUIRED or settings_obj.require_admin_2fa},
         status=status_code,
     )
 
@@ -851,6 +855,14 @@ def email_management(request):
     if request.method == "POST":
         require_permission(request, "administration.change_emailtemplate")
         if test_form.is_valid():
+            recipient = unicodedata.normalize("NFKC", test_form.cleaned_data["recipient"]).casefold()
+            # Shared cache: failed deliveries count, too. Never log raw cache identities.
+            if (over_limit("admin-test-email-actor", request.user.pk, 5, 600)
+                    or over_limit("admin-test-email-recipient", recipient, 3, 600)
+                    or over_limit("admin-test-email-global", "all", 50, 3600)):
+                response = HttpResponse("Test email limit reached. Try again later.", status=429)
+                response["Retry-After"] = "3600"
+                return response
             ok = send_logged_email(
                 test_form.cleaned_data["recipient"],
                 test_form.cleaned_data["subject"],
@@ -902,7 +914,7 @@ def email_management(request):
             "test_reset_sender": reset_sender_is_test_only(),
             "counts": counts,
             "templates": EmailTemplate.objects.all(),
-            "logs": Paginator(logs, 15).get_page(request.GET.get("page")),
+            "logs": Paginator(logs, 20).get_page(request.GET.get("page")),
             "test_form": test_form,
             "query": log_q,
             "selected_status": log_status,

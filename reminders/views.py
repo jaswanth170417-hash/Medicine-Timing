@@ -33,7 +33,7 @@ def listing(request):
     status = request.GET.get("status")
     if status in Reminder.Status.values:
         items = items.filter(status=status)
-    return render(request, "reminders/list.html", {"items":Paginator(items.order_by("-scheduled","id"),50).get_page(request.GET.get("page")), "statuses":Reminder.Status.choices, "undo_since":now - timedelta(seconds=60),"now":now})
+    return render(request, "reminders/list.html", {"items":Paginator(items.order_by("-scheduled","id"),20).get_page(request.GET.get("page")), "statuses":Reminder.Status.choices, "undo_since":now - timedelta(seconds=60),"now":now})
 
 @login_required
 def detail(request, pk):

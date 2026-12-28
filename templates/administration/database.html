@@ -4,11 +4,11 @@
 <header class="page-heading split">
   <div>
     <h1>{% include 'components/icon.html' with name='package' only %} Database &amp; backups</h1>
-    <p>Inspect application records, export CSV/Excel/JSON data, create verified backups, and validate restores safely.</p>
+    <p>Inspect application records, export CSV/Excel data and encrypted snapshots, create verified backups, and validate restores safely.</p>
   </div>
   <div class="actions">
     <form method="post" action="{% url 'admin-database-backup' %}">{% csrf_token %}<button class="button">{% include 'components/icon.html' with name='save' only %} Create backup</button></form>
-    <a class="button outline" href="{% url 'admin-database-export' %}">{% include 'components/icon.html' with name='download' only %} Export JSON</a>
+    <a class="button outline" href="{% url 'admin-database-export' %}">{% include 'components/icon.html' with name='download' only %} Export encrypted snapshot</a>
   </div>
 </header>
 
@@ -95,7 +95,7 @@
 
 <section class="card">
   <h2>Restore workflow with safeguards</h2>
-  <p class="muted">Step 1 validates the JSON backup structure and SHA-256 checksum without altering database records. Step 2 requires your Super Admin password and the exact confirmation phrase <code>RESTORE BACKUP</code>. Always test restores in an isolated environment before touching production.</p>
+  <p class="muted">Step 1 authenticates and validates the backup without altering database records. Production web restores are disabled; isolated development restores require your Super Admin password and the exact confirmation phrase <code>RESTORE BACKUP</code>. Always test restores in an isolated environment before touching production.</p>
   {% if preflight %}
   <div class="notice">
     <h3>Preflight check passed: {{ preflight.source }}</h3>
@@ -107,7 +107,7 @@
     {% csrf_token %}
     {% if preflight.backup_id %}<input type="hidden" name="backup_id" value="{{ preflight.backup_id }}">{% endif %}
     <div class="form-field">
-      <label for="id_backup_file">Backup JSON file</label>
+      <label for="id_backup_file">Encrypted backup or legacy JSON file</label>
       <input type="file" name="backup_file" id="id_backup_file" accept=".json,application/json">
     </div>
     <div class="actions">

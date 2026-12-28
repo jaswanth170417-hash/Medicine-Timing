@@ -1,0 +1,14 @@
+[Unit]
+Description=Medicine-Timing encrypted PostgreSQL backup
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=medtime
+WorkingDirectory=/srv/medtime
+EnvironmentFile=/etc/medtime.env
+StateDirectory=medtime-backups
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=true
+ExecStart=/srv/medtime/.venv/bin/python manage.py backup_database --directory /var/lib/medtime-backups

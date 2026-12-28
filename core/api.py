@@ -22,6 +22,7 @@ from rest_framework.throttling import UserRateThrottle
 from rest_framework.views import APIView
 
 from accounts.forms import Registration, ProfileForm
+from accounts.signup import verify_signup
 from accounts.models import User, Preferences, Profile
 from accounts.views import create_account, save_profile
 from core.storage import remove
@@ -61,7 +62,7 @@ def body(request, allowed):
 
 def page(request, rows):
     pager = PageNumberPagination()
-    pager.page_size = 30
+    pager.page_size = 20
     return pager.get_paginated_response(pager.paginate_queryset(rows, request))
 
 
@@ -91,7 +92,7 @@ class Identity(APIView):
         return Response({"csrf":get_token(request), **options(request)})
 
     def post(self, request, action):
-        allowed = {"login": {"email", "password"}, "register": set(Registration.base_fields) | {"password"}}
+        allowed = {"login": {"email", "password"}, "register": set(Registration.base_fields) | {"password", "signup_token"}}
         data = body(request, allowed.get(action, set()))
         if action == "logout":
             logout(request)
@@ -105,11 +106,15 @@ class Identity(APIView):
             if request.user.is_authenticated:
                 raise ValidationError("Sign out first.")
             if action == "register":
+                token = data.pop("signup_token", None)
                 if "password" in data:
                     data["password1"] = data["password2"] = data.pop("password")
+                form = checked(Registration(data))
+                if not verify_signup(request, token):
+                    raise ValidationError("Complete the security check at the website registration page and try again.")
                 try:
                     with transaction.atomic():
-                        user = create_account(checked(Registration(data)))
+                        user = create_account(form)
                 except IntegrityError:
                     raise ValidationError("Account already exists.")
             else:
@@ -155,7 +160,7 @@ class Medications(APIView):
         q = request.GET.get("q", "")[:150]
         rows = items.filter(name__icontains=q).order_by("name", "id")
         pager = PageNumberPagination()
-        pager.page_size = 30
+        pager.page_size = 20
         response = pager.get_paginated_response(MedicationData(pager.paginate_queryset(rows,request),many=True).data)
         return response
 

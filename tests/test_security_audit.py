@@ -183,7 +183,11 @@ class SecurityAuditRegressionTests(TestCase):
         self.assertEqual(sw.status_code, 200)
         self.assertEqual(sw.headers.get("X-Content-Type-Options"), "nosniff")
         self.assertEqual(sw.headers.get("Cache-Control"), "no-cache")
-        sw.close()
+        # Consume streaming responses through Django's test-client wrapper.
+        # Manually closing a response fires request_finished and can close the
+        # active PostgreSQL TestCase transaction connection.
+        if sw.streaming:
+            b"".join(sw.streaming_content)
 
         for route_name in ("login", "register", "admin-login"):
             resp = self.client.get(reverse(route_name))

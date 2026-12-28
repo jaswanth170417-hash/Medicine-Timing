@@ -56,10 +56,13 @@ class BrowserSecurity:
         response = self.get_response(request)
         response["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
         response.setdefault("X-Content-Type-Options", "nosniff")
-        if request.path.startswith(("/api/", "/identity/", "/password/", "/admin/", "/admin-dashboard/", "/django-admin/", "/login/", "/register/")):
+        if request.user.is_authenticated or request.path.startswith(("/api/", "/identity/", "/password/", "/admin/", "/admin-dashboard/", "/django-admin/", "/login/", "/register/")):
             response["Cache-Control"] = "private, no-store"
         if response.get("Content-Type", "").startswith("text/html"):
             google = " https://accounts.google.com" if settings.GOOGLE_CLIENT_ID and request.path == "/login/" else ""
+            turnstile = " https://challenges.cloudflare.com" if (
+                settings.SIGNUP_BOT_PROTECTION and request.path == "/register/"
+            ) else ""
             site_cfg = getattr(request, "_medicine_site_settings", None)
             ga_script = ""
             ga_connect = ""
@@ -69,8 +72,8 @@ class BrowserSecurity:
             response["Content-Security-Policy"] = (
                 "default-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; "
                 "form-action 'self'; img-src 'self' data: https:; "
-                f"script-src 'self' 'nonce-{request.csp_nonce}'{google}{ga_script}; "
-                f"style-src 'self' 'unsafe-inline'{google}; frame-src 'self'{google}; connect-src 'self'{google}{ga_connect}"
+                f"script-src 'self' 'nonce-{request.csp_nonce}'{google}{ga_script}{turnstile}; "
+                f"style-src 'self' 'unsafe-inline'{google}; frame-src 'self'{google}{turnstile}; connect-src 'self'{google}{ga_connect}{turnstile}"
             )
             if google:
                 response["Cross-Origin-Opener-Policy"] = "same-origin-allow-popups"

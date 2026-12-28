@@ -16,13 +16,32 @@ DATABASES = {"default": dj_database_url.parse(
     os.getenv("DATABASE_URL", f"sqlite:///{BASE_DIR / 'development.sqlite3'}") if DEBUG else os.environ["DATABASE_URL"],
     conn_health_checks=True, conn_max_age=60,
 )}
-REPORT_ENCRYPTION_KEY = os.getenv("REPORT_ENCRYPTION_KEY") or SECRET_KEY
+REPORT_ENCRYPTION_KEY = os.getenv("REPORT_ENCRYPTION_KEY") or (SECRET_KEY if DEBUG else "")
+# Optional read-only fallback for reports encrypted with the previous effective key.
+REPORT_LEGACY_ENCRYPTION_KEY = os.getenv("REPORT_LEGACY_ENCRYPTION_KEY", "")
+SIGNUP_BOT_PROTECTION = not DEBUG or os.getenv("SIGNUP_BOT_PROTECTION") == "1"
+# Mandatory in production. Development may exercise the same flow via the site setting.
+ADMIN_MFA_REQUIRED = not DEBUG
+TURNSTILE_SITE_KEY = os.getenv("TURNSTILE_SITE_KEY", "").strip()
+TURNSTILE_SECRET_KEY = os.getenv("TURNSTILE_SECRET_KEY", "").strip()
+# Backup keys are separate from both report encryption and Django signing.
+# Development uses a distinct local-only fixture; no production fallback.
+BACKUP_ENCRYPTION_KEY = os.getenv("BACKUP_ENCRYPTION_KEY") or (
+    "local-only-backup-encryption-fixture-not-for-production" if DEBUG else ""
+)
+BACKUP_DIR = os.getenv("BACKUP_DIR", "")
+BACKUP_ALLOW_WEB_RESTORE = DEBUG
+HEALTH_CHECK_ALERT_EMAIL = os.getenv("HEALTH_CHECK_ALERT_EMAIL", "")
 TRUST_PROXY_IP = os.getenv("TRUST_PROXY_IP") == "1"
 if not DEBUG:
     if len(SECRET_KEY) < 50 or len(set(SECRET_KEY)) < 5 or SECRET_KEY.startswith("django-insecure-"):
         raise ImproperlyConfigured("Configure a strong, unique DJANGO_SECRET_KEY.")
-    if len(REPORT_ENCRYPTION_KEY) < 32:
-        raise ImproperlyConfigured("Use a long random REPORT_ENCRYPTION_KEY.")
+    if (len(REPORT_ENCRYPTION_KEY) < 32 or len(set(REPORT_ENCRYPTION_KEY)) < 5
+            or REPORT_ENCRYPTION_KEY == SECRET_KEY):
+        raise ImproperlyConfigured("Set an independent, long random REPORT_ENCRYPTION_KEY; see the security rollout notes.")
+    if REPORT_LEGACY_ENCRYPTION_KEY and (len(REPORT_LEGACY_ENCRYPTION_KEY) < 32
+                                         or REPORT_LEGACY_ENCRYPTION_KEY == REPORT_ENCRYPTION_KEY):
+        raise ImproperlyConfigured("Configure the previous effective report key only when it differs from the current key.")
     explicit_hosts = os.getenv("DJANGO_ALLOWED_HOSTS") and ALLOWED_HOSTS
     if not (explicit_hosts or os.getenv("RENDER_EXTERNAL_HOSTNAME")) or "*" in ALLOWED_HOSTS:
         raise ImproperlyConfigured("Set explicit production hosts.")
@@ -119,6 +138,15 @@ if RESEND_API_KEY:
 MISSED_AFTER_MINUTES = int(os.getenv("MISSED_AFTER_MINUTES", "120"))
 SUPABASE_URL = os.getenv("SUPABASE_URL", "").rstrip("/")
 SUPABASE_STORAGE_KEY = os.getenv("SUPABASE_STORAGE_KEY", "")
+SUPABASE_STORAGE_TRUSTED_HOST = os.getenv("SUPABASE_STORAGE_TRUSTED_HOST", "").strip()
+if SUPABASE_URL:
+    from core.storage_security import storage_origin
+    try:
+        SUPABASE_URL = storage_origin(SUPABASE_URL, SUPABASE_STORAGE_TRUSTED_HOST)
+    except ValueError as exc:
+        raise ImproperlyConfigured(str(exc)) from None
+    if not SUPABASE_STORAGE_KEY:
+        raise ImproperlyConfigured("Private storage credential is missing.")
 VAPID_PUBLIC_KEY = os.getenv("VAPID_PUBLIC_KEY", "")
 VAPID_PRIVATE_KEY = os.getenv("VAPID_PRIVATE_KEY", "")
 VAPID_SUBJECT = os.getenv("VAPID_SUBJECT", "")

@@ -1,6 +1,7 @@
 from zoneinfo import available_timezones
 
 from django import forms
+from django.conf import settings
 from django.contrib.auth.forms import SetPasswordForm, UserCreationForm
 from django.contrib.auth.models import Group, Permission
 from django.core.validators import RegexValidator
@@ -125,6 +126,13 @@ class SiteContentForm(forms.ModelForm):
 
 
 class SiteSettingsForm(forms.ModelForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if settings.ADMIN_MFA_REQUIRED:
+            self.initial["require_admin_2fa"] = True
+            self.fields["require_admin_2fa"].disabled = True
+            self.fields["require_admin_2fa"].help_text = "Mandatory in production."
+
     admin_idle_timeout_minutes = forms.IntegerField(
         required=False,
         min_value=5,
@@ -242,7 +250,7 @@ class RolePermissionForm(forms.Form):
 
 
 class BackupRestoreForm(forms.Form):
-    backup_file = forms.FileField(required=False, label="Upload JSON backup file")
+    backup_file = forms.FileField(required=False, label="Upload encrypted backup or legacy JSON file")
     backup_id = forms.UUIDField(required=False, widget=forms.HiddenInput)
     confirmation = forms.CharField(required=False, max_length=64, label="Confirmation phrase")
     password = forms.CharField(required=False, strip=False, widget=forms.PasswordInput, label="Super Admin password")

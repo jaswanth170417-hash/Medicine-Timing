@@ -2,6 +2,7 @@ import time
 
 from django.contrib import messages
 from django.contrib.auth import logout
+from django.contrib.auth.views import redirect_to_login
 from django.core.cache import cache
 from django.db import connection
 from django.db.models import F
@@ -13,6 +14,7 @@ from django.utils.crypto import salted_hmac
 
 from administration.models import AuditLog, DailyVisit, SiteContent, SiteSettings
 from core.security import client_ip
+from accounts.admin_security import admin_mfa_required, admin_mfa_verified
 
 PUBLIC_TRACKED_ROUTES = {"home", "about", "features", "how-it-works", "faq", "contact", "privacy", "terms"}
 SITE_SETTINGS_CACHE_KEY = "site_settings:v1"
@@ -42,10 +44,21 @@ class MaintenanceMode:
         self.get_response = get_response
 
     def __call__(self, request):
-        if request.path_info == reverse("google-site-verification"):
+        if request.path_info in {reverse("google-site-verification"), reverse("health-ready"), reverse("health-reminders")}:
             return self.get_response(request)
 
         settings_obj = site_settings(request)
+
+        # Password-only, old, or promoted staff sessions must not reach any privileged view.
+        if (request.user.is_authenticated and request.user.is_staff
+                and admin_mfa_required(settings_obj) and not admin_mfa_verified(request)):
+            logout(request)
+            login_url = reverse("admin-login")
+            auth_paths = {login_url, reverse("django-admin-login"), reverse("login"),
+                          reverse("admin-verify-2fa"), reverse("logout")}
+            if request.path_info in auth_paths:
+                return redirect(login_url)
+            return redirect_to_login(request.get_full_path(), login_url)
 
         # Enforce automatic idle timeout for authenticated staff sessions
         if request.user.is_authenticated and request.user.is_staff:
