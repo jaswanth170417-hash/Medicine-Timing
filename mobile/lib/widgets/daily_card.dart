@@ -71,6 +71,7 @@ class FeaturedDoseCard extends StatelessWidget {
                 _HeaderPill(label: dayLabel),
 
                 _HeaderPill(
+                  highlighted: activeDose != null,
                   icon: activeDose != null
                       ? Icons.notifications_none_rounded
                       : Icons.check_circle_outline_rounded,
@@ -353,27 +354,29 @@ class FeaturedDoseCard extends StatelessWidget {
 class _HeaderPill extends StatelessWidget {
   final IconData? icon;
   final String label;
-  const _HeaderPill({this.icon, required this.label});
+  final bool highlighted;
+  const _HeaderPill({this.icon, required this.label, this.highlighted = false});
 
   @override
   Widget build(BuildContext context) {
+    final foreground = highlighted ? MedPalette.ink : Colors.white;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.14),
+        color: highlighted ? MedPalette.mint : Colors.white.withValues(alpha: 0.14),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 14, color: Colors.white),
+            Icon(icon, size: 14, color: foreground),
             const SizedBox(width: 5),
           ],
           Text(
             label,
-            style: const TextStyle(
-              color: Colors.white,
+            style: TextStyle(
+              color: foreground,
               fontSize: 12.5,
               fontWeight: FontWeight.w500,
             ),

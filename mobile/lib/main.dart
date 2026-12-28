@@ -79,10 +79,10 @@ class MedicineApp extends StatelessWidget {
         ),
         inputDecorationTheme: InputDecorationTheme(
           filled: true,
-          fillColor: isLight ? MedPalette.lightTile : MedPalette.darkTile,
+          fillColor: isLight ? const Color(0xfffffdfa) : MedPalette.darkTile,
           border: const OutlineInputBorder(
             borderRadius: BorderRadius.all(Radius.circular(20)),
-            borderSide: BorderSide.none,
+            borderSide: BorderSide(color: Color(0xff849c92)),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: const BorderRadius.all(Radius.circular(20)),
@@ -94,7 +94,7 @@ class MedicineApp extends StatelessWidget {
         ),
         cardTheme: CardThemeData(
           elevation: 0,
-          color: isLight ? Colors.white : MedPalette.darkCard,
+          color: isLight ? const Color(0xfffffdfa) : MedPalette.darkCard,
           margin: const EdgeInsets.symmetric(vertical: 6),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(26),

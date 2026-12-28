@@ -356,14 +356,19 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{font-size: max(16px
   .download-panel#android { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* Keep gold as an accent and use theme text colors on each surface. */
-:root{--bg:#f7f9f8;--surface:#fff;--ink:#162a28;--muted:#465b56;--line:#d4ded9;--accent:#13584c;--soft:#e7f2ed;--mint:#e9c879}
-[data-theme=dark]{--bg:#101b19;--surface:#182825;--ink:#f4faf7;--muted:#c0d1c9;--line:#40564f;--accent:#a9e3cd;--soft:#243d36;--mint:#e9c879}
-.landing .home-hero :is(h1,h2){color:var(--ink)}
-.landing .home-hero .intro{color:var(--muted)}
-.landing .home-hero h1 em{color:var(--accent)}
-.download-panel .button{background:#e9c879;color:#211909;border-color:#e9c879}
-.download-panel .button:hover{background:#f4d992;color:#211909}
+/* Medicine-Timing palette */
+:root{--bg:#F8F5EE;--surface:#FFFDFA;--ink:#0C2522;--muted:#465b56;--line:#d4ded9;--accent:#17604E;--soft:#D9F0E6;--mint:#D9F0E6}
+[data-theme=dark]{--bg:#101b19;--surface:#182825;--ink:#f4faf7;--muted:#c0d1c9;--line:#40564f;--accent:#a9e3cd;--soft:#243d36;--mint:#D9F0E6}
+.landing .home-hero,.public-footer,.workspace .sidebar{background:#0C2522;color:#FFFDFA}
+.public-footer :is(a,strong,p),.landing .home-hero h1{color:#FFFDFA}
+.landing .home-hero :is(.intro,h1 em,.android-jump){color:#D9F0E6}
+.landing .home-hero .care-label{color:#C6A875;background:#173832;border-color:#C6A875}
+.landing .home-hero .actions .button:not(.outline){background:#D9F0E6;color:#0C2522}
+.landing .home-hero .actions .button.outline{background:transparent;color:#D9F0E6;border-color:#D9F0E6}
+.home-preview-card{background:#FFFDFA}
+[data-theme=dark] .home-preview-card{background:var(--surface)}
+.home-preview-card li:first-child{background:#D9F0E6;color:#0C2522;border-radius:10px;padding-inline:.5rem}
+.home-preview-card li:first-child :is(small,time){color:#31534a}
 
 @media (max-width: 960px) {
   .public-header .head-inner {

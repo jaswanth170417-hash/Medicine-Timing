@@ -150,7 +150,7 @@ class _GuideState extends State<Guide> {
   Widget build(BuildContext context) {
     final session = context.watch<Session>();
     final te = session.telugu;
-    const gold = Color(0xffefca76);
+    const gold = Color(0xffc6a875);
     final features = [
       (
         Icons.alarm_outlined,
@@ -172,7 +172,7 @@ class _GuideState extends State<Guide> {
     ];
 
     return Scaffold(
-      backgroundColor: const Color(0xff10100f),
+      backgroundColor: const Color(0xff0c2522),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(vertical: 20),
@@ -257,8 +257,8 @@ class _GuideState extends State<Guide> {
                           children: [
                             FilledButton(
                               style: FilledButton.styleFrom(
-                                backgroundColor: gold,
-                                foregroundColor: const Color(0xff17130d),
+                                backgroundColor: MedPalette.mint,
+                                foregroundColor: const Color(0xff0c2522),
                               ),
                               onPressed: session.busy
                                   ? null
@@ -314,8 +314,8 @@ class _GuideState extends State<Guide> {
                                 else
                                   ColoredBox(
                                     color: index == 1
-                                        ? const Color(0xff28200f)
-                                        : const Color(0xff202322),
+                                        ? const Color(0xff193933)
+                                        : const Color(0xff23423b),
                                     child: Align(
                                       alignment: const Alignment(0, -.42),
                                       child: Icon(icon, color: gold, size: 86),
@@ -328,7 +328,7 @@ class _GuideState extends State<Guide> {
                                       end: Alignment.bottomCenter,
                                       colors: [
                                         Colors.transparent,
-                                        Color(0xf210100f),
+                                        Color(0xf20c2522),
                                       ],
                                     ),
                                   ),

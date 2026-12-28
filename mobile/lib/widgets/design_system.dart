@@ -7,19 +7,19 @@ import 'package:material_ui/material_ui.dart';
 class MedPalette {
   const MedPalette._();
 
-  static const deepTeal = Color(0xff093e43);
-  static const primaryTeal = Color(0xff086b68);
+  static const deepTeal = Color(0xff17604e);
+  static const primaryTeal = Color(0xff17604e);
   static const midTeal = Color(0xff357670);
   static const mistTeal = Color(0xff9acac0);
-  static const mint = Color(0xff91f0ce);
+  static const mint = Color(0xffd9f0e6);
   static const mintGlow = Color(0xffc1f6e3);
-  static const lightMint = Color(0xffe0f7ef);
-  static const lightBg = Color(0xfff4f9f7);
+  static const lightMint = Color(0xffd9f0e6);
+  static const lightBg = Color(0xfff8f5ee);
   static const lightTile = Color(0xffe7f2ef);
-  static const darkBg = Color(0xff0b2025);
+  static const darkBg = Color(0xff0c2522);
   static const darkCard = Color(0xff143238);
   static const darkTile = Color(0xff204148);
-  static const ink = Color(0xff102e33);
+  static const ink = Color(0xff0c2522);
   static const muted = Color(0xff486266);
   static const darkMuted = Color(0xffb0ceca);
   static const coral = Color(0xffef675b);
@@ -31,7 +31,7 @@ class MedPalette {
       isDark(context) ? darkBg : lightBg;
 
   static Color cardBg(BuildContext context) =>
-      isDark(context) ? const Color(0xf5143238) : const Color(0xf5ffffff);
+      isDark(context) ? const Color(0xf5143238) : const Color(0xfffffdfa);
 
   static Color tileBg(BuildContext context) =>
       isDark(context) ? darkTile : lightTile;
@@ -55,7 +55,7 @@ class MedPalette {
         ]
       : const [
           BoxShadow(
-            color: Color(0x14093e43),
+            color: Color(0x1417604e),
             blurRadius: 24,
             offset: Offset(0, 10),
           ),
@@ -69,7 +69,7 @@ class MedPalette {
               colors: [
                 Color(0xff143238),
                 Color(0xff204148),
-                Color(0xff102e33),
+                Color(0xff0c2522),
                 darkBg,
               ],
               stops: [0.0, 0.36, 0.72, 1.0],
@@ -78,8 +78,8 @@ class MedPalette {
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [
-                Color(0xff093e43),
-                Color(0xff086b68),
+                Color(0xff17604e),
+                Color(0xff17604e),
                 Color(0xff9acac0),
                 lightBg,
               ],
@@ -89,7 +89,7 @@ class MedPalette {
   static const cardGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xff093e43), Color(0xff086b68)],
+    colors: [Color(0xff17604e), Color(0xff17604e)],
   );
 }
 
@@ -164,7 +164,7 @@ class CircleHeaderButton extends StatelessWidget {
               : BorderSide.none,
         ),
         elevation: frosted ? 0 : 2,
-        shadowColor: const Color(0x22093e43),
+        shadowColor: const Color(0x2217604e),
         child: InkWell(
           customBorder: const CircleBorder(),
           onTap: onPressed,
@@ -315,7 +315,7 @@ class _GlassOrbPainter extends CustomPainter {
       c.translate(0, 3),
       r * 1.03,
       Paint()
-        ..color = const Color(0x33093e43)
+        ..color = const Color(0x3317604e)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8),
     );
 
@@ -443,14 +443,14 @@ class FloatingPillNav extends StatelessWidget {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: dark
-                  ? const [Color(0xee215258), Color(0xf00b2025)]
-                  : const [Color(0xee086b68), Color(0xf0093e43)],
+                  ? const [Color(0xee215258), Color(0xf00c2522)]
+                  : const [Color(0xee17604e), Color(0xf017604e)],
             ),
             borderRadius: BorderRadius.circular(36),
             border: Border.all(color: const Color(0x66ffffff)),
             boxShadow: const [
               BoxShadow(
-                color: Color(0x40093e43),
+                color: Color(0x4017604e),
                 blurRadius: 24,
                 offset: Offset(0, 10),
               ),
