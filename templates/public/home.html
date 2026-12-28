@@ -35,16 +35,12 @@
 {% endif %}{% if not page %}<section class="wrap download-panel" id="android" aria-labelledby="android-title">
   <div class="download-copy">
     <h2 id="android-title">{% if lang == "te" %}ఆండ్రాయిడ్ కోసం Medicine Timing{% elif lang == "hi" %}Android के लिए Medicine Timing{% else %}Medicine-Timing for Android{% endif %}</h2>
-    <p>{% if lang == "te" %}ఆండ్రాయిడ్ 7 మరియు ఆపైన వెర్షన్‌ల కోసం సైన్ చేసిన ప్రివ్యూ.{% elif lang == "hi" %}Android 7 और उसके बाद के संस्करणों के लिए साइन किया गया प्रीव्यू।{% else %}Signed preview for Android 7 and later. Device testing is pending.{% endif %}</p>
+    <p>{% if lang == "te" %}ఆండ్రాయిడ్ 7 మరియు ఆపైన వెర్షన్‌ల కోసం సైన్ చేసిన ప్రివ్యూ.{% elif lang == "hi" %}Android 7 और उसके बाद के संस्करणों के लिए साइन किया गया प्रीव्यू।{% else %}Signed preview for Android 7 and later. This preview installs separately.{% endif %}</p>
   </div>
   <div class="downloads">
-    <a class="button" href="https://github.com/jaswanth170417-hash/Medicine-Timing/releases/download/v1.2.9-preview/Medicine-Timing-1.2.9.apk">Download 1.2.9 preview (separate installation)</a>
-    <a class="button" href="https://github.com/jaswanth170417-hash/Medicine-Timing/releases/download/v1.2.6-preview/Medicine-Timing-1.2.6.apk">Download 1.2.6 preview (separate installation)</a>
-    <a class="button" href="https://github.com/jaswanth170417-hash/Medicine-Timing/releases/download/v1.2.7-preview/Medicine-Timing-1.2.7.apk">Download 1.2.7 preview (separate installation)</a>
-    <a class="button" href="https://github.com/jaswanth170417-hash/Medicine-Timing/releases/download/v1.2.8-preview/Medicine-Timing-1.2.8.apk">Download 1.2.8 preview (separate installation)</a>
-    <a class="button" href="{% url 'android-preview' %}" download="Medicine-Timing-1.2.5.apk">
+    <a class="button" href="https://github.com/jaswanth170417-hash/Medicine-Timing/releases/download/v1.2.9-preview/Medicine-Timing-1.2.9.apk">
       {% include 'components/icon.html' with name='download' only %}
-      <span>{% if lang == "te" %}డౌన్‌లోడ్ 1.2.5{% elif lang == "hi" %}डाउनलोड 1.2.5{% else %}Download 1.2.5{% endif %} <small>55.1 MB</small></span>
+      <span>{% if lang == "te" %}ప్రివ్యూ 1.2.9 డౌన్‌లోడ్{% elif lang == "hi" %}प्रीव्यू 1.2.9 डाउनलोड करें{% else %}Download Android preview 1.2.9{% endif %}</span>
     </a>
   </div>
 </section>{% endif %}
