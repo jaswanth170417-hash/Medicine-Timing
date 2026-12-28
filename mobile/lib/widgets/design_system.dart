@@ -7,21 +7,21 @@ import 'package:material_ui/material_ui.dart';
 class MedPalette {
   const MedPalette._();
 
-  static const deepTeal = Color(0xff143e44);
-  static const primaryTeal = Color(0xff155158);
-  static const midTeal = Color(0xff2d595e);
-  static const mistTeal = Color(0xff84a1a4);
-  static const mint = Color(0xff84dfcd);
-  static const mintGlow = Color(0xffa7ebe0);
-  static const lightMint = Color(0xffddf6f1);
-  static const lightBg = Color(0xfff5faf9);
-  static const lightTile = Color(0xfff4f7f8);
-  static const darkBg = Color(0xff091e21);
-  static const darkCard = Color(0xff112b30);
-  static const darkTile = Color(0xff18383f);
-  static const ink = Color(0xff0f272b);
-  static const muted = Color(0xff6b7d81);
-  static const darkMuted = Color(0xff9db7ba);
+  static const deepTeal = Color(0xff263b70);
+  static const primaryTeal = Color(0xff345bc5);
+  static const midTeal = Color(0xff4967a5);
+  static const mistTeal = Color(0xffa3b5d9);
+  static const mint = Color(0xffb9d8ff);
+  static const mintGlow = Color(0xffd5e6ff);
+  static const lightMint = Color(0xffeaf1ff);
+  static const lightBg = Color(0xfff7f9fc);
+  static const lightTile = Color(0xffeef2f9);
+  static const darkBg = Color(0xff111a30);
+  static const darkCard = Color(0xff1b2944);
+  static const darkTile = Color(0xff263653);
+  static const ink = Color(0xff17243a);
+  static const muted = Color(0xff52627a);
+  static const darkMuted = Color(0xffb0c0dd);
   static const coral = Color(0xffef675b);
 
   static bool isDark(BuildContext context) =>
@@ -31,7 +31,7 @@ class MedPalette {
       isDark(context) ? darkBg : lightBg;
 
   static Color cardBg(BuildContext context) =>
-      isDark(context) ? const Color(0xf5112b30) : const Color(0xf5ffffff);
+      isDark(context) ? const Color(0xf51b2944) : const Color(0xf5ffffff);
 
   static Color tileBg(BuildContext context) =>
       isDark(context) ? darkTile : lightTile;
@@ -43,7 +43,7 @@ class MedPalette {
       isDark(context) ? darkMuted : muted;
 
   static Color subtleBorder(BuildContext context) =>
-      isDark(context) ? const Color(0xff244950) : const Color(0xffe5eef0);
+      isDark(context) ? const Color(0xff344565) : const Color(0xffe0e7f2);
 
   static List<BoxShadow> softShadow(BuildContext context) => isDark(context)
       ? const [
@@ -55,7 +55,7 @@ class MedPalette {
         ]
       : const [
           BoxShadow(
-            color: Color(0x140f3137),
+            color: Color(0x14263b70),
             blurRadius: 24,
             offset: Offset(0, 10),
           ),
@@ -67,9 +67,9 @@ class MedPalette {
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [
-                Color(0xff0c2d33),
-                Color(0xff13383e),
-                Color(0xff0c2125),
+                Color(0xff1b2944),
+                Color(0xff263653),
+                Color(0xff17243a),
                 darkBg,
               ],
               stops: [0.0, 0.36, 0.72, 1.0],
@@ -78,9 +78,9 @@ class MedPalette {
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [
-                Color(0xff0f343a),
-                Color(0xff2a5358),
-                Color(0xff8aa2a4),
+                Color(0xff263b70),
+                Color(0xff345bc5),
+                Color(0xffa3b5d9),
                 lightBg,
               ],
               stops: [0.0, 0.28, 0.68, 1.0],
@@ -89,7 +89,7 @@ class MedPalette {
   static const cardGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xff0f343a), Color(0xff17474f)],
+    colors: [Color(0xff263b70), Color(0xff345bc5)],
   );
 }
 
@@ -143,7 +143,7 @@ class CircleHeaderButton extends StatelessWidget {
     required this.onPressed,
     this.frosted = false,
     this.showDot = false,
-    this.size = 44,
+    this.size = 48,
   });
 
   @override
@@ -164,7 +164,7 @@ class CircleHeaderButton extends StatelessWidget {
               : BorderSide.none,
         ),
         elevation: frosted ? 0 : 2,
-        shadowColor: const Color(0x220f3137),
+        shadowColor: const Color(0x22263b70),
         child: InkWell(
           customBorder: const CircleBorder(),
           onTap: onPressed,
@@ -315,7 +315,7 @@ class _GlassOrbPainter extends CustomPainter {
       c.translate(0, 3),
       r * 1.03,
       Paint()
-        ..color = const Color(0x330f3137)
+        ..color = const Color(0x33263b70)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8),
     );
 
@@ -435,7 +435,7 @@ class FloatingPillNav extends StatelessWidget {
         child: ClipRRect(
           borderRadius: BorderRadius.circular(36),
           child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+            filter: ImageFilter.blur(sigmaX: 4, sigmaY: 4),
             child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           decoration: BoxDecoration(
@@ -443,14 +443,14 @@ class FloatingPillNav extends StatelessWidget {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: dark
-                  ? const [Color(0xee28565d), Color(0xf0091a1d)]
-                  : const [Color(0xee28646a), Color(0xf00f3137)],
+                  ? const [Color(0xee344c80), Color(0xf0111a30)]
+                  : const [Color(0xee345bc5), Color(0xf0263b70)],
             ),
             borderRadius: BorderRadius.circular(36),
             border: Border.all(color: const Color(0x66ffffff)),
             boxShadow: const [
               BoxShadow(
-                color: Color(0x400f3137),
+                color: Color(0x40263b70),
                 blurRadius: 24,
                 offset: Offset(0, 10),
               ),
