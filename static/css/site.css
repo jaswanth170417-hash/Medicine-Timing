@@ -359,8 +359,8 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{font-size: max(16px
 /* Medicine-Timing palette */
 :root{--bg:#F8F5EE;--surface:#FFFDFA;--ink:#0C2522;--muted:#465b56;--line:#d4ded9;--accent:#17604E;--soft:#D9F0E6;--mint:#D9F0E6}
 [data-theme=dark]{--bg:#101b19;--surface:#182825;--ink:#f4faf7;--muted:#c0d1c9;--line:#40564f;--accent:#a9e3cd;--soft:#243d36;--mint:#D9F0E6}
-.landing .home-hero,.public-footer,.workspace .sidebar{background:#0C2522;color:#FFFDFA}
-.public-footer :is(a,strong,p),.landing .home-hero h1{color:#FFFDFA}
+.landing .home-hero,.workspace .sidebar{background:#0C2522;color:#FFFDFA}
+.landing .home-hero h1{color:#FFFDFA}
 .landing .home-hero :is(.intro,h1 em,.android-jump){color:#D9F0E6}
 .landing .home-hero .care-label{color:#C6A875;background:#173832;border-color:#C6A875}
 .landing .home-hero .actions .button:not(.outline){background:#D9F0E6;color:#0C2522}
@@ -390,3 +390,16 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{font-size: max(16px
   .public-mobile-nav { grid-column: 1 / -1; }
   .public-mobile-nav > summary { inset-block-start: .65rem; }
 }
+
+
+/* Footer surfaces and text follow the selected theme. */
+body .public-footer {
+  background: var(--surface);
+  color: var(--ink);
+  border-top: 1px solid var(--line);
+}
+.public-footer :is(a,.brand,strong,p,small) { color: var(--ink); }
+.public-footer .actions a:not(.button) { color: var(--accent); }
+.public-footer a:hover { text-decoration: underline; }
+.public-footer a:focus-visible { outline-color: var(--accent); }
+.public-footer .head-inner { flex-wrap: wrap; justify-content: space-between; }
