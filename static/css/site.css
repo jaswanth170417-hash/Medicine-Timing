@@ -353,3 +353,11 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{font-size: max(16px
 @media (max-width: 540px) {
   .download-panel#android { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Medicine-Timing black and gold theme */
+:root{--bg:#faf6ee;--surface:#fffdf7;--ink:#201a12;--muted:#65573f;--line:#e5d6b8;--accent:#77551a;--soft:#f6e9ca;--mint:#efca76;--deep:#17140f}
+[data-theme=dark]{--bg:#10100f;--surface:#191817;--ink:#fff7e9;--muted:#d7c8aa;--line:#57482e;--accent:#efca76;--soft:#332814;--deep:#100e0a}
+body :is(.sidebar,.hero){background:#17140f;color:#fff7e9}
+body .hero :is(h1,h2,p){color:#fff7e9}
+body .hero strong{color:#efca76}
+body :is(a.button,button.button){background:#efca76;color:#221909;border-color:#d6ac54}

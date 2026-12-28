@@ -32,7 +32,7 @@ from medicines.models import Medicine
 from medicines.views import MedicineForm, MedicinePhotoError, save_medicine
 from notifications.models import ChannelPreference
 from reminders.models import Reminder
-from reminders.services import respond, ACTIVE
+from reminders.services import dismiss_medicine_refill_alerts, respond, ACTIVE
 from reminders.views import ResponseForm
 
 
@@ -162,6 +162,7 @@ class Medications(APIView):
     @transaction.atomic
     def delete(self, request, pk):
         item = get_object_or_404(Medicine.objects.select_for_update(),user=request.user,pk=pk)
+        dismiss_medicine_refill_alerts(item)
         item.delete()
         transaction.on_commit(lambda: remove("medicine-photographs",item.photo), robust=True)
         return Response(status=204)

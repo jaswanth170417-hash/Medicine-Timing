@@ -69,6 +69,19 @@ def materialize(medicine_id, now, refresh=False):
             status=Reminder.Status.UPCOMING, due=models.F("scheduled"), dosage=medicine.dosage)
 
 
+def dismiss_medicine_refill_alerts(medicine):
+    inventory = getattr(medicine, "inventory", None)
+    if inventory is None:
+        return
+    notices = Notification.objects.filter(user_id=medicine.user_id, kind="refill")
+    notices.filter(key__startswith=f"stock-settings:{inventory.pk}:").update(dismissed=True)
+    refill_keys = (f"refill:{pk}" for pk in inventory.history.values_list("pk", flat=True))
+    from itertools import islice
+
+    while batch := list(islice(refill_keys, 500)):
+        notices.filter(key__in=batch).update(dismissed=True)
+
+
 def low_stock(inventory, key):
     if inventory.remaining <= inventory.threshold and not inventory.medicine.archived:
         medicine = inventory.medicine

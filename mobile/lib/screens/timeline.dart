@@ -226,7 +226,7 @@ class Timeline extends StatelessWidget {
                 borderRadius: BorderRadius.circular(22),
                 boxShadow: MedPalette.softShadow(c),
               ),
-              child: ListTile(
+              child: Material(type: MaterialType.transparency, child: ListTile(
                 leading: const CircleAvatar(
                   backgroundColor: Color(0xffffece8),
                   child: Icon(
@@ -245,7 +245,7 @@ class Timeline extends StatelessWidget {
                 ),
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () => s.run(() => s.setReminders(true)),
-              ),
+              )),
             ),
           // Elevated white Timeline Card containing week strip + featured teal card
           Container(
@@ -456,7 +456,7 @@ class Timeline extends StatelessWidget {
           ),
           const SizedBox(height: 22),
           // Dose Schedule heading + compact + Add medicine pill
-          Row(
+          Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, runSpacing: 6,
             children: [
               Text(
                 te ? 'మోతాదు పట్టిక' : 'Dose Schedule',
@@ -466,7 +466,7 @@ class Timeline extends StatelessWidget {
                   color: MedPalette.primaryText(c),
                 ),
               ),
-              const Spacer(),
+
               FilledButton.icon(
                 style: FilledButton.styleFrom(
                   backgroundColor: MedPalette.deepTeal,
@@ -533,7 +533,7 @@ class Timeline extends StatelessWidget {
                 borderRadius: BorderRadius.circular(22),
                 border: Border.all(color: const Color(0xffffd1c7)),
               ),
-              child: ListTile(
+              child: Material(type: MaterialType.transparency, child: ListTile(
                 leading: const CircleAvatar(
                   backgroundColor: Color(0xffffdad3),
                   child: Icon(
@@ -552,7 +552,7 @@ class Timeline extends StatelessWidget {
                   "Refill due · ${m['remaining']} left",
                   style: const TextStyle(color: Color(0xff7e382b)),
                 ),
-              ),
+              )),
             ),
           if (s.doses.any(
             (d) =>
@@ -576,7 +576,7 @@ class Timeline extends StatelessWidget {
                 borderRadius: BorderRadius.circular(24),
                 boxShadow: MedPalette.softShadow(c),
               ),
-              child: Column(
+              child: Material(type: MaterialType.transparency, child: Column(
                 children: [
                   for (final d in s.doses
                       .where(
@@ -604,7 +604,7 @@ class Timeline extends StatelessWidget {
                       ),
                     ),
                 ],
-              ),
+              )),
             ),
           ],
           const SizedBox(height: 14),

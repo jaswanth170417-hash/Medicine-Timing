@@ -462,7 +462,7 @@ Future<bool> edit(
                             ),
                           ],
                         ),
-                        child: Column(
+                        child: Material(type: MaterialType.transparency, child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           if (title == 'Sign in' ||
@@ -586,7 +586,7 @@ Future<bool> edit(
                               child: Text(tr('Cancel', 'రద్దు')),
                             ),
                         ],
-                      ),
+                      )),
                       ),
                     ),
                   ),

@@ -221,7 +221,7 @@ class Account extends StatelessWidget {
             borderRadius: BorderRadius.circular(26),
             boxShadow: MedPalette.softShadow(c),
           ),
-          child: Column(children: children),
+          child: Material(type: MaterialType.transparency, child: Column(children: children)),
         );
 
     return Column(

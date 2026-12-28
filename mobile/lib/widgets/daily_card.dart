@@ -66,10 +66,10 @@ class FeaturedDoseCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // Top pills row: "Today" & "10:00 AM"
-            Row(
+            Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, runSpacing: 6,
               children: [
                 _HeaderPill(label: dayLabel),
-                const Spacer(),
+
                 _HeaderPill(
                   icon: activeDose != null
                       ? Icons.notifications_none_rounded

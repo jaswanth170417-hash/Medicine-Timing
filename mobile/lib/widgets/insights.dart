@@ -172,7 +172,7 @@ class Trends extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
+            Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, runSpacing: 6,
               children: [
                 Text(
                   label,
@@ -182,7 +182,7 @@ class Trends extends StatelessWidget {
                     color: MedPalette.primaryText(c),
                   ),
                 ),
-                const Spacer(),
+
                 Text(
                   total == 0
                       ? 'No records'

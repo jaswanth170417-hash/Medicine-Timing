@@ -19,6 +19,8 @@ void main() {
     await t.pumpWidget(
       ChangeNotifierProvider.value(value: s, child: const MedicineApp()),
     );
+    await t.tap(find.text('Get started'));
+    await t.pumpAndSettle();
     await t.ensureVisible(find.text('Sign in'));
     await t.tap(find.text('Sign in'));
     await t.pumpAndSettle();
@@ -127,8 +129,9 @@ void main() {
         ChangeNotifierProvider.value(value: s, child: const MedicineApp()),
       );
       expect(find.text('0 taken'), findsOneWidget);
-      await t.ensureVisible(find.text('Add medicine').first);
-      await t.tap(find.text('Add medicine').first);
+      await t.ensureVisible(find.text('Add medicine').last);
+      await t.pumpAndSettle();
+      await t.tap(find.text('Add medicine').last);
       await t.pumpAndSettle();
       expect(find.text('Medicine type *'), findsOneWidget);
       await t.tap(find.byTooltip('Choose Medicine type'));

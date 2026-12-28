@@ -13,7 +13,7 @@ from core.storage import remove, serve
 from inventory.models import Inventory
 from medicines.models import Medicine, Schedule
 from reminders.models import Reminder
-from reminders.services import ACTIVE, low_stock, materialize
+from reminders.services import dismiss_medicine_refill_alerts, ACTIVE, low_stock, materialize
 
 class MedicinePhotoError(Exception):
     """A photo could not be stored before any medicine changes were saved."""
@@ -87,7 +87,7 @@ def edit(request, pk=None):
                "recurrence":first.recurrence if first else "daily", "weekdays":first.weekdays if first else [],
                "interval_days":first.interval_days if first else 1, "threshold":stock.threshold if stock else 0}
     form = MedicineForm(request.POST or None, request.FILES or None, instance=item, initial=initial)
-    if pk:
+    if stock is not None:
         del form.fields["quantity"]
     if request.method == "POST" and form.is_valid():
         try:
@@ -107,6 +107,7 @@ def change(request, pk):
     action = request.POST.get("action")
     if action == "delete":
         transaction.on_commit(lambda: remove("medicine-photographs", item.photo), robust=True)
+        dismiss_medicine_refill_alerts(item)
         item.delete()
         return redirect("medicines")
     if action == "archive":
@@ -157,11 +158,15 @@ def save_medicine(user, form):
         unique_fields=["medicine", "time"],
         update_fields=["recurrence", "interval_days", "weekdays", "zone", "updated_at"],
     )
-    quantity = data.get("quantity") or 0
-    stock, _ = Inventory.objects.select_for_update().get_or_create(
-        medicine=item, defaults={"initial":quantity,"remaining":quantity,"threshold":data["threshold"]})
-    if stock.threshold != data["threshold"]:
-        stock.threshold = data["threshold"]
-        stock.save(update_fields=["threshold"])
-    low_stock(stock, f"stock-settings:{stock.pk}:{stock.remaining}:{stock.threshold}")
+    quantity = data.get("quantity")
+    stock = Inventory.objects.select_for_update().filter(medicine=item).first()
+    if stock is None and quantity is not None:
+        stock = Inventory.objects.create(
+            medicine=item, initial=quantity, remaining=quantity, threshold=data["threshold"]
+        )
+    if stock is not None:
+        if stock.threshold != data["threshold"]:
+            stock.threshold = data["threshold"]
+            stock.save(update_fields=["threshold"])
+        low_stock(stock, f"stock-settings:{stock.pk}:{stock.remaining}:{stock.threshold}")
     materialize(item.pk, timezone.now(), refresh=True)

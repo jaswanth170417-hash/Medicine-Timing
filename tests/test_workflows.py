@@ -42,6 +42,24 @@ class Workflows(TestCase):
         self.assertEqual(response.status_code,302, response.context["form"].errors if response.context else "")
         return Medicine.objects.get(user=self.user)
 
+    def test_blank_stock_does_not_trigger_refill(self):
+        self.medicine_payload["quantity"] = ""
+        medicine = self.add_medicine()
+        self.assertFalse(hasattr(medicine, "inventory"))
+        self.assertFalse(Notification.objects.filter(user=self.user, kind="refill").exists())
+        self.assertContains(self.client.get(reverse("medicines")), "Stock not tracked")
+
+    def test_zero_stock_alert_is_dismissed_when_medicine_is_deleted(self):
+        self.medicine_payload["quantity"] = 0
+        medicine = self.add_medicine()
+        alert = Notification.objects.get(user=self.user, kind="refill")
+        self.assertEqual(medicine.inventory.remaining, 0)
+        self.assertFalse(alert.dismissed)
+        response = self.client.post(reverse("medicine-change", args=[medicine.pk]), {"action": "delete"})
+        self.assertEqual(response.status_code, 302)
+        alert.refresh_from_db()
+        self.assertTrue(alert.dismissed)
+
     @override_settings(DEBUG=False, PRIVATE_MEDIA_ROOT="", SUPABASE_URL="")
     def test_medicine_photo_failure_can_retry_without_duplicate(self):
         from pathlib import Path
