@@ -1,0 +1,84 @@
+name: Android 1.2.9 separate preview publication
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/preview-129.yml']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+      - run: flutter pub get --enforce-lockfile
+      - run: dart format lib
+      - run: flutter analyze --no-pub
+      - run: flutter test --no-pub test/navigation_layout_test.dart
+      - name: Work around Android lint JavaDocParser crash in plugin comments
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/flutter-lint.gradle <<'EOF'
+          gradle.beforeProject { project ->
+            project.pluginManager.withPlugin('com.android.library') {
+              project.androidComponents.finalizeDsl { dsl ->
+                dsl.lint.disable.addAll(['EasterEgg', 'StopShip'])
+              }
+            }
+          }
+          EOF
+      - name: Prepare separately installable preview
+        run: |
+          sed -i 's/applicationId = "com.medicinetiming.medtime"/applicationId = "com.medicinetiming.medtime.preview129"/' android/app/build.gradle.kts
+          password=$(openssl rand -hex 24)
+          echo "::add-mask::$password"
+          keytool -genkeypair -keystore android/upload.jks -storepass "$password" -keypass "$password" -alias upload -keyalg RSA -keysize 3072 -validity 10000 -dname "CN=Medicine Timing Preview"
+          printf 'password=%s\n' "$password" > android/key.properties
+      - run: flutter build apk --release --no-pub --build-name=1.2.9 --build-number=17
+      - name: Verify signed APK
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk Medicine-Timing-1.2.9.apk
+          tools="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          "$tools/apksigner" verify --verbose Medicine-Timing-1.2.9.apk
+          "$tools/aapt" dump badging Medicine-Timing-1.2.9.apk | grep -F "package: name='com.medicinetiming.medtime.preview129' versionCode='17' versionName='1.2.9'"
+          sha256sum Medicine-Timing-1.2.9.apk > Medicine-Timing-1.2.9.apk.sha256
+      - name: Publish verified preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.2.9-preview Medicine-Timing-1.2.9.apk Medicine-Timing-1.2.9.apk.sha256 --target "$GITHUB_SHA" --title "Medicine Timing 1.2.9 separate preview" --notes "Separate installation; existing app remains installed. One-time preview signing key; future in-place updates are not guaranteed." --prerelease
+      - name: Add website download link after release
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'PY'
+          import base64, json, os, urllib.request
+          path = 'templates/public/home.html'
+          url = 'https://api.github.com/repos/' + os.environ['GITHUB_REPOSITORY'] + '/contents/' + path
+          headers = {'Authorization': 'Bearer ' + os.environ['GH_TOKEN'], 'Accept': 'application/vnd.github+json'}
+          with urllib.request.urlopen(urllib.request.Request(url, headers=headers)) as r:
+              old = json.load(r)
+          body = base64.b64decode(old['content']).decode()
+          anchor = '<a class="button" href="https://github.com/jaswanth170417-hash/Medicine-Timing/releases/download/v1.2.6-preview/'
+          assert anchor in body
+          link = '<a class="button" href="https://github.com/jaswanth170417-hash/Medicine-Timing/releases/download/v1.2.9-preview/Medicine-Timing-1.2.9.apk">Download 1.2.9 preview (separate installation)</a>\n    '
+          if link.strip() not in body:
+              body = body.replace(anchor, link + anchor, 1)
+              data = json.dumps({'message':'Publish signed Android 1.2.9 preview download','sha':old['sha'],'content':base64.b64encode(body.encode()).decode(),'branch':'main'}).encode()
+              with urllib.request.urlopen(urllib.request.Request(url, data=data, headers=headers, method='PUT')) as r:
+                  print('Website source updated:', r.status)
+          PY
