@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
     paths: ['.github/workflows/preview-129.yml']
+concurrency:
+  group: android-preview-129
+  cancel-in-progress: true
 permissions:
   contents: write
 jobs:
@@ -59,7 +62,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create v1.2.9-preview Medicine-Timing-1.2.9.apk Medicine-Timing-1.2.9.apk.sha256 --target "$GITHUB_SHA" --title "Medicine Timing 1.2.9 separate preview" --notes "Separate installation; existing app remains installed. One-time preview signing key; future in-place updates are not guaranteed." --prerelease
+          if ! gh release view v1.2.9-preview >/dev/null 2>&1; then
+            gh release create v1.2.9-preview Medicine-Timing-1.2.9.apk Medicine-Timing-1.2.9.apk.sha256 --target "$GITHUB_SHA" --title "Medicine Timing 1.2.9 separate preview" --notes "Separate installation; existing app remains installed. One-time preview signing key; future in-place updates are not guaranteed." --prerelease
+          fi
       - name: Add website download link after release
         working-directory: .
         env:
