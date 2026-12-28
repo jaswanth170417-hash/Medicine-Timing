@@ -7,22 +7,22 @@ import 'package:material_ui/material_ui.dart';
 class MedPalette {
   const MedPalette._();
 
-  static const deepTeal = Color(0xff17604e);
-  static const primaryTeal = Color(0xff17604e);
-  static const midTeal = Color(0xff357670);
-  static const mistTeal = Color(0xff9acac0);
-  static const mint = Color(0xffd9f0e6);
-  static const mintGlow = Color(0xffc1f6e3);
-  static const lightMint = Color(0xffd9f0e6);
-  static const lightBg = Color(0xfff8f5ee);
-  static const lightTile = Color(0xffe7f2ef);
-  static const darkBg = Color(0xff0c2522);
-  static const darkCard = Color(0xff143238);
-  static const darkTile = Color(0xff204148);
-  static const ink = Color(0xff0c2522);
-  static const muted = Color(0xff486266);
-  static const darkMuted = Color(0xffb0ceca);
-  static const coral = Color(0xffef675b);
+  static const deepTeal = Color(0xff1d4ed8);
+  static const primaryTeal = Color(0xff1d4ed8);
+  static const midTeal = Color(0xff3b82f6);
+  static const mistTeal = Color(0xff93c5fd);
+  static const mint = Color(0xffdbeafe);
+  static const mintGlow = Color(0xffbfdbfe);
+  static const lightMint = Color(0xffdbeafe);
+  static const lightBg = Color(0xfff4f7fb);
+  static const lightTile = Color(0xffeef4ff);
+  static const darkBg = Color(0xff0b1120);
+  static const darkCard = Color(0xff131c31);
+  static const darkTile = Color(0xff1e293b);
+  static const ink = Color(0xff0f172a);
+  static const muted = Color(0xff475569);
+  static const darkMuted = Color(0xff94a3b8);
+  static const coral = Color(0xfff43f5e);
 
   static bool isDark(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark;
