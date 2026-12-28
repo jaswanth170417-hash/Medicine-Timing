@@ -1,4 +1,5 @@
 import 'package:intl/intl.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -47,7 +48,7 @@ class _AiHelperState extends State<AiHelper> {
 
   Future<void> _ask(String rawQuery, {String? category}) async {
     final query = rawQuery.trim();
-    if (query.isEmpty) return;
+    if (query.isEmpty || _thinking) return;
     final s = context.read<Session>();
     FocusScope.of(context).unfocus();
     setState(() {
@@ -58,7 +59,12 @@ class _AiHelperState extends State<AiHelper> {
     });
     await Future<void>.delayed(const Duration(milliseconds: 220));
     if (!mounted) return;
-    final reply = _buildRealReply(s, query, category: category);
+    String reply;
+    try {
+      reply = _buildRealReply(s, query, category: category);
+    } catch (_) {
+      reply = 'Unable to read the saved schedule. Refresh and try again.';
+    }
     setState(() {
       _messages.add(_HelperMessage(fromUser: false, text: reply));
       _thinking = false;
@@ -283,6 +289,34 @@ class _AiHelperState extends State<AiHelper> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: OutlinedButton.icon(
+                icon: const Icon(Icons.menu_book_outlined, color: Colors.white),
+                label: Text(te ? 'వైద్య సమాచారం' : 'Research trusted medical sources',
+                  style: const TextStyle(color: Colors.white)),
+                onPressed: () => showModalBottomSheet<void>(
+                  context: context,
+                  builder: (ctx) => SafeArea(child: ListView(shrinkWrap: true, children: [
+                    const ListTile(title: Text('Medical research sources'),
+                      subtitle: Text('Educational information only. Ask a clinician before changing medicines.')),
+                    for (final source in [
+                      ('MedlinePlus', 'https://medlineplus.gov/druginformation.html'),
+                      ('NHS Medicines', 'https://www.nhs.uk/medicines/'),
+                      ('PubMed', 'https://pubmed.ncbi.nlm.nih.gov/'),
+                    ])
+                      ListTile(title: Text(source.$1), trailing: const Icon(Icons.open_in_new),
+                        onTap: () async {
+                          try {
+                            if (await launchUrl(Uri.parse(source.$2), mode: LaunchMode.inAppBrowserView)) { return; }
+                          } catch (_) {}
+                          if (ctx.mounted) { ScaffoldMessenger.of(ctx).showSnackBar(
+                            const SnackBar(content: Text('Unable to open source. Try again.'))); }
+                        }),
+                  ])),
+                ),
+              ),
+            ),
             // Top bar: Back arrow, "AI helper", overflow menu
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),

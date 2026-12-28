@@ -12,6 +12,20 @@ permissions:
   contents: read
 
 jobs:
+  full-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DJANGO_DEBUG: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt
+      - run: python manage.py test --verbosity 1
   regression:
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -48,7 +62,32 @@ jobs:
           SQL
       - run: python manage.py check
       - run: python manage.py makemigrations --check --dry-run
-      - run: python manage.py test tests.test_prelaunch_security tests.test_security_audit tests.test_security_followup --verbosity 2
+      - run: python manage.py test tests.test_prelaunch_security tests.test_security_audit tests.test_security_followup tests.test_production_readiness --verbosity 2
+      - name: Encrypted PostgreSQL recovery drill (isolated CI databases only)
+        env:
+          CI_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+          PGPASSWORD: ci-only-django-password
+          DATABASE_URL: postgresql://medtime_ci:ci-only-django-password@127.0.0.1:5432/medtime_ci?sslmode=disable
+        run: |
+          export BACKUP_ENCRYPTION_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
+          python manage.py migrate --noinput
+          python manage.py shell -c "from accounts.models import User; User.objects.create_user('recovery-fixture', 'recovery@example.test')"
+          mkdir -m 700 -p "$RUNNER_TEMP/recovery-dumps" "$RUNNER_TEMP/recovery-bin"
+          cat > "$RUNNER_TEMP/recovery-bin/pg_dump" <<'SH'
+          #!/bin/sh
+          exec docker exec -i -e PGHOST -e PGPORT -e PGUSER -e PGDATABASE -e PGPASSWORD -e PGSSLMODE "$CI_POSTGRES_CONTAINER" pg_dump "$@"
+          SH
+          chmod 700 "$RUNNER_TEMP/recovery-bin/pg_dump"
+          PATH="$RUNNER_TEMP/recovery-bin:$PATH" python manage.py backup_database --directory "$RUNNER_TEMP/recovery-dumps"
+          archive="$(find "$RUNNER_TEMP/recovery-dumps" -name '*.dump.mtbackup' -print -quit)"
+          test -n "$archive"
+          python manage.py verify_backup "$archive"
+          python manage.py verify_backup "$archive" --extract-to "$RUNNER_TEMP/recovery-dumps/isolated.dump"
+          docker exec -e PGPASSWORD "$CI_POSTGRES_CONTAINER" createdb -h 127.0.0.1 -U medtime_ci medtime_restore_ci
+          docker exec -i -e PGPASSWORD "$CI_POSTGRES_CONTAINER" pg_restore -h 127.0.0.1 -U medtime_ci -d medtime_restore_ci --exit-on-error --no-owner --no-privileges < "$RUNNER_TEMP/recovery-dumps/isolated.dump"
+          test "$(psql -h 127.0.0.1 -U medtime_ci -d medtime_restore_ci -Atc "SELECT count(*) FROM users WHERE email = 'recovery@example.test'")" = 1
+          DATABASE_URL=postgresql://medtime_ci:ci-only-django-password@127.0.0.1:5432/medtime_restore_ci python manage.py verify_security --database-only
+          rm -f "$RUNNER_TEMP/recovery-dumps/isolated.dump"
       - name: Verify production configuration without connecting to any service
         env:
           DJANGO_DEBUG: '0'
@@ -59,6 +98,7 @@ jobs:
         run: |
           export DJANGO_SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(64))')"
           export REPORT_ENCRYPTION_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
+          export BACKUP_ENCRYPTION_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
           export TURNSTILE_SITE_KEY=ci-only-site-key
           export TURNSTILE_SECRET_KEY=ci-only-secret-key
           python manage.py check --deploy
@@ -116,7 +156,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          fetch-depth: 1
+          fetch-depth: 0
       - name: Download verified Gitleaks release
         run: |
           curl --fail --silent --show-error --location https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz -o /tmp/gitleaks.tar.gz
@@ -127,3 +167,6 @@ jobs:
           mkdir -p /tmp/scan-source
           git archive HEAD | tar -x -C /tmp/scan-source
           /tmp/gitleaks dir --redact=100 --no-banner /tmp/scan-source
+      - name: Scan reachable Git history (redacted)
+        if: always()
+        run: /tmp/gitleaks git --redact=100 --no-banner --log-opts="--all" --max-target-megabytes=3 .

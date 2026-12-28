@@ -49,3 +49,5 @@ After an outage, review missed reminders and appointment statuses. Delivery atte
 - [Supabase Storage buckets](https://supabase.com/docs/guides/storage/buckets/fundamentals)
 - [Celery periodic tasks](https://docs.celeryq.dev/en/stable/userguide/periodic-tasks.html)
 
+
+See [production readiness and rollout](../documentation/PRODUCTION_READINESS.md) for encrypted backups, monitoring, mandatory CI and staged rollback. Do not enable production jobs or change provider settings until separately approved.

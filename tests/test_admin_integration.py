@@ -259,12 +259,14 @@ class AdminPanelIntegrationTests(TestCase):
 
                 dl_resp = self.client.get(reverse("admin-database-backup-download", args=[backup.pk]))
                 self.assertEqual(dl_resp.status_code, 200)
-                parsed = json.loads(dl_resp.content.decode("utf-8"))
+                from administration.backup_crypto import decrypt_json
+                self.assertNotIn(b'"model"', dl_resp.content)
+                parsed = json.loads(decrypt_json(dl_resp.content).decode("utf-8"))
                 self.assertTrue(any(obj["model"] == "accounts.user" for obj in parsed))
 
                 export_resp = self.client.get(reverse("admin-database-export"))
                 self.assertEqual(export_resp.status_code, 200)
-                self.assertTrue(isinstance(json.loads(export_resp.content.decode("utf-8")), list))
+                self.assertTrue(isinstance(json.loads(decrypt_json(export_resp.content).decode("utf-8")), list))
 
                 # Preflight verify
                 restore_url = reverse("admin-database-restore")

@@ -3,6 +3,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.http import Http404
+from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -29,8 +30,8 @@ class AppointmentForm(forms.ModelForm):
 
 @login_required
 def listing(request):
-    items = Appointment.objects.filter(user=request.user).select_related("doctor").order_by("-at")
-    return render(request, "appointments/list.html", {"items":items})
+    items = Appointment.objects.filter(user=request.user).select_related("doctor").order_by("-at","pk")
+    return render(request, "appointments/list.html", {"items": Paginator(items, 20).get_page(request.GET.get("page"))})
 
 @login_required
 def detail(request, pk):

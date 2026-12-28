@@ -8,6 +8,7 @@ import '../state/session.dart';
 import '../widgets/design_system.dart';
 import '../widgets/editor.dart';
 import '../widgets/insights.dart';
+import '../widgets/paged_column.dart';
 
 Future<void> medicine(BuildContext c, [RowData? existing]) async {
   final s = c.read<Session>();
@@ -126,7 +127,7 @@ class Medicines extends StatelessWidget {
             ],
           ),
         ),
-        if (s.meds.isEmpty)
+        if (s.meds.isEmpty && !s.busy)
           Container(
             padding: const EdgeInsets.all(28),
             decoration: BoxDecoration(
@@ -165,9 +166,9 @@ class Medicines extends StatelessWidget {
               ],
             ),
           ),
-        for (var i = 0; i < s.meds.length; i++)
-          Builder(
-            builder: (context) {
+        PagedColumn(
+            count: s.meds.length,
+            itemBuilder: (context, i) {
               final m = s.meds[i];
               final isLow = low(m);
               final timesText = m['archived'] == true

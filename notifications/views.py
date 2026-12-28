@@ -9,6 +9,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import IntegrityError, transaction
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
+from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import Resolver404, resolve
 from django.utils import timezone
@@ -40,9 +41,9 @@ def service_worker(request):
 
 @login_required
 def listing(request):
-    items = Notification.objects.filter(user=request.user, dismissed=False)
+    items = Notification.objects.filter(user=request.user, dismissed=False).order_by("-created_at", "pk")
     channels = getattr(request.user, "channels", None) or ChannelPreference.objects.get_or_create(user=request.user)[0]
-    message_logs = MessageLog.objects.filter(user=request.user)[:30]
+    message_logs = Paginator(MessageLog.objects.filter(user=request.user).order_by("-created_at", "pk"),20).get_page(request.GET.get("message_page"))
     medicines = Medicine.objects.filter(user=request.user, archived=False).select_related("inventory")[:40]
     appointments = (
         Appointment.objects.filter(
@@ -57,7 +58,7 @@ def listing(request):
         request,
         "notifications/list.html",
         {
-            "items": items[:150],
+            "items": Paginator(items,20).get_page(request.GET.get("page")),
             "vapid": settings.VAPID_PUBLIC_KEY,
             "channels": channels,
             "sms_enabled": sms_enabled(),

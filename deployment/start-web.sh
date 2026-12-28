@@ -1,7 +1,11 @@
 #!/bin/sh
 set -eu
 
-python manage.py migrate --noinput
+case "${MEDTIME_APPLY_MIGRATIONS:-1}" in
+    1) python manage.py migrate --noinput ;;
+    0) python manage.py migrate --check ;;
+    *) echo "Invalid MEDTIME_APPLY_MIGRATIONS" >&2; exit 2 ;;
+esac
 python manage.py collectstatic --noinput
 
 # Single-service Render deployment. Dedicated Celery deployments use their own scheduler.

@@ -250,7 +250,7 @@ class RolePermissionForm(forms.Form):
 
 
 class BackupRestoreForm(forms.Form):
-    backup_file = forms.FileField(required=False, label="Upload JSON backup file")
+    backup_file = forms.FileField(required=False, label="Upload encrypted backup or legacy JSON file")
     backup_id = forms.UUIDField(required=False, widget=forms.HiddenInput)
     confirmation = forms.CharField(required=False, max_length=64, label="Confirmation phrase")
     password = forms.CharField(required=False, strip=False, widget=forms.PasswordInput, label="Super Admin password")

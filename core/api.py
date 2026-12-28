@@ -62,7 +62,7 @@ def body(request, allowed):
 
 def page(request, rows):
     pager = PageNumberPagination()
-    pager.page_size = 30
+    pager.page_size = 20
     return pager.get_paginated_response(pager.paginate_queryset(rows, request))
 
 
@@ -160,7 +160,7 @@ class Medications(APIView):
         q = request.GET.get("q", "")[:150]
         rows = items.filter(name__icontains=q).order_by("name", "id")
         pager = PageNumberPagination()
-        pager.page_size = 30
+        pager.page_size = 20
         response = pager.get_paginated_response(MedicationData(pager.paginate_queryset(rows,request),many=True).data)
         return response
 

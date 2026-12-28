@@ -4,6 +4,7 @@ from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.db import connection
 from core.storage_security import storage_origin
+from administration.backup_crypto import backup_key
 
 
 def managed_tables():
@@ -65,6 +66,10 @@ def configuration_findings():
     if (len(settings.REPORT_ENCRYPTION_KEY) < 32
             or settings.REPORT_ENCRYPTION_KEY == settings.SECRET_KEY):
         findings.append("An independent report encryption key is required.")
+    try:
+        backup_key()
+    except ValueError:
+        findings.append("An independent backup encryption key is required.")
     if not (settings.SIGNUP_BOT_PROTECTION and settings.TURNSTILE_SITE_KEY
             and settings.TURNSTILE_SECRET_KEY):
         findings.append("Production signup challenge keys are required.")

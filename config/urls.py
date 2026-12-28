@@ -8,6 +8,7 @@ from accounts.forms import AccountPasswordResetForm
 from appointments import views as appointments
 from calendar_module.views import index as calendar
 from core import views as core
+from core import health
 from core.email_backend import reset_sender_is_test_only
 from administration import views as administration
 from administration import management_views, reports as admin_reports
@@ -29,6 +30,8 @@ def auth_form(view,title,success,**kwargs):
                         success_url=reverse_lazy(success),**kwargs)
 
 urlpatterns = [
+    path("health/ready/", health.ready, name="health-ready"),
+    path("health/reminders/", health.reminders_ready, name="health-reminders"),
     path("i18n/", include("django.conf.urls.i18n")),
     path("favicon.ico", RedirectView.as_view(url=lazy(static, str)("images/medicine-timing.ico"))),
     path("api/v1/", include("core.api")),

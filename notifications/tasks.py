@@ -7,6 +7,8 @@ from django.conf import settings
 from django.core.mail import send_mail
 from django.db import transaction
 from django.utils import timezone
+from django.db.models import F
+from administration.models import JobRun
 from django.template.loader import render_to_string
 from pywebpush import WebPushException, webpush
 
@@ -116,12 +118,18 @@ def send(pk):
 
 @shared_task
 def dispatch():
-    items = Notification.objects.filter(created_at__gte=timezone.now() - timedelta(minutes=45), dismissed=False)
-    candidates = (
-        items.filter(user__channels__email=True, email_sent=False)
-        | items.filter(user__channels__push=True, push_sent=False)
-        | items.filter(user__channels__sms=True, sms_sent=False)
-        | items.filter(user__channels__whatsapp=True, whatsapp_sent=False)
-    ).distinct()
-    for pk in candidates.values_list("pk", flat=True).iterator():
-        send(pk)
+    job, _ = JobRun.objects.get_or_create(job="notification-delivery")
+    try:
+        items = Notification.objects.filter(created_at__gte=timezone.now() - timedelta(minutes=45), dismissed=False)
+        candidates = (
+            items.filter(user__channels__email=True, email_sent=False)
+            | items.filter(user__channels__push=True, push_sent=False)
+            | items.filter(user__channels__sms=True, sms_sent=False)
+            | items.filter(user__channels__whatsapp=True, whatsapp_sent=False)
+        ).distinct()
+        for pk in candidates.values_list("pk", flat=True).iterator():
+            send(pk)
+    except Exception as error:
+        JobRun.objects.filter(pk=job.pk).update(failures=F("failures") + 1, last_error=type(error).__name__)
+        raise
+    JobRun.objects.filter(pk=job.pk).update(last_success=timezone.now(), last_error="")

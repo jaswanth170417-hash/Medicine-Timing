@@ -44,7 +44,7 @@ class MaintenanceMode:
         self.get_response = get_response
 
     def __call__(self, request):
-        if request.path_info == reverse("google-site-verification"):
+        if request.path_info in {reverse("google-site-verification"), reverse("health-ready"), reverse("health-reminders")}:
             return self.get_response(request)
 
         settings_obj = site_settings(request)

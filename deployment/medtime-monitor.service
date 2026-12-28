@@ -1,0 +1,12 @@
+[Unit]
+Description=Medicine-Timing health and backup alert checks
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=medtime
+WorkingDirectory=/srv/medtime
+EnvironmentFile=/etc/medtime.env
+UMask=0077
+NoNewPrivileges=true
+ExecStart=/srv/medtime/.venv/bin/python manage.py check_operations --require-backup --alert

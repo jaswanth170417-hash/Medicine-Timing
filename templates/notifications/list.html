@@ -28,6 +28,7 @@
     {% empty %}
       <p>No notifications yet.</p>
     {% endfor %}
+    {% include 'components/pagination.html' with page_obj=items %}
   </section>
 
   <div>
@@ -112,6 +113,7 @@
       {% empty %}
         <p>No SMS or WhatsApp messages sent yet.</p>
       {% endfor %}
+      {% include 'components/pagination.html' with page_obj=message_logs page_key='message_page' %}
     </section>
   </div>
 </div>

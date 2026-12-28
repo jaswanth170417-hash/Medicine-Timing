@@ -11,11 +11,14 @@ from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.core.management import call_command
+from django.core import serializers
+from django.core.management.color import no_style
 from django.core.paginator import Paginator
 from django.db import DatabaseError, connection, transaction
 from django.db.models import Count, Q, Sum
 from django.db.models.functions import TruncDate, TruncMonth
 from django.http import Http404, HttpResponse
+from django.utils.http import content_disposition_header
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
@@ -27,6 +30,7 @@ from reportlab.platypus import Paragraph, SimpleDocTemplate, Table, TableStyle
 
 from accounts.models import User
 from administration.forms import BackupRestoreForm
+from administration.backup_crypto import PREFIX, OVERHEAD, encrypt_json, decrypt_json
 from administration.models import (
     Announcement,
     AuditLog,
@@ -314,6 +318,9 @@ def _backup_directory():
         root = Path(configured).resolve()
     else:
         root = (Path(tempfile.gettempdir()) / "medicine-timing-backups").resolve()
+    served = [Path(p).resolve() for p in (settings.BASE_DIR, settings.MEDIA_ROOT, settings.STATIC_ROOT) if p]
+    if any(root.is_relative_to(p) for p in served):
+        raise PermissionDenied("Choose a private backup directory outside served paths.")
     root.mkdir(parents=True, exist_ok=True)
     try:
         os.chmod(root, 0o700)
@@ -371,7 +378,7 @@ def _database_context(available, request, restore_form=None, preflight=None):
         model_key = "users"
     rec_q = request.GET.get("rec_q", "").strip()[:120]
     label, fields, qs = _explorer_queryset(model_key, rec_q)
-    page_obj = Paginator(qs.values_list(*fields), 10).get_page(request.GET.get("rec_page"))
+    page_obj = Paginator(qs.values_list(*fields), 20).get_page(request.GET.get("rec_page"))
     return {
         "available": available,
         "vendor": connection.vendor,
@@ -481,10 +488,14 @@ def database_backup_create(request):
     if not request.user.is_superuser:
         raise PermissionDenied
     payload, record_count = _database_snapshot_json()
+    try:
+        payload = encrypt_json(payload)
+    except ValueError:
+        return HttpResponse("Encrypted backup configuration is unavailable.", status=503)
     checksum = hashlib.sha256(payload).hexdigest()
     stamp = timezone.now().strftime("%Y%m%dT%H%M%S")
     backup_dir = _backup_directory()
-    filename = f"medicine-timing-backup-{stamp}.json"
+    filename = f"medicine-timing-backup-{stamp}.mtbackup"
     target = (backup_dir / filename).resolve()
     if not target.is_relative_to(backup_dir):
         raise PermissionDenied
@@ -501,7 +512,7 @@ def database_backup_create(request):
         record_count=record_count,
         status="completed",
         file_path=str(target),
-        notes="Application data JSON snapshot",
+        notes="Authenticated encrypted application snapshot",
     )
     AuditLog.objects.create(actor=request.user, action=f"Created database backup {filename} ({record_count} records)")
     messages.success(request, f"Backup created: {filename} ({record_count} records).")
@@ -521,8 +532,17 @@ def database_backup_download(request, pk):
     if not target.is_relative_to(backup_dir) or not target.is_file():
         raise Http404
     payload = target.read_bytes()
-    response = HttpResponse(payload, content_type="application/json; charset=utf-8")
-    response["Content-Disposition"] = f'attachment; filename="{backup.filename}"'
+    if hashlib.sha256(payload).hexdigest() != backup.checksum:
+        return HttpResponse("Backup checksum verification failed.", status=409)
+    try:
+        if payload.startswith(PREFIX):
+            decrypt_json(payload)  # verify authentication before releasing
+        else:
+            payload = encrypt_json(payload)  # legacy plaintext is never downloaded as plaintext
+    except ValueError:
+        return HttpResponse("Backup encryption or authentication failed.", status=503)
+    response = HttpResponse(payload, content_type="application/octet-stream")
+    response["Content-Disposition"] = content_disposition_header(True, Path(backup.filename).stem + ".mtbackup")
     response["X-Content-Type-Options"] = "nosniff"
     response["Cache-Control"] = "private, no-store"
     AuditLog.objects.create(actor=request.user, action=f"Downloaded database backup {backup.filename}")
@@ -536,8 +556,12 @@ def database_export(request):
         raise PermissionDenied
     payload, record_count = _database_snapshot_json()
     stamp = timezone.now().strftime("%Y%m%dT%H%M%S")
-    filename = f"medicine-timing-export-{stamp}.json"
-    response = HttpResponse(payload, content_type="application/json; charset=utf-8")
+    filename = f"medicine-timing-export-{stamp}.mtbackup"
+    try:
+        payload = encrypt_json(payload)
+    except ValueError:
+        return HttpResponse("Encrypted backup configuration is unavailable.", status=503)
+    response = HttpResponse(payload, content_type="application/octet-stream")
     response["Content-Disposition"] = f'attachment; filename="{filename}"'
     response["X-Content-Type-Options"] = "nosniff"
     response["Cache-Control"] = "private, no-store"
@@ -562,6 +586,8 @@ def database_restore(request):
     if request.FILES.get("backup_file"):
         uploaded = request.FILES["backup_file"]
         source_name = uploaded.name
+        if uploaded.size > 5 * 1024 * 1024 + OVERHEAD:
+            return HttpResponse("Backup file exceeds the 5 MB restore limit.", status=400)
         raw_bytes = uploaded.read()
     elif request.POST.get("backup_id"):
         backup = get_object_or_404(DatabaseBackup, pk=request.POST["backup_id"])
@@ -572,6 +598,8 @@ def database_restore(request):
             return redirect("admin-database")
         source_name = backup.filename
         expected_checksum = backup.checksum
+        if target.stat().st_size > 5 * 1024 * 1024 + OVERHEAD:
+            return HttpResponse("Backup file exceeds the 5 MB restore limit.", status=400)
         raw_bytes = target.read_bytes()
     else:
         messages.error(request, "Upload a backup JSON file or choose a backup from history.")
@@ -583,7 +611,11 @@ def database_restore(request):
         )
 
     try:
-        records, model_counts, checksum = _validate_backup_payload(raw_bytes)
+        envelope_checksum = hashlib.sha256(raw_bytes).hexdigest()
+        if raw_bytes.startswith(PREFIX):
+            raw_bytes = decrypt_json(raw_bytes)
+        records, model_counts, _ = _validate_backup_payload(raw_bytes)
+        checksum = envelope_checksum
     except ValueError as exc:
         messages.error(request, str(exc))
         return render(
@@ -622,6 +654,8 @@ def database_restore(request):
             _database_context(available, request, form, preflight=preflight),
         )
 
+    if not settings.BACKUP_ALLOW_WEB_RESTORE:
+        return HttpResponse("Web restore is disabled in production. Use an approved isolated recovery drill.", status=403)
     password = request.POST.get("password", "")
     confirmation = request.POST.get("confirmation", "").strip()
     if not request.user.check_password(password) or confirmation != "RESTORE BACKUP":
@@ -633,13 +667,24 @@ def database_restore(request):
             status=400,
         )
 
-    backup_dir = _backup_directory()
-    with tempfile.NamedTemporaryFile(dir=backup_dir, prefix=".restore-", suffix=".json", delete=False) as staged:
-        staged.write(raw_bytes)
-        staged_path = Path(staged.name)
     try:
-        with transaction.atomic():
-            call_command("loaddata", str(staged_path), verbosity=0)
+        # Restore fixture records in memory; never create a decrypted backup file.
+        using = connection.alias
+        deferred = []
+        restored_models = set()
+        with transaction.atomic(using=using), connection.constraint_checks_disabled():
+            for obj in serializers.deserialize("json", raw_bytes, handle_forward_references=True):
+                obj.save(using=using)
+                restored_models.add(type(obj.object))
+                if obj.deferred_fields:
+                    deferred.append(obj)
+            for obj in deferred:
+                obj.save_deferred_fields(using=using)
+            connection.check_constraints()
+            statements = connection.ops.sequence_reset_sql(no_style(), list(restored_models))
+            with connection.cursor() as cursor:
+                for statement in statements:
+                    cursor.execute(statement)
         AuditLog.objects.create(
             actor=request.user,
             action=f"Executed guarded restore from {source_name} ({len(records)} records)",
@@ -649,10 +694,6 @@ def database_restore(request):
     except Exception:
         messages.error(request, "Restore could not complete due to a data or constraint error. No changes were committed.")
         return render(
-            request,
-            "administration/database.html",
-            _database_context(available, request, form, preflight=preflight),
-            status=400,
+            request, "administration/database.html",
+            _database_context(available, request, form, preflight=preflight), status=400,
         )
-    finally:
-        staged_path.unlink(missing_ok=True)

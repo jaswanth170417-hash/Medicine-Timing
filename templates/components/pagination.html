@@ -1,0 +1,21 @@
+{% if page_obj.paginator.num_pages > 1 %}
+<nav class="actions list-pagination" aria-label="List pages">
+  {% if page_key == 'upload_page' %}
+    {% if page_obj.has_previous %}<a class="button outline compact" href="{% querystring upload_page=page_obj.previous_page_number %}">Previous</a>{% endif %}
+    <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}<a class="button outline compact" href="{% querystring upload_page=page_obj.next_page_number %}">Next</a>{% endif %}
+  {% elif page_key == 'saved_page' %}
+    {% if page_obj.has_previous %}<a class="button outline compact" href="{% querystring saved_page=page_obj.previous_page_number %}">Previous</a>{% endif %}
+    <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}<a class="button outline compact" href="{% querystring saved_page=page_obj.next_page_number %}">Next</a>{% endif %}
+  {% elif page_key == 'message_page' %}
+    {% if page_obj.has_previous %}<a class="button outline compact" href="{% querystring message_page=page_obj.previous_page_number %}">Previous</a>{% endif %}
+    <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}<a class="button outline compact" href="{% querystring message_page=page_obj.next_page_number %}">Next</a>{% endif %}
+  {% else %}
+    {% if page_obj.has_previous %}<a class="button outline compact" href="{% querystring page=page_obj.previous_page_number %}">Previous</a>{% endif %}
+    <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}<a class="button outline compact" href="{% querystring page=page_obj.next_page_number %}">Next</a>{% endif %}
+  {% endif %}
+</nav>
+{% endif %}

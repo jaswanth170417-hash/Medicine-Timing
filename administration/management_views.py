@@ -1,4 +1,5 @@
 import csv
+from html import escape
 import unicodedata
 from io import BytesIO
 
@@ -440,7 +441,7 @@ def ticket_export(request):
         styles = getSampleStyleSheet()
         table_rows = [[Paragraph(cell, styles["BodyText"]) for cell in headers]]
         for row in rows:
-            table_rows.append([Paragraph(str(cell)[:300], styles["BodyText"]) for cell in row])
+            table_rows.append([Paragraph(escape(str(cell)[:300]), styles["BodyText"]) for cell in row])
         table = Table(table_rows, colWidths=[115, 130, 120, 240, 60, 50], repeatRows=1)
         table.setStyle(
             TableStyle(
@@ -545,7 +546,7 @@ def content_list(request):
         request,
         "administration/content.html",
         {
-            "entries": Paginator(entries, 15).get_page(request.GET.get("page")),
+            "entries": Paginator(entries, 20).get_page(request.GET.get("page")),
             "form": form,
             "kinds": SiteContent.Kind.choices,
             "selected_kind": kind,
@@ -913,7 +914,7 @@ def email_management(request):
             "test_reset_sender": reset_sender_is_test_only(),
             "counts": counts,
             "templates": EmailTemplate.objects.all(),
-            "logs": Paginator(logs, 15).get_page(request.GET.get("page")),
+            "logs": Paginator(logs, 20).get_page(request.GET.get("page")),
             "test_form": test_form,
             "query": log_q,
             "selected_status": log_status,

@@ -2,12 +2,15 @@ import os
 import shutil
 import subprocess
 import tempfile
+import threading
 from pathlib import Path
 
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.db import connection
 from django.utils import timezone
+from administration.backup_crypto import backup_key, encrypt_stream, POSTGRES_KIND
+from administration.models import JobRun
 
 
 class Command(BaseCommand):
@@ -19,6 +22,10 @@ class Command(BaseCommand):
     def handle(self, *args, directory, **options):
         if connection.vendor != "postgresql":
             raise CommandError("This command requires PostgreSQL.")
+        try:
+            backup_key()
+        except ValueError as exc:
+            raise CommandError(str(exc)) from None
         tool = shutil.which("pg_dump")
         if not tool:
             raise CommandError("Install the PostgreSQL client tools before creating a backup.")
@@ -43,20 +50,35 @@ class Command(BaseCommand):
         if "PGSSLMODE" not in env:
             env["PGSSLMODE"] = "require"
         stamp = timezone.now().strftime("%Y%m%dT%H%M%S")
-        with tempfile.NamedTemporaryFile(dir=directory, prefix=".pending-", delete=False) as scratch:
-            staged = Path(scratch.name)
+        staged = None
         try:
-            result = subprocess.run(
-                [tool, "--no-password", "--format=custom", "--file", str(staged)],
-                env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                timeout=900, check=False,
-            )
-            if result.returncode or not staged.stat().st_size:
-                raise CommandError("Backup failed. Check database permissions and client compatibility.")
-            completed = directory / f"medicine-timing-{stamp}-{staged.name.removeprefix('.pending-')}.dump"
+            # pg_dump streams directly through authenticated encryption. No plaintext
+            # dump is ever written to the backup directory.
+            with tempfile.NamedTemporaryFile(dir=directory, prefix=".pending-", delete=False) as scratch:
+                staged = Path(scratch.name)
+                with subprocess.Popen(
+                    [tool, "--no-password", "--format=custom"],
+                    env=env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                ) as process:
+                    deadline = threading.Timer(900, process.kill)
+                    deadline.start()
+                    try:
+                        encrypt_stream(process.stdout, scratch, POSTGRES_KIND)
+                        if process.wait(timeout=10):
+                            raise CommandError("Backup failed. Check database permissions and client compatibility.")
+                    finally:
+                        deadline.cancel()
+                        if process.poll() is None:
+                            process.kill()
+                            process.wait()
+                scratch.flush()
+                os.fsync(scratch.fileno())
+            completed = directory / f"medicine-timing-{stamp}-{staged.name.removeprefix('.pending-')}.dump.mtbackup"
             staged.replace(completed)
-        except (OSError, subprocess.TimeoutExpired):
-            raise CommandError("Backup could not complete. Check disk access and database connectivity.") from None
+            JobRun.objects.update_or_create(job="database-backup", defaults={"last_success": timezone.now(), "last_error": ""})
+        except (OSError, subprocess.TimeoutExpired, ValueError):
+            raise CommandError("Backup could not complete. Check private disk access and database connectivity.") from None
         finally:
-            staged.unlink(missing_ok=True)
-        self.stdout.write(self.style.SUCCESS(f"Backup created: {completed.name}"))
+            if staged:
+                staged.unlink(missing_ok=True)
+        self.stdout.write(self.style.SUCCESS(f"Encrypted backup created: {completed.name}"))

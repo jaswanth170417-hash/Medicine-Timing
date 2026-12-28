@@ -24,6 +24,14 @@ SIGNUP_BOT_PROTECTION = not DEBUG or os.getenv("SIGNUP_BOT_PROTECTION") == "1"
 ADMIN_MFA_REQUIRED = not DEBUG
 TURNSTILE_SITE_KEY = os.getenv("TURNSTILE_SITE_KEY", "").strip()
 TURNSTILE_SECRET_KEY = os.getenv("TURNSTILE_SECRET_KEY", "").strip()
+# Backup keys are separate from both report encryption and Django signing.
+# Development uses a distinct local-only fixture; no production fallback.
+BACKUP_ENCRYPTION_KEY = os.getenv("BACKUP_ENCRYPTION_KEY") or (
+    "local-only-backup-encryption-fixture-not-for-production" if DEBUG else ""
+)
+BACKUP_DIR = os.getenv("BACKUP_DIR", "")
+BACKUP_ALLOW_WEB_RESTORE = DEBUG
+HEALTH_CHECK_ALERT_EMAIL = os.getenv("HEALTH_CHECK_ALERT_EMAIL", "")
 TRUST_PROXY_IP = os.getenv("TRUST_PROXY_IP") == "1"
 if not DEBUG:
     if len(SECRET_KEY) < 50 or len(set(SECRET_KEY)) < 5 or SECRET_KEY.startswith("django-insecure-"):
