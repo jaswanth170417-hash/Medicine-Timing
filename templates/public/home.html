@@ -38,6 +38,7 @@
     <p>{% if lang == "te" %}ఆండ్రాయిడ్ 7 మరియు ఆపైన వెర్షన్‌ల కోసం సైన్ చేసిన ప్రివ్యూ.{% elif lang == "hi" %}Android 7 और उसके बाद के संस्करणों के लिए साइन किया गया प्रीव्यू।{% else %}Signed preview for Android 7 and later. Device testing is pending.{% endif %}</p>
   </div>
   <div class="downloads">
+    <a class="button" href="https://github.com/jaswanth170417-hash/Medicine-Timing/releases/download/v1.2.6-preview/Medicine-Timing-1.2.6.apk">Download 1.2.6 preview (separate installation)</a>
     <a class="button" href="{% url 'android-preview' %}" download="Medicine-Timing-1.2.5.apk">
       {% include 'components/icon.html' with name='download' only %}
       <span>{% if lang == "te" %}డౌన్‌లోడ్ 1.2.5{% elif lang == "hi" %}डाउनलोड 1.2.5{% else %}Download 1.2.5{% endif %} <small>55.1 MB</small></span>
