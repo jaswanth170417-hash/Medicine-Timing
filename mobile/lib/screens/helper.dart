@@ -319,6 +319,8 @@ class _AiHelperState extends State<AiHelper> {
     final s = context.watch<Session>();
     final te = s.telugu;
     final dark = MedPalette.isDark(context);
+    final assistantBubble = dark ? const Color(0xff244139) : MedPalette.mint;
+    final composerSurface = dark ? MedPalette.darkTile : MedPalette.lightBg;
 
     return TealBackdrop(
       gradientHeight: 330,
@@ -677,7 +679,7 @@ class _AiHelperState extends State<AiHelper> {
                                     decoration: BoxDecoration(
                                       color: msg.fromUser
                                           ? MedPalette.deepTeal
-                                          : MedPalette.tileBg(context),
+                                          : assistantBubble,
                                       borderRadius: BorderRadius.circular(18),
                                     ),
                                     child: Text(
@@ -709,6 +711,8 @@ class _AiHelperState extends State<AiHelper> {
                           te ? 'వ్యక్తిగత లేదా ఆరోగ్య వివరాలు పంపవద్దు.' : 'Sends typed questions to OpenRouter. Leave out personal or health details.',
                         ),
                         value: _onlineAnswers,
+                        activeTrackColor: MedPalette.deepTeal,
+                        activeThumbColor: MedPalette.mint,
                         onChanged: _thinking
                             ? null
                             : (enabled) =>
@@ -718,7 +722,8 @@ class _AiHelperState extends State<AiHelper> {
                     Container(
                       padding: const EdgeInsets.fromLTRB(6, 5, 5, 5),
                       decoration: BoxDecoration(
-                        color: MedPalette.tileBg(context),
+                        color: composerSurface,
+                        border: Border.all(color: MedPalette.subtleBorder(context)),
                         borderRadius: BorderRadius.circular(30),
                       ),
                       child: Row(
