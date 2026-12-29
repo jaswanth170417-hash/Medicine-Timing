@@ -103,7 +103,8 @@ class _AiHelperState extends State<AiHelper> {
   String _buildRealReply(Session s, String query, {String? category}) {
     final q = query.toLowerCase();
     final te = s.telugu;
-    if (RegExp(r'\b(fever|chills|cough|rash|headache)\b|జ్వరం|దగ్గు').hasMatch(q)) {
+    if (RegExp(r'\b(fever|chills|cough|rash|headache)\b|జ్వరం|దగ్గు')
+        .hasMatch(q)) {
       return te
           ? 'లక్షణాల గురించి వైద్య నిపుణుడిని సంప్రదించండి.'
           : 'For symptoms such as fever, contact a healthcare professional. I can help with using Medicine-Timing.';
@@ -320,6 +321,7 @@ class _AiHelperState extends State<AiHelper> {
     final te = s.telugu;
     final dark = MedPalette.isDark(context);
     final assistantBubble = dark ? const Color(0xff244139) : MedPalette.mint;
+    final compact = MediaQuery.sizeOf(context).width < 420;
     final composerSurface = dark ? MedPalette.darkTile : MedPalette.lightBg;
 
     return TealBackdrop(
@@ -549,8 +551,8 @@ class _AiHelperState extends State<AiHelper> {
             // Main elevated white assistant card
             Expanded(
               child: Container(
-                margin: const EdgeInsets.fromLTRB(20, 0, 20, 96),
-                padding: const EdgeInsets.all(18),
+                margin: EdgeInsets.fromLTRB(20, 0, 20, compact ? 16 : 86),
+                padding: EdgeInsets.all(compact ? 12 : 18),
                 decoration: BoxDecoration(
                   color: MedPalette.cardBg(context),
                   borderRadius: BorderRadius.circular(30),
@@ -559,38 +561,39 @@ class _AiHelperState extends State<AiHelper> {
                 child: Column(
                   children: [
                     // Top-right circular reset/summary button
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: Tooltip(
-                        message: _messages.isEmpty
-                            ? 'Quick reminder status'
-                            : 'Reset chat',
-                        child: Material(
-                          color: MedPalette.tileBg(context),
-                          shape: const CircleBorder(),
-                          child: InkWell(
-                            customBorder: const CircleBorder(),
-                            onTap: _messages.isEmpty
-                                ? () => _ask('How do reminders work?')
-                                : () => setState(() {
-                                    _messages.clear();
-                                    _selectedCategory = null;
-                                  }),
-                            child: SizedBox(
-                              width: 40,
-                              height: 40,
-                              child: Icon(
-                                _messages.isEmpty
-                                    ? Icons.notifications_active_outlined
-                                    : Icons.refresh_rounded,
-                                size: 20,
-                                color: MedPalette.primaryText(context),
+                    if (!compact)
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: Tooltip(
+                          message: _messages.isEmpty
+                              ? 'Quick reminder status'
+                              : 'Reset chat',
+                          child: Material(
+                            color: MedPalette.tileBg(context),
+                            shape: const CircleBorder(),
+                            child: InkWell(
+                              customBorder: const CircleBorder(),
+                              onTap: _messages.isEmpty
+                                  ? () => _ask('How do reminders work?')
+                                  : () => setState(() {
+                                      _messages.clear();
+                                      _selectedCategory = null;
+                                    }),
+                              child: SizedBox(
+                                width: 40,
+                                height: 40,
+                                child: Icon(
+                                  _messages.isEmpty
+                                      ? Icons.notifications_active_outlined
+                                      : Icons.refresh_rounded,
+                                  size: 20,
+                                  color: MedPalette.primaryText(context),
+                                ),
                               ),
                             ),
                           ),
                         ),
                       ),
-                    ),
                     // Center glowing orb + greeting OR live messages
                     Expanded(
                       child: _messages.isEmpty
@@ -699,31 +702,36 @@ class _AiHelperState extends State<AiHelper> {
                     ),
                     const SizedBox(height: 10),
                     if (s.signed)
-                      SwitchListTile(
-                        dense: true,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 4,
+                      Material(
+                        type: MaterialType.transparency,
+                        child: SwitchListTile(
+                          dense: true,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 4,
+                          ),
+                          title: Text(
+                            te ? 'ఆన్‌లైన్ సమాధానాలు' : 'Online answers',
+                          ),
+                          subtitle: Text(
+                            te ? 'వ్యక్తిగత లేదా ఆరోగ్య వివరాలు పంపవద్దు.' : 'Sends typed questions to OpenRouter. Leave out personal or health details.',
+                          ),
+                          value: _onlineAnswers,
+                          activeTrackColor: MedPalette.deepTeal,
+                          activeThumbColor: MedPalette.mint,
+                          onChanged: _thinking
+                              ? null
+                              : (enabled) =>
+                                    setState(() => _onlineAnswers = enabled),
                         ),
-                        title: Text(
-                          te ? 'ఆన్‌లైన్ సమాధానాలు' : 'Online answers',
-                        ),
-                        subtitle: Text(
-                          te ? 'వ్యక్తిగత లేదా ఆరోగ్య వివరాలు పంపవద్దు.' : 'Sends typed questions to OpenRouter. Leave out personal or health details.',
-                        ),
-                        value: _onlineAnswers,
-                        activeTrackColor: MedPalette.deepTeal,
-                        activeThumbColor: MedPalette.mint,
-                        onChanged: _thinking
-                            ? null
-                            : (enabled) =>
-                                  setState(() => _onlineAnswers = enabled),
                       ),
 
                     Container(
                       padding: const EdgeInsets.fromLTRB(6, 5, 5, 5),
                       decoration: BoxDecoration(
                         color: composerSurface,
-                        border: Border.all(color: MedPalette.subtleBorder(context)),
+                        border: Border.all(
+                          color: MedPalette.subtleBorder(context),
+                        ),
                         borderRadius: BorderRadius.circular(30),
                       ),
                       child: Row(
