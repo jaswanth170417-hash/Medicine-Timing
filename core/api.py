@@ -1,5 +1,7 @@
 """Session-authenticated MedTime API. All object queries start from the signed-in user."""
+import logging
 import os
+import re
 import unicodedata
 
 import requests
@@ -369,6 +371,14 @@ class HelperLimit(UserRateThrottle):
     rate = "6/minute"
 
 
+helper_logger = logging.getLogger(__name__)
+SYMPTOM_QUESTION = re.compile(
+    r"\b(?:fever|chills|cough|headache|vomiting|dizziness|rash|chest pain|shortness of breath)\b"
+    r"|జ్వరం|దగ్గు|తలనొప్పి",
+    re.IGNORECASE,
+)
+
+
 class Helper(APIView):
     permission_classes = [IsAuthenticated]
     throttle_classes = [HelperLimit]
@@ -377,8 +387,18 @@ class Helper(APIView):
         data = body(request, {"question", "language"})
         question = serializers.CharField(max_length=500).run_validation(data.get("question"))
         language = serializers.ChoiceField(choices=["en", "te"]).run_validation(data.get("language", "en"))
+        if SYMPTOM_QUESTION.search(question):
+            answer = (
+                "ఈ సహాయకుడు యాప్ వాడకంపై మాత్రమే సహాయం చేస్తాడు. "
+                "లక్షణాల గురించి వైద్యుడిని లేదా ఆరోగ్య నిపుణుడిని సంప్రదించండి."
+                if language == "te" else
+                "I can help you use Medicine-Timing. For symptoms such as fever, "
+                "contact a healthcare professional for advice."
+            )
+            return Response({"answer": answer})
         key = os.getenv("OPENROUTER_API_KEY")
         if not key:
+            helper_logger.warning("OpenRouter key is missing")
             return Response({"detail": "Online helper is unavailable."}, status=503)
         try:
             response = requests.post(
@@ -404,12 +424,13 @@ class Helper(APIView):
                 allow_redirects=False,
             )
             if response.status_code != 200:
+                helper_logger.warning("OpenRouter returned HTTP %s", response.status_code)
                 return Response({"detail": "Online helper is unavailable."}, status=503)
             answer = response.json()["choices"][0]["message"]["content"]
             if isinstance(answer, str) and answer.strip():
                 return Response({"answer": answer.strip()})
-        except (requests.RequestException, ValueError, KeyError, IndexError, TypeError):
-            pass
+        except (requests.RequestException, ValueError, KeyError, IndexError, TypeError) as exc:
+            helper_logger.warning("OpenRouter request failed: %s", type(exc).__name__)
         return Response({"detail": "Online helper is unavailable."}, status=503)
 
 
