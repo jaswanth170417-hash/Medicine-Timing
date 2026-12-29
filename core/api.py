@@ -405,7 +405,7 @@ class Helper(APIView):
                 "https://openrouter.ai/api/v1/chat/completions",
                 headers={"Authorization": f"Bearer {key}"},
                 json={
-                    "model": os.getenv("OPENROUTER_MODEL") or "openrouter/free",
+                    "model": "openrouter/free",
                     "max_tokens": 300,
                     "provider": {"data_collection": "deny", "zdr": True},
                     "messages": [
