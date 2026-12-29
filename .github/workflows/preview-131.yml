@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/preview-131.yml', 'mobile/lib/screens/helper.dart']
+    paths: ['.github/workflows/preview-131.yml']
 concurrency:
   group: android-preview-131
   cancel-in-progress: true
