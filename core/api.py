@@ -1,5 +1,8 @@
 """Session-authenticated MedTime API. All object queries start from the signed-in user."""
+import os
 import unicodedata
+
+import requests
 from datetime import timedelta
 
 from django.contrib.auth import authenticate, login, logout
@@ -16,7 +19,7 @@ from django.views.decorators.csrf import csrf_protect
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError, PermissionDenied
 from rest_framework.pagination import PageNumberPagination
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import UserRateThrottle
 from rest_framework.views import APIView
@@ -361,7 +364,57 @@ class Settings(APIView):
         return self.get(request)
 
 
+class HelperLimit(UserRateThrottle):
+    scope = "openrouter_helper"
+    rate = "6/minute"
+
+
+class Helper(APIView):
+    permission_classes = [IsAuthenticated]
+    throttle_classes = [HelperLimit]
+
+    def post(self, request):
+        data = body(request, {"question", "language"})
+        question = serializers.CharField(max_length=500).run_validation(data.get("question"))
+        language = serializers.ChoiceField(choices=["en", "te"]).run_validation(data.get("language", "en"))
+        key = os.getenv("OPENROUTER_API_KEY")
+        if not key:
+            return Response({"detail": "Online helper is unavailable."}, status=503)
+        try:
+            response = requests.post(
+                "https://openrouter.ai/api/v1/chat/completions",
+                headers={"Authorization": f"Bearer {key}"},
+                json={
+                    "model": os.getenv("OPENROUTER_MODEL") or "openrouter/free",
+                    "max_tokens": 300,
+                    "provider": {"data_collection": "deny", "zdr": True},
+                    "messages": [
+                        {"role": "system", "content": (
+                            "You are Medicine-Timing app support. Answer only questions about "
+                            "using medicine schedules, reminders, refills, appointments, and "
+                            "account features in this app. You cannot see saved records. "
+                            "Never offer medical advice, dosing information, or treatment guidance. "
+                            "Refer medical questions to a doctor or pharmacist. "
+                            f"Use {'Telugu' if language == 'te' else 'English'}. Keep answers short."
+                        )},
+                        {"role": "user", "content": question},
+                    ],
+                },
+                timeout=(4, 12),
+                allow_redirects=False,
+            )
+            if response.status_code != 200:
+                return Response({"detail": "Online helper is unavailable."}, status=503)
+            answer = response.json()["choices"][0]["message"]["content"]
+            if isinstance(answer, str) and answer.strip():
+                return Response({"answer": answer.strip()})
+        except (requests.RequestException, ValueError, KeyError, IndexError, TypeError):
+            pass
+        return Response({"detail": "Online helper is unavailable."}, status=503)
+
+
 urlpatterns = [
+    path("helper/", Helper.as_view()),
     *[path(f"auth/{action}/",Identity.as_view(),{"action":action}) for action in ("login","register","logout","refresh")],
     path("medications/",Medications.as_view(http_method_names=["get","post","options","head"])),
     path("medications/<uuid:pk>/",Medications.as_view(http_method_names=["get","patch","delete","options","head"])),

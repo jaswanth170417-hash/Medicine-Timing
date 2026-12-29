@@ -57,14 +57,49 @@ class _AiHelperState extends State<AiHelper> {
       _thinking = true;
       _input.clear();
     });
-    await Future<void>.delayed(Duration.zero);
-    if (!mounted) return;
     String reply;
     try {
       reply = _buildRealReply(s, query, category: category);
     } catch (_) {
       reply = s.telugu ? 'షెడ్యూల్ చదవలేకపోయాము. మళ్లీ ప్రయత్నించండి.' : 'Unable to read the saved schedule. Refresh and try again.';
     }
+    if (category == null && s.signed && mounted) {
+      final send = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(s.telugu ? 'ఆన్‌లైన్ సహాయం' : 'Ask OpenRouter?'),
+          content: Text(s.telugu
+              ? 'మీ ప్రశ్న OpenRouter కు వెళ్తుంది. వ్యక్తిగత లేదా ఆరోగ్య వివరాలు పంపవద్దు.'
+              : 'Your question will be sent to OpenRouter. Keep personal and health details out of it.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(s.telugu ? 'స్థానిక సమాధానం' : 'Use local answer'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(s.telugu ? 'పంపండి' : 'Send question'),
+            ),
+          ],
+        ),
+      );
+      if (send == true && mounted) {
+        try {
+          final result = await s.api.call(
+            'helper/',
+            method: 'POST',
+            body: {'question': query, 'language': s.telugu ? 'te' : 'en'},
+
+          );
+          reply = result['answer'] as String;
+        } catch (_) {
+          reply = s.telugu
+              ? 'ఆన్‌లైన్ సహాయం అందుబాటులో లేదు.\n\n$reply'
+              : 'Online helper is unavailable. Here is the local answer.\n\n$reply';
+        }
+      }
+    }
+    if (!mounted) return;
     setState(() {
       _messages.add(_HelperMessage(fromUser: false, text: reply));
       _thinking = false;
