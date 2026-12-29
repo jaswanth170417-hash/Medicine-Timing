@@ -30,6 +30,7 @@ class _AiHelperState extends State<AiHelper> {
   final List<_HelperMessage> _messages = [];
   String? _selectedCategory;
   bool _thinking = false;
+  bool _onlineAnswers = false;
 
   static const _categories = [
     ('Painkillers', '🧠'),
@@ -46,7 +47,11 @@ class _AiHelperState extends State<AiHelper> {
     super.dispose();
   }
 
-  Future<void> _ask(String rawQuery, {String? category}) async {
+  Future<void> _ask(
+    String rawQuery, {
+    String? category,
+    bool typed = false,
+  }) async {
     final query = rawQuery.trim();
     if (query.isEmpty || _thinking) return;
     final s = context.read<Session>();
@@ -61,42 +66,22 @@ class _AiHelperState extends State<AiHelper> {
     try {
       reply = _buildRealReply(s, query, category: category);
     } catch (_) {
-      reply = s.telugu ? 'షెడ్యూల్ చదవలేకపోయాము. మళ్లీ ప్రయత్నించండి.' : 'Unable to read the saved schedule. Refresh and try again.';
+      reply = s.telugu
+          ? 'షెడ్యూల్ చదవలేకపోయాము. మళ్లీ ప్రయత్నించండి.'
+          : 'Unable to read the saved schedule. Refresh and try again.';
     }
-    if (category == null && s.signed && mounted) {
-      final send = await showDialog<bool>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: Text(s.telugu ? 'ఆన్‌లైన్ సహాయం' : 'Ask OpenRouter?'),
-          content: Text(s.telugu
-              ? 'మీ ప్రశ్న OpenRouter కు వెళ్తుంది. వ్యక్తిగత లేదా ఆరోగ్య వివరాలు పంపవద్దు.'
-              : 'Your question will be sent to OpenRouter. Keep personal and health details out of it.'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: Text(s.telugu ? 'స్థానిక సమాధానం' : 'Use local answer'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: Text(s.telugu ? 'పంపండి' : 'Send question'),
-            ),
-          ],
-        ),
-      );
-      if (send == true && mounted) {
-        try {
-          final result = await s.api.call(
-            'helper/',
-            method: 'POST',
-            body: {'question': query, 'language': s.telugu ? 'te' : 'en'},
-
-          );
-          reply = result['answer'] as String;
-        } catch (_) {
-          reply = s.telugu
-              ? 'ఆన్‌లైన్ సహాయం అందుబాటులో లేదు.\n\n$reply'
-              : 'Online helper is unavailable. Here is the local answer.\n\n$reply';
-        }
+    if (typed && _onlineAnswers && s.signed && mounted) {
+      try {
+        final result = await s.api.call(
+          'helper/',
+          method: 'POST',
+          body: {'question': query, 'language': s.telugu ? 'te' : 'en'},
+        );
+        reply = result['answer'] as String;
+      } catch (_) {
+        reply = s.telugu
+            ? 'ఆన్‌లైన్ సహాయం అందుబాటులో లేదు.\n\n$reply'
+            : 'Online helper is unavailable. Here is the local answer.\n\n$reply';
       }
     }
     if (!mounted) return;
@@ -118,12 +103,16 @@ class _AiHelperState extends State<AiHelper> {
   String _buildRealReply(Session s, String query, {String? category}) {
     final q = query.toLowerCase();
     final te = s.telugu;
+    if (RegExp(r'\b(fever|chills|cough|rash|headache)\b|జ్వరం|దగ్గు').hasMatch(q)) {
+      return te
+          ? 'లక్షణాల గురించి వైద్య నిపుణుడిని సంప్రదించండి.'
+          : 'For symptoms such as fever, contact a healthcare professional. I can help with using Medicine-Timing.';
+    }
+
     final now = DateTime.now();
     final medsById = {for (final m in s.meds) m['id']: m};
 
-    final todayDoses = s.doses
-        .where((d) => day(d.due) == day(s.today))
-        .toList()
+    final todayDoses = s.doses.where((d) => day(d.due) == day(s.today)).toList()
       ..sort((a, b) => a.due.compareTo(b.due));
     final openToday = todayDoses.where((d) => d.open).toList();
     final nextOpen = s.doses.where((d) => d.open && d.due.isAfter(now)).toList()
@@ -156,12 +145,17 @@ class _AiHelperState extends State<AiHelper> {
             ? 'మీ సేవ్ చేసిన మందుల్లో "$category" కు సంబంధించినవి లేవు. ప్రస్తుతం ${s.meds.length} మందులు నమోదై ఉన్నాయి.\n\nగమనిక: ఇది మీ షెడ్యూల్ సహాయకుడు మాత్రమే, వైద్య సలహా కాదు.'
             : 'No saved medicines matched "$category". You currently have ${s.meds.length} saved medicines.\n\nNote: I organize your saved schedule and cannot replace medical advice.';
       }
-      final lines = matches.map((m) {
-        final times = (m['schedules'] as List? ?? [])
-            .map((t) => (t['time'] ?? '').toString().split(':').take(2).join(':'))
-            .join(', ');
-        return '• ${m['name']} (${m['dosage']}) — ${food(m)}${times.isNotEmpty ? ' · $times' : ''} · ${m['remaining']} left';
-      }).join('\n');
+      final lines = matches
+          .map((m) {
+            final times = (m['schedules'] as List? ?? [])
+                .map(
+                  (t) =>
+                      (t['time'] ?? '').toString().split(':').take(2).join(':'),
+                )
+                .join(', ');
+            return '• ${m['name']} (${m['dosage']}) — ${food(m)}${times.isNotEmpty ? ' · $times' : ''} · ${m['remaining']} left';
+          })
+          .join('\n');
       return '$category in your schedule:\n$lines\n\nAlways follow your doctor\'s prescribed instructions.';
     }
 
@@ -170,7 +164,9 @@ class _AiHelperState extends State<AiHelper> {
       final name = (m['name'] ?? '').toString();
       if (name.length >= 3 && q.contains(name.toLowerCase())) {
         final times = (m['schedules'] as List? ?? [])
-            .map((t) => (t['time'] ?? '').toString().split(':').take(2).join(':'))
+            .map(
+              (t) => (t['time'] ?? '').toString().split(':').take(2).join(':'),
+            )
             .join(', ');
         final next = nextDose(s, m);
         return '$name\n'
@@ -186,10 +182,12 @@ class _AiHelperState extends State<AiHelper> {
 
     if (q.contains('summary') || q.contains('today') || q.contains('సారాంశం')) {
       final taken = todayDoses.where((d) => d.data['status'] == 'taken').length;
-      final skipped =
-          todayDoses.where((d) => d.data['status'] == 'skipped').length;
-      final missed =
-          todayDoses.where((d) => d.data['status'] == 'missed').length;
+      final skipped = todayDoses
+          .where((d) => d.data['status'] == 'skipped')
+          .length;
+      final missed = todayDoses
+          .where((d) => d.data['status'] == 'missed')
+          .length;
       final weekCounts = Map<String, int>.from(s.week['counts'] ?? {});
       final wTaken = weekCounts['taken'] ?? 0;
       final wTotal =
@@ -209,8 +207,10 @@ class _AiHelperState extends State<AiHelper> {
         return 'All ${s.meds.length} medicines are above their low-stock threshold right now.';
       }
       final list = lowMeds
-          .map((m) =>
-              '• ${m['name']}: ${m['remaining']} left (threshold ${m['threshold']})')
+          .map(
+            (m) =>
+                '• ${m['name']}: ${m['remaining']} left (threshold ${m['threshold']})',
+          )
           .join('\n');
       return 'Refill needed for ${lowMeds.length} medicine(s):\n$list';
     }
@@ -228,10 +228,12 @@ class _AiHelperState extends State<AiHelper> {
     }
 
     if (q.contains('miss') || q.contains('skip')) {
-      final missed =
-          todayDoses.where((d) => d.data['status'] == 'missed').toList();
-      final skipped =
-          todayDoses.where((d) => d.data['status'] == 'skipped').toList();
+      final missed = todayDoses
+          .where((d) => d.data['status'] == 'missed')
+          .toList();
+      final skipped = todayDoses
+          .where((d) => d.data['status'] == 'skipped')
+          .toList();
       if (missed.isEmpty && skipped.isEmpty) {
         return 'Great job! No missed or skipped doses today.';
       }
@@ -241,7 +243,8 @@ class _AiHelperState extends State<AiHelper> {
     }
 
     if (q.contains('alarm') || q.contains('reminder') || q.contains('notify')) {
-      return 'Device reminders are currently ${s.enabled ? 'ENABLED' : 'OFF'}.\n'
+      return 'Open Medicines, choose Add medicine, and set the times from your prescribed schedule. Then open Settings and turn on Device reminders.\n\n'
+          'Device reminders are currently ${s.enabled ? 'ENABLED' : 'OFF'}.\n'
           '• Exact alarm permission: ${s.alerts.exact ? 'Granted' : 'Check Android Settings → Alarms & reminders'}\n'
           '• Open the app after making schedule changes on the website so your phone syncs new alarms.\n'
           '• Use "Test reminder in 1 minute" inside Settings to verify delivery on your locked phone.';
@@ -328,27 +331,56 @@ class _AiHelperState extends State<AiHelper> {
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: OutlinedButton.icon(
                 icon: const Icon(Icons.menu_book_outlined, color: Colors.white),
-                label: Text(te ? 'వైద్య సమాచారం' : 'Research trusted medical sources',
-                  style: const TextStyle(color: Colors.white)),
+                label: Text(
+                  te ? 'వైద్య సమాచారం' : 'Research trusted medical sources',
+                  style: const TextStyle(color: Colors.white),
+                ),
                 onPressed: () => showModalBottomSheet<void>(
                   context: context,
-                  builder: (ctx) => SafeArea(child: ListView(shrinkWrap: true, children: [
-                    const ListTile(title: Text('Medical research sources'),
-                      subtitle: Text('Educational information only. Ask a clinician before changing medicines.')),
-                    for (final source in [
-                      ('MedlinePlus', 'https://medlineplus.gov/druginformation.html'),
-                      ('NHS Medicines', 'https://www.nhs.uk/medicines/'),
-                      ('PubMed', 'https://pubmed.ncbi.nlm.nih.gov/'),
-                    ])
-                      ListTile(title: Text(source.$1), trailing: const Icon(Icons.open_in_new),
-                        onTap: () async {
-                          try {
-                            if (await launchUrl(Uri.parse(source.$2), mode: LaunchMode.inAppBrowserView)) { return; }
-                          } catch (_) {}
-                          if (ctx.mounted) { ScaffoldMessenger.of(ctx).showSnackBar(
-                            const SnackBar(content: Text('Unable to open source. Try again.'))); }
-                        }),
-                  ])),
+                  builder: (ctx) => SafeArea(
+                    child: ListView(
+                      shrinkWrap: true,
+                      children: [
+                        const ListTile(
+                          title: Text('Medical research sources'),
+                          subtitle: Text(
+                            'Educational information only. Ask a clinician before changing medicines.',
+                          ),
+                        ),
+                        for (final source in [
+                          (
+                            'MedlinePlus',
+                            'https://medlineplus.gov/druginformation.html',
+                          ),
+                          ('NHS Medicines', 'https://www.nhs.uk/medicines/'),
+                          ('PubMed', 'https://pubmed.ncbi.nlm.nih.gov/'),
+                        ])
+                          ListTile(
+                            title: Text(source.$1),
+                            trailing: const Icon(Icons.open_in_new),
+                            onTap: () async {
+                              try {
+                                if (await launchUrl(
+                                  Uri.parse(source.$2),
+                                  mode: LaunchMode.inAppBrowserView,
+                                )) {
+                                  return;
+                                }
+                              } catch (_) {}
+                              if (ctx.mounted) {
+                                ScaffoldMessenger.of(ctx).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'Unable to open source. Try again.',
+                                    ),
+                                  ),
+                                );
+                              }
+                            },
+                          ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -387,10 +419,15 @@ class _AiHelperState extends State<AiHelper> {
                         showDialog<void>(
                           context: context,
                           builder: (ctx) => AlertDialog(
-                            title: Text(te ? 'మందుల సహాయకుడి గురించి' : 'About Medication Helper'),
-                            content: Text(te
-                              ? 'ఈ సహాయకుడు మీరు నమోదు చేసిన మందులు, మోతాదులు, రిమైండర్‌లు మరియు నిల్వ వివరాలను చూపుతుంది. వైద్య సలహా కోసం మీ వైద్యుడిని సంప్రదించండి.'
-                              : 'This assistant summarizes the medicines, doses, reminders, and stock saved in your Medicine Timing account. It does not provide medical advice or replace your doctor.',
+                            title: Text(
+                              te
+                                  ? 'మందుల సహాయకుడి గురించి'
+                                  : 'About Medication Helper',
+                            ),
+                            content: Text(
+                              te
+                                  ? 'ఈ సహాయకుడు మీరు నమోదు చేసిన మందులు, మోతాదులు, రిమైండర్‌లు మరియు నిల్వ వివరాలను చూపుతుంది. వైద్య సలహా కోసం మీ వైద్యుడిని సంప్రదించండి.'
+                                  : 'This assistant summarizes the medicines, doses, reminders, and stock saved in your Medicine Timing account. It does not provide medical advice or replace your doctor.',
                             ),
                             actions: [
                               TextButton(
@@ -405,11 +442,15 @@ class _AiHelperState extends State<AiHelper> {
                     itemBuilder: (_) => [
                       PopupMenuItem(
                         value: 'clear',
-                        child: Text(te ? 'సంభాషణను తొలగించండి' : 'Clear conversation'),
+                        child: Text(
+                          te ? 'సంభాషణను తొలగించండి' : 'Clear conversation',
+                        ),
                       ),
                       PopupMenuItem(
                         value: 'lang',
-                        child: Text(te ? 'Switch to English' : 'తెలుగుకు మార్చు'),
+                        child: Text(
+                          te ? 'Switch to English' : 'తెలుగుకు మార్చు',
+                        ),
                       ),
                       PopupMenuItem(
                         value: 'info',
@@ -471,8 +512,8 @@ class _AiHelperState extends State<AiHelper> {
                     color: selected
                         ? MedPalette.deepTeal
                         : (dark
-                            ? MedPalette.darkCard.withValues(alpha: 0.92)
-                            : Colors.white.withValues(alpha: 0.88)),
+                              ? MedPalette.darkCard.withValues(alpha: 0.92)
+                              : Colors.white.withValues(alpha: 0.88)),
                     shape: const StadiumBorder(),
                     child: InkWell(
                       customBorder: const StadiumBorder(),
@@ -530,9 +571,9 @@ class _AiHelperState extends State<AiHelper> {
                             onTap: _messages.isEmpty
                                 ? () => _ask('How do reminders work?')
                                 : () => setState(() {
-                                      _messages.clear();
-                                      _selectedCategory = null;
-                                    }),
+                                    _messages.clear();
+                                    _selectedCategory = null;
+                                  }),
                             child: SizedBox(
                               width: 40,
                               height: 40,
@@ -655,7 +696,25 @@ class _AiHelperState extends State<AiHelper> {
                             ),
                     ),
                     const SizedBox(height: 10),
-                    // Rounded input bar matching photo ("Ask me anything" + black send circle)
+                    if (s.signed)
+                      SwitchListTile(
+                        dense: true,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                        ),
+                        title: Text(
+                          te ? 'ఆన్‌లైన్ సమాధానాలు' : 'Online answers',
+                        ),
+                        subtitle: Text(
+                          te ? 'వ్యక్తిగత లేదా ఆరోగ్య వివరాలు పంపవద్దు.' : 'Sends typed questions to OpenRouter. Leave out personal or health details.',
+                        ),
+                        value: _onlineAnswers,
+                        onChanged: _thinking
+                            ? null
+                            : (enabled) =>
+                                  setState(() => _onlineAnswers = enabled),
+                      ),
+
                     Container(
                       padding: const EdgeInsets.fromLTRB(6, 5, 5, 5),
                       decoration: BoxDecoration(
@@ -665,7 +724,9 @@ class _AiHelperState extends State<AiHelper> {
                       child: Row(
                         children: [
                           IconButton(
-                            tooltip: te ? 'మందును ఎంచుకోండి' : 'Pick a medicine',
+                            tooltip: te
+                                ? 'మందును ఎంచుకోండి'
+                                : 'Pick a medicine',
                             onPressed: () => _pickMedicineToAsk(s),
                             icon: Icon(
                               Icons.attach_file_rounded,
@@ -677,11 +738,11 @@ class _AiHelperState extends State<AiHelper> {
                             child: TextField(
                               controller: _input,
                               textInputAction: TextInputAction.send,
-                              onSubmitted: (v) => _ask(v),
+                              onSubmitted: (v) => _ask(v, typed: true),
                               decoration: InputDecoration(
                                 hintText: te
                                     ? 'ఏదైనా అడగండి...'
-                                    : 'Ask me anything',
+                                    : 'Ask about schedules or reminders',
                                 hintStyle: TextStyle(
                                   color: MedPalette.secondaryText(context),
                                   fontSize: 14.5,
@@ -698,11 +759,11 @@ class _AiHelperState extends State<AiHelper> {
                             ),
                           ),
                           Material(
-                            color: dark ? MedPalette.mint : Colors.black,
+                            color: dark ? MedPalette.mint : MedPalette.deepTeal,
                             shape: const CircleBorder(),
                             child: InkWell(
                               customBorder: const CircleBorder(),
-                              onTap: () => _ask(_input.text),
+                              onTap: () => _ask(_input.text, typed: true),
                               child: SizedBox(
                                 width: 42,
                                 height: 42,
@@ -730,7 +791,6 @@ class _AiHelperState extends State<AiHelper> {
                             te ? 'సారాంశం చూపు' : 'Generate summary',
                             te ? 'తర్వాతి మోతాదు' : 'Next dose due',
                             te ? 'తక్కువ నిల్వ' : 'Check low stock',
-                            'Are they a good fit for me?',
                           ]) ...[
                             Padding(
                               padding: const EdgeInsets.only(right: 8),
