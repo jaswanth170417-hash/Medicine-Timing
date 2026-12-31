@@ -16,7 +16,7 @@ class Splash extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xff0f343a), Color(0xff154850), MedPalette.deepTeal],
+          colors: [Color(0xff0f766e), Color(0xff0f766e), MedPalette.deepTeal],
         ),
       ),
       child: Center(
@@ -150,7 +150,7 @@ class _GuideState extends State<Guide> {
   Widget build(BuildContext context) {
     final session = context.watch<Session>();
     final te = session.telugu;
-    const gold = Color(0xffc6a875);
+    const gold = Color(0xfff59e0b);
     final features = [
       (
         Icons.alarm_outlined,
@@ -172,7 +172,7 @@ class _GuideState extends State<Guide> {
     ];
 
     return Scaffold(
-      backgroundColor: const Color(0xff0c2522),
+      backgroundColor: const Color(0xff0f2a33),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(vertical: 20),
@@ -258,7 +258,7 @@ class _GuideState extends State<Guide> {
                             FilledButton(
                               style: FilledButton.styleFrom(
                                 backgroundColor: MedPalette.mint,
-                                foregroundColor: const Color(0xff0c2522),
+                                foregroundColor: const Color(0xff0f2a33),
                               ),
                               onPressed: session.busy
                                   ? null
@@ -328,7 +328,7 @@ class _GuideState extends State<Guide> {
                                       end: Alignment.bottomCenter,
                                       colors: [
                                         Colors.transparent,
-                                        Color(0xf20c2522),
+                                        Color(0xf20f2a33),
                                       ],
                                     ),
                                   ),
