@@ -250,7 +250,7 @@ class Medicines extends StatelessWidget {
                             ),
                             decoration: BoxDecoration(
                               color: isLow
-                                  ? const Color(0xffffece8)
+                                  ? const Color(0xfff59e0b)
                                   : MedPalette.lightMint,
                               borderRadius: BorderRadius.circular(18),
                             ),
@@ -263,7 +263,7 @@ class Medicines extends StatelessWidget {
                                       : Icons.inventory_2_outlined,
                                   size: 14,
                                   color: isLow
-                                      ? MedPalette.coral
+                                      ? MedPalette.ink
                                       : MedPalette.deepTeal,
                                 ),
                                 const SizedBox(width: 4),
@@ -273,7 +273,7 @@ class Medicines extends StatelessWidget {
                                     fontSize: 11.5,
                                     fontWeight: FontWeight.w700,
                                     color: isLow
-                                        ? MedPalette.coral
+                                        ? MedPalette.ink
                                         : MedPalette.deepTeal,
                                   ),
                                 ),
