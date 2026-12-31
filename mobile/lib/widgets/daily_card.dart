@@ -683,8 +683,8 @@ class _StatusChip extends StatelessWidget {
           Icons.error_outline_rounded,
         ),
       'Due' => (
-          const Color(0xff8e4a00),
-          const Color(0xffffefcf),
+          const Color(0xff0f2a33),
+          const Color(0xfff59e0b),
           Icons.notifications_active_outlined,
         ),
       'skipped' => (
@@ -773,7 +773,7 @@ class MedicineArt extends CustomPainter {
         ),
       _ => (
           const [Color(0xff84dfcd), Color(0xff26a69a)],
-          const [Color(0xff155158), Color(0xff0f3137)],
+          const [Color(0xff0f766e), Color(0xff0f3137)],
         ),
     };
 
