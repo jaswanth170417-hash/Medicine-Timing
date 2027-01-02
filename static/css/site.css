@@ -538,3 +538,36 @@ input:not([type=checkbox]):not([type=radio]):not([type=hidden]), select, textare
   .landing .home-preview { min-inline-size: 0; }
   .landing #contact .button { inline-size: 100%; }
 }
+
+/* Resolve theme surfaces consistently across public and member pages. */
+html:root[data-theme="dark"] {
+  --surface: #243D2D;
+  --bg: #15271B;
+  --ink: #FFFFFF;
+  --muted: #C0D8C2;
+  --accent: #93D486;
+  --soft: #2B4834;
+  --line: #55735D;
+}
+.landing .home-hero .actions .button.outline {
+  background: transparent;
+  color: #355e3c;
+  border-color: #355e3c;
+}
+.landing .home-hero .actions .button.outline:hover { background: #eef7e3; }
+html[data-theme="dark"] .workspace .button.outline,
+html[data-theme="dark"] .home-preview-card [data-preview] {
+  background: var(--surface);
+  color: var(--brand-warning);
+  border: 1px solid var(--line);
+}
+html[data-theme="dark"] .workspace .button.outline:hover,
+html[data-theme="dark"] .home-preview-card [data-preview]:hover {
+  background: var(--soft);
+  color: var(--ink);
+}
+html[data-theme="dark"] .workspace .button.selected,
+html[data-theme="dark"] .workspace .button[aria-current="page"] {
+  background: var(--brand-mint);
+  color: var(--brand-navy);
+}
