@@ -498,7 +498,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=hidden]), select, textare
 
 @media (min-width: 961px) and (max-width: 1150px) {
   .public-header .head-inner { flex-wrap: wrap; padding-block: .65rem; }
-  .public-header .head-inner > nav { order: 3; width: 100%; justify-content: center; }
+  .public-header .public-desktop-nav > nav { order: 3; width: 100%; justify-content: center; }
 }
 @media (max-width: 620px) {
   .public-footer .head-inner { align-items: flex-start; flex-direction: column; }
