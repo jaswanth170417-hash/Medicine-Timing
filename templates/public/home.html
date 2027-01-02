@@ -3,13 +3,13 @@
 {% if not page %}<section class="hero home-hero" id="home">
   <div class="wrap hero-grid">
     <div class="home-hero-copy">
-      <div class="care-label">{% include 'components/icon.html' with name='heart-pulse' only %} Daily health planner</div><h1>Medicine reminders <em>made simple.</em></h1>
-      <p class="intro">See your next dose, check your supply and keep your appointments in one place.</p>
+      <div class="care-label">{% include 'components/icon.html' with name='heart-pulse' only %} Daily health planner</div><h1>Keep your care <em>on schedule</em></h1>
+      <p class="intro">Track medicines, refills, and appointments in one place.</p>
       <div class="actions">
         {% if user.is_authenticated %}
           <a class="button" href="{% if user.is_staff %}{% url 'admin-dashboard' %}{% else %}{% url 'dashboard' %}{% endif %}">Open my dashboard</a>
         {% else %}
-          <a class="button" href="{% url 'register' %}">Create an account <span aria-hidden="true">{% include 'components/icon.html' with name='arrow-up-right' only %}</span></a>
+          <a class="button" href="{% url 'register' %}">Get started <span aria-hidden="true">{% include 'components/icon.html' with name='arrow-up-right' only %}</span></a>
           <a class="button outline" href="#features">Explore features</a>
         {% endif %}
       </div>
