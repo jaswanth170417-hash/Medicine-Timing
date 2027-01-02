@@ -506,3 +506,35 @@ input:not([type=checkbox]):not([type=radio]):not([type=hidden]), select, textare
   .workspace .page-heading .actions { min-width: 0; }
   .calendar-toolbar > * { min-width: 0; }
 }
+
+/* Keep content readable on the pale hero in either theme. */
+.landing .home-hero h1 em,
+[data-theme=dark] .landing .home-hero h1 em { color: var(--brand-navy); }
+.landing .home-preview-card li:first-child strong,
+[data-theme=dark] .landing .home-preview-card li:first-child strong {
+  color: var(--brand-navy);
+}
+.landing #contact .wrap {
+  width: min(1180px, calc(100% - 2rem));
+  margin-inline: auto;
+}
+.landing #contact form.card {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  inline-size: 100%;
+}
+.landing #contact textarea {
+  min-block-size: 8rem;
+  block-size: 10rem;
+  resize: vertical;
+}
+@media (max-width: 720px) {
+  .landing :is(.home-hero .hero-grid,#contact .wrap) {
+    width: calc(100% - 2rem);
+    margin-inline: auto;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .landing .home-hero h1 { max-inline-size: none; }
+  .landing .home-preview { min-inline-size: 0; }
+  .landing #contact .button { inline-size: 100%; }
+}
